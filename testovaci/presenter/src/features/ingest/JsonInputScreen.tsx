@@ -74,7 +74,7 @@ export const JsonInputScreen: React.FC<JsonInputScreenProps> = ({
     if (file.type === 'application/pdf') {
       const activeApiKey = loadGeminiSettings().apiKey.trim();
       if (!activeApiKey) {
-        setFeedback({ type: 'err', msg: 'Zadej VITE_GEMINI_API_KEY do .env.local nebo ulož klíč v nastavení pro import PDF prezentací.' });
+        setFeedback({ type: 'err', msg: 'Ulož API klíč Gemini v Nastavení pro import PDF prezentací.' });
         return;
       }
       setIsProcessingPdf(true);
@@ -88,7 +88,7 @@ export const JsonInputScreen: React.FC<JsonInputScreenProps> = ({
         const settings = loadGeminiSettings();
         const activeApiKey = settings.apiKey.trim();
         if (!activeApiKey) {
-          throw new Error('Chybí API klíč Gemini (vlož ho v nastavení nebo jako VITE_GEMINI_API_KEY).');
+          throw new Error('Chybí API klíč Gemini (ulož ho v Nastavení).');
         }
 
         const promptText = `Z této staré prezentace (PDF) přečti veškerý text a strukturu. Vytvoř z ní novou prezentaci (snímky) a výpisky (dokument) pro studenty ve formátu JSON přesně podle tohoto schématu.

@@ -44,7 +44,7 @@ export const generateMoodleGift = (docOrQuestions: StudyDocument | QuizQuestion[
     return '// Žádné otázky nebyly nalezeny.';
   }
 
-  let gift = `// Moodle GIFT formát pro import\n// Kurz: ${doc.subject}\n// Téma: ${doc.title}\n\n`;
+  let gift = `// Moodle GIFT formát pro import\n// Kurz: ${(doc.subject || '').replace(/\r?\n/g, ' ')}\n// Téma: ${(doc.title || '').replace(/\r?\n/g, ' ')}\n\n`;
 
   doc.quiz_bank.forEach((q: QuizQuestion, i) => {
     const title = `::Otázka ${i + 1}:: ${escapeGift(q.text)}`;
@@ -80,7 +80,7 @@ export const generateMoodleGift = (docOrQuestions: StudyDocument | QuizQuestion[
       });
       gift += `}\n\n`;
     } else if (q.type === 'true_false') {
-      const isTrue = q.correct_index === 0 || ['true', 'pravda', 'ano', '1'].includes(String(q.correct_answer || '').toLowerCase());
+      const isTrue = q.correct_index === 0 || ['true', 'pravda', 'ano', '1'].includes(String(q.correct_answer || '').trim().toLowerCase());
       gift += `${title} {${isTrue ? 'TRUE' : 'FALSE'}${q.feedback ? ` #${escapeGift(q.feedback)}` : ''}}\n\n`;
     } else if (q.type === 'short_answer') {
       const answer = q.correct_answer || (q.options && q.options[0]) || '';

@@ -118,14 +118,27 @@ function repairCommonMistakes(text: string, repairs: string[]): string {
     repairs.push('nadbytečné čárky');
   }
 
-  // Python/JS literály
-  if (/\b(None|True|False|NaN|undefined)\b/.test(out)) {
-    out = out
-      .replace(/\bNone\b/g, 'null')
-      .replace(/\bundefined\b/g, 'null')
-      .replace(/\bNaN\b/g, 'null')
-      .replace(/\bTrue\b/g, 'true')
-      .replace(/\bFalse\b/g, 'false');
+  // Python/JS literály (přísně mimo JSON řetězcové literály)
+  const pythonLiteralMap: Record<string, string> = {
+    None: 'null',
+    undefined: 'null',
+    NaN: 'null',
+    True: 'true',
+    False: 'false',
+  };
+  let replacedPythonLiterals = false;
+  out = out.replace(
+    /("(?:[^"\\]|\\.)*")|\b(None|undefined|NaN|True|False)\b/g,
+    (m, str: string | undefined, lit: string | undefined) => {
+      if (str !== undefined) return str;
+      if (lit !== undefined) {
+        replacedPythonLiterals = true;
+        return pythonLiteralMap[lit] ?? m;
+      }
+      return m;
+    }
+  );
+  if (replacedPythonLiterals) {
     repairs.push('Python literály');
   }
 

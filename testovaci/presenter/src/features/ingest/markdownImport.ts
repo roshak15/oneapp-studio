@@ -201,6 +201,16 @@ function tokenize(md: string): Token[] {
       continue;
     }
 
+    // Řádková metadata hlavičky (Předmět: / Autor:) nesmí splynout do jednoho odstavce
+    if (/^\s*(?:\*{1,2})?(?:p[řr]edm[ěe]t|autor)(?:\*{1,2})?\s*:\s*(?:\*{1,2})?/i.test(line)) {
+      flushParagraph(paraBuf);
+      paraBuf = [];
+      const text = inline(line.trim());
+      if (text) tokens.push({ kind: 'paragraph', text });
+      i++;
+      continue;
+    }
+
     paraBuf.push(line.trim());
     i++;
   }
@@ -340,7 +350,6 @@ function parseQuestions(tokens: Token[], startIndex: number): { questions: QuizQ
       q.correct_answer = explicit;
     }
 
-    if (explicit && !q.correct_answer) q.correct_answer = explicit;
     if (explicit) q.feedback = explicit;
     questions.push(q);
   };
@@ -385,10 +394,14 @@ function parseQuestions(tokens: Token[], startIndex: number): { questions: QuizQ
             const opts = parts.slice(1).map((opt) => {
               let cleaned = opt.trim();
               const expMatch = cleaned.match(
-                /(?:[-–•]?\s*\*?(?:vysv[eě]tlen[ií]|explanation|feedback|n[aá]pov[eě]d[a-z]*)\s*[:.]\s*([^\n*]+)\*?)/i
+                /[-–•]?\s*(\*)?(?:vysv[eě]tlen[ií]|explanation|feedback|n[aá]pov[eě]d[a-z]*)\s*[:.]\s*\*?\s*([^\n]+)/i
               );
               if (expMatch && typeof expMatch.index === 'number') {
-                explanation = expMatch[1].trim();
+                let rawExp = expMatch[2].trim();
+                if (expMatch[1] && rawExp.endsWith('*')) {
+                  rawExp = rawExp.slice(0, -1).trim();
+                }
+                explanation = rawExp;
                 cleaned = cleaned.slice(0, expMatch.index).trim();
               }
               return cleaned;
@@ -556,17 +569,28 @@ export function markdownToBundle(
         const res = parseQuestions(tokens, i + 1);
         if (res.questions.length) {
           questions = questions.concat(res.questions);
-          res.questions.forEach((q, qi) =>
+          res.questions.forEach((q, qi) => {
+            let answer: string | undefined;
+            if (q.type === 'multiple_choice' && q.options && q.correct_index !== undefined) {
+              answer = q.options[q.correct_index];
+            } else if (
+              q.type === 'multiple_select' &&
+              q.options &&
+              Array.isArray(q.correct_indices) &&
+              q.correct_indices.length
+            ) {
+              answer = q.correct_indices.map((idx) => q.options![idx]).filter(Boolean).join(', ');
+            } else {
+              answer = q.correct_answer;
+            }
             reviewQuestions.push({
               id: `rq-${reviewQuestions.length + qi + 1}`,
               question: q.text,
-              answer:
-                q.correct_answer ||
-                (q.options && q.correct_index !== undefined ? q.options[q.correct_index] : undefined),
+              answer,
               difficulty: 'medium',
               category: 'teorie',
-            })
-          );
+            });
+          });
           i += res.consumed;
           current = null;
           currentSlide = null;
@@ -622,12 +646,12 @@ export function markdownToBundle(
       if (t.kind === 'paragraph') {
         const subjMatch = t.text.match(/^p[řr]edm[eě]t\s*:\s*(.+)$/i);
         const authMatch = t.text.match(/^autor\s*:\s*(.+)$/i);
-        if (subjMatch && !opts.subject) {
-          detectedSubject = subjMatch[1].trim();
+        if (subjMatch) {
+          if (!opts.subject) detectedSubject = subjMatch[1].trim();
           continue;
         }
-        if (authMatch && !opts.author) {
-          detectedAuthor = authMatch[1].trim();
+        if (authMatch) {
+          if (!opts.author) detectedAuthor = authMatch[1].trim();
           continue;
         }
         summary = summary ? `${summary}\n\n${t.text}` : t.text;

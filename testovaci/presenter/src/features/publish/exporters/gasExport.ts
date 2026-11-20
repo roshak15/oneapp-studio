@@ -31,8 +31,8 @@ export const generateGasScript = (docOrQuestions: StudyDocument | QuizQuestion[]
 
   let script = `// =========================================================================
 // AUTO-GENERATOR TESTU PRO GOOGLE FORMS (APPS SCRIPT)
-// Dokument: ${(doc.title || '').replace(/\r?\n/g, ' ')}
-// Předmět: ${(doc.subject || '').replace(/\r?\n/g, ' ')}
+// Dokument: ${(doc.title || '').replace(/\r?\n|\u2028|\u2029/g, ' ')}
+// Předmět: ${(doc.subject || '').replace(/\r?\n|\u2028|\u2029/g, ' ')}
 // =========================================================================
 // Návod:
 // 1. Otevřete https://script.new/ (vytvoří nový Google Apps Script).
@@ -93,7 +93,7 @@ function createSPSEQuiz() {
       });
       script += `\n  ]);\n`;
     } else if (q.type === 'true_false') {
-      const isTrue = q.correct_index === 0 || ['true', 'pravda', 'ano', '1'].includes(String(q.correct_answer || '').toLowerCase());
+      const isTrue = q.correct_index === 0 || ['true', 'pravda', 'ano', '1'].includes(String(q.correct_answer || '').trim().toLowerCase());
 
       script += `
   // Otázka ${index + 1}: Pravda / Nepravda
