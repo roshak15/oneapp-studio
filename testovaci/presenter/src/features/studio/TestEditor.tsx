@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { StudyDocument, QuizQuestion } from '../../core/types/document';
+import type { QuizBank } from '../../core/types/content';
 import { LectureDeck } from '../../core/types/presentation';
 import {
   Plus,
@@ -48,6 +49,22 @@ export const TestEditor: React.FC<TestEditorProps> = ({
 
   const setQuestions = (next: QuizQuestion[]) => {
     onUpdateDocument({ ...doc, quiz_bank: next });
+  };
+
+  const quizSettings: QuizBank['settings'] = {
+    shuffleQuestions: doc.quiz_settings?.shuffleQuestions ?? false,
+    shuffleOptions: doc.quiz_settings?.shuffleOptions ?? false,
+    antiCheatMode: doc.quiz_settings?.antiCheatMode ?? 'warn_threshold',
+    maxBlurWarnings: doc.quiz_settings?.maxBlurWarnings ?? 3,
+    timeLimitMinutes: doc.quiz_settings?.timeLimitMinutes,
+    passingScorePercent: doc.quiz_settings?.passingScorePercent ?? 60,
+  };
+
+  const updateQuizSettings = (patch: Partial<QuizBank['settings']>) => {
+    onUpdateDocument({
+      ...doc,
+      quiz_settings: { ...quizSettings, ...patch },
+    });
   };
 
   const handleUpdateQuestion = (index: number, updates: Partial<QuizQuestion>) => {
@@ -216,6 +233,86 @@ export const TestEditor: React.FC<TestEditorProps> = ({
             skript. Otázky sem dostaneš třemi způsoby: tlačítky „Načíst ze snímků / z výpisků“,
             ručně přes „Přidat úlohu“, nebo vložením JSON v záložce JSON.
           </EditorNote>
+
+          <div className="px-4 pt-3 shrink-0">
+            <div className="p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] flex flex-wrap items-center gap-3 text-xs">
+              <div className="flex items-center gap-1.5">
+                <label htmlFor="quiz-anticheat-mode" className="font-semibold text-[var(--text-secondary)]">
+                  Anti-cheat:
+                </label>
+                <select
+                  id="quiz-anticheat-mode"
+                  aria-label="Režim anti-cheat"
+                  value={quizSettings.antiCheatMode}
+                  onChange={(e) =>
+                    updateQuizSettings({
+                      antiCheatMode: e.target.value as QuizBank['settings']['antiCheatMode'],
+                    })
+                  }
+                  className="input-field px-2 py-1 text-xs"
+                >
+                  <option value="warn_threshold">Humánní (varování)</option>
+                  <option value="strict">Striktní (okamžitá diskvalifikace)</option>
+                  <option value="off">Vypnuto</option>
+                </select>
+              </div>
+              {quizSettings.antiCheatMode === 'warn_threshold' && (
+                <div className="flex items-center gap-1.5">
+                  <label htmlFor="quiz-max-warnings" className="font-semibold text-[var(--text-secondary)]">
+                    Max varování:
+                  </label>
+                  <input
+                    id="quiz-max-warnings"
+                    type="number"
+                    min={1}
+                    max={10}
+                    value={quizSettings.maxBlurWarnings}
+                    onChange={(e) =>
+                      updateQuizSettings({
+                        maxBlurWarnings: Math.max(1, Number(e.target.value) || 3),
+                      })
+                    }
+                    className="input-field w-14 px-2 py-1 text-xs"
+                  />
+                </div>
+              )}
+              <div className="flex items-center gap-1.5">
+                <label htmlFor="quiz-time-limit" className="font-semibold text-[var(--text-secondary)]">
+                  Limit (min):
+                </label>
+                <input
+                  id="quiz-time-limit"
+                  type="number"
+                  min={0}
+                  max={180}
+                  placeholder="Auto"
+                  value={quizSettings.timeLimitMinutes ?? ''}
+                  onChange={(e) =>
+                    updateQuizSettings({
+                      timeLimitMinutes: e.target.value ? Math.max(1, Number(e.target.value)) : undefined,
+                    })
+                  }
+                  className="input-field w-16 px-2 py-1 text-xs"
+                />
+              </div>
+              <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={quizSettings.shuffleQuestions}
+                  onChange={(e) => updateQuizSettings({ shuffleQuestions: e.target.checked })}
+                />
+                <span>Zamíchat otázky</span>
+              </label>
+              <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={quizSettings.shuffleOptions}
+                  onChange={(e) => updateQuizSettings({ shuffleOptions: e.target.checked })}
+                />
+                <span>Zamíchat možnosti</span>
+              </label>
+            </div>
+          </div>
 
           <div className="flex items-center justify-end gap-2 px-4 pt-3 shrink-0">
             <button

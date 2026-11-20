@@ -1,6 +1,15 @@
 import type { DocumentSource } from './document';
+import type { ContentBlock, SlideLayout } from './content';
 
-export type SlideType = 'theory' | 'code_walkthrough' | 'terminal_output' | 'network_topology' | 'table' | 'embed' | 'image' | 'blocks';
+export type SlideType =
+  | 'theory'
+  | 'code_walkthrough'
+  | 'terminal_output'
+  | 'network_topology'
+  | 'table'
+  | 'embed'
+  | 'image'
+  | 'blocks';
 export type PresentationTemplate = 'default' | 'op2';
 
 export interface CodeBlock {
@@ -53,6 +62,11 @@ export interface Slide {
   title: string;
   type: SlideType;
   content: SlideContent;
+  /** Optional Phase 2 canonical multi-block fields */
+  layout?: SlideLayout;
+  primaryBlocks?: ContentBlock[];
+  secondaryBlocks?: ContentBlock[];
+  sourceSectionId?: string;
   teacher_notes?: string;
   /** Undefined inherits the presentation setting; only markers, not text, are hidden. */
   show_bullet_markers?: boolean;
@@ -72,6 +86,9 @@ export interface LectureDeck {
   author: string;
   slides: Slide[];
   template?: PresentationTemplate;
+  lessonPartIndex?: number;
+  lessonPartTotal?: number;
+  durationMinutes?: number;
   show_bullet_markers?: boolean;
   watermark?: boolean;
   watermark_opacity?: number;

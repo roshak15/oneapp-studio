@@ -6,6 +6,9 @@
  * Zpracoval: Mgr. Filip Hanel, Bc. Adam Ryba, Ing. Zbyněk Suchý
  */
 
+import type { CurriculumPlan, LabExercise, ThematicUnit } from '../../core/types/curriculum';
+import { createSyncMetadata } from '../../core/types/legacy';
+
 export interface SyllabusItem {
   id: string;
   grade: 2 | 3 | 4;
@@ -523,4 +526,106 @@ export const CURRICULUM_CLASSES: Record<CurriculumClassCode, CurriculumClassInfo
 
 export function getSyllabusForClass(classCode: CurriculumClassCode): SyllabusItem[] {
   return CURRICULUM_CLASSES[classCode]?.items ?? [];
+}
+
+export function curriculumClassInfoToPlan(info: CurriculumClassInfo): CurriculumPlan {
+  const planId = `plan-${info.code.toLowerCase()}`;
+  const grade = (info.items[0]?.grade ?? (info.code.startsWith('2') ? 2 : info.code.startsWith('3') ? 3 : 4)) as 1 | 2 | 3 | 4;
+  const units: ThematicUnit[] = info.items.map((item, idx) => ({
+    id: item.id,
+    order: idx,
+    period: item.period,
+    title: item.unit,
+    allocatedHours: item.hours,
+    topics: item.topics.map((t, tIdx) => ({
+      id: `${item.id}-t-${tIdx + 1}`,
+      order: tIdx,
+      title: t,
+    })),
+  }));
+
+  const is2Op = info.code === '2Op';
+  const is3Op = info.code === '3Op';
+  const is4Op = info.code === '4Op';
+  const hoursLecture = is2Op ? 0 : is3Op ? 68 : is4Op ? 87 : 0;
+  const hoursLab = is2Op ? 68 : is3Op ? 68 : is4Op ? 58 : 58;
+  const weeklyHours = is2Op
+    ? { lecture: 0, lab: 2 }
+    : is3Op
+      ? { lecture: 2, lab: 2 }
+      : is4Op
+        ? { lecture: 3, lab: 2 }
+        : { lecture: 1, lab: 1 };
+
+  const labs: LabExercise[] = [];
+  const base = {
+    id: planId,
+    classCode: info.code,
+    subjectName: info.subjectTitle,
+    subjectTheme: info.subjectCode,
+    grade,
+    schoolYear: '2026/2027',
+    fieldOfStudy: '18-20-M/01 INFORMAČNÍ TECHNOLOGIE',
+    teachers:
+      info.code === '2Op'
+        ? ['Mgr. Filip Hanel', 'Bc. Adam Ryba']
+        : info.code === '4Ky'
+          ? ['Mgr. Filip Hanel']
+          : ['Mgr. Filip Hanel', 'Ing. Zbyněk Suchý'],
+    hoursTotal: info.hours,
+    hoursLecture,
+    hoursLab,
+    weeklyHours,
+    units,
+    labs,
+  };
+
+  return {
+    ...base,
+    sync: createSyncMetadata(base, { localDraftId: planId }),
+  };
+}
+
+export function planToCurriculumClassInfo(plan: CurriculumPlan): CurriculumClassInfo {
+  const code = (
+    plan.classCode === '2Op' ||
+    plan.classCode === '3Op' ||
+    plan.classCode === '4Op' ||
+    plan.classCode === '4Ky'
+      ? plan.classCode
+      : '3Op'
+  ) as CurriculumClassCode;
+
+  const fallbackMeta = CURRICULUM_CLASSES[code];
+  const items: SyllabusItem[] = plan.units.map((u) => ({
+    id: u.id,
+    grade: (plan.grade >= 2 && plan.grade <= 4 ? plan.grade : 3) as 2 | 3 | 4,
+    period: u.period,
+    hours: u.allocatedHours,
+    unit: u.title,
+    topics: u.topics.map((t) => t.title),
+  }));
+
+  const highlight =
+    plan.units
+      .slice(0, 4)
+      .map((u) => u.title)
+      .join(', ') || fallbackMeta.highlight;
+
+  return {
+    code,
+    label: plan.classCode.replace(/^(\d)/, '$1.'),
+    name: fallbackMeta?.name || plan.subjectName,
+    subjectCode: plan.subjectTheme,
+    subjectTitle: plan.subjectName,
+    hours: plan.hoursTotal,
+    highlight,
+    items,
+  };
+}
+
+export function buildDefaultCurriculumPlans(): CurriculumPlan[] {
+  return (['2Op', '3Op', '4Op', '4Ky'] as const).map((code) =>
+    curriculumClassInfoToPlan(CURRICULUM_CLASSES[code])
+  );
 }

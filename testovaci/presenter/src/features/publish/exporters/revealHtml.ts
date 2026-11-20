@@ -10,6 +10,7 @@
  * a nesaháme na `.reveal .slides section` (viz oprava „snímky u spodní hrany“).
  */
 
+import type { ContentBlock } from '../../../core/types/content';
 import { LectureDeck, Slide } from '../../../core/types/presentation';
 import { escapeHtml } from '../../../core/utils/html';
 import { sanitizeInlineHtml } from '../../../core/utils/sanitizer';
@@ -173,13 +174,62 @@ export function buildRevealHtml(deck: LectureDeck, options: RevealHtmlOptions): 
     return `<section data-page-kind="${kind}" data-background-color="${slideBg}"><div style="position:relative;overflow:hidden;box-sizing:border-box;padding:30px 40px;text-align:left;width:100%;height:100%;display:flex;flex-direction:column;${colorStyle}">${watermarkSvg}<h2 style="color:${titleColor};border-bottom:2px solid ${palette.border};padding-bottom:12px;margin-bottom:24px;position:relative;z-index:1;font-size:1.4em;line-height:1.2;text-align:left;flex-shrink:0;${hFont ? `font-family:${escapeHtml(hFont)};` : ''}">${escapeHtml(title)}</h2><div style="position:relative;z-index:1;overflow:auto;max-height:500px;">${content}</div></div>${note}</section>`;
   };
 
+function renderCanonicalBlockHtml(block: ContentBlock, showMarkers: boolean, isOp2: boolean): string {
+  switch (block.kind) {
+    case 'markdown_prose':
+      return `<p style="font-size:0.62em;line-height:1.5;margin:0 0 10px 0;">${sanitizeInlineHtml(block.markdown)}</p>`;
+    case 'bullets': {
+      if (!block.items.length) return '';
+      const tag = block.ordered ? 'ol' : 'ul';
+      return `<${tag}${!block.ordered && !showMarkers ? ' data-bullet-markers="hidden"' : ''}${isOp2 ? '' : ` style="text-align:left;font-size:0.62em;line-height:1.55;margin:0 0 10px 0;padding-left:${block.ordered || showMarkers ? '1.5em' : '0'};display:flex;flex-direction:column;gap:8px;${!block.ordered && !showMarkers ? 'list-style:none;' : ''}"`}>${block.items.map((b) => `<li style="margin-bottom:3px;">${sanitizeInlineHtml(b)}</li>`).join('')}</${tag}>`;
+    }
+    case 'code':
+      return `<div class="slide-code" style="text-align:left;margin-top:10px;">${block.filename ? `<div style="font-size:0.45em;font-family:monospace;opacity:0.75;margin-bottom:4px;">${escapeHtml(block.filename)}</div>` : ''}<pre style="width:100%;box-sizing:border-box;margin:0;"><code class="language-${escapeHtml(block.language || 'text')}" style="padding:14px;border-radius:10px;font-size:0.52em;line-height:1.38;">${escapeHtml(block.snippet)}</code></pre></div>`;
+    case 'terminal':
+      return `<div class="slide-terminal" style="background:#020617;border:1px solid #1e293b;border-radius:12px;padding:14px;text-align:left;font-family:monospace;font-size:0.52em;margin-top:10px;"><div class="terminal-command" style="color:#4ade80;font-weight:bold;margin-bottom:6px;"><span>${escapeHtml(block.prompt || 'spse@lab:~$')} ${escapeHtml(block.command)}</span></div>${block.output ? `<pre style="color:#e2e8f0;margin:0;white-space:pre-wrap;line-height:1.38;">${escapeHtml(block.output)}</pre>` : ''}</div>`;
+    case 'table':
+      if (!block.headers.length) return '';
+      return `<div class="slide-table"><table><thead><tr>${block.headers.map((h) => `<th scope="col">${escapeHtml(h)}</th>`).join('')}</tr></thead><tbody>${block.rows.map((row) => `<tr>${row.map((cell) => `<td>${escapeHtml(cell)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+    case 'callout':
+      return `<div style="margin-top:10px;padding:10px 14px;border-left:4px solid #3b82f6;background:rgba(59,130,246,0.08);border-radius:6px;font-size:0.58em;"><strong>${escapeHtml(block.title)}</strong><div>${escapeHtml(block.markdown)}</div></div>`;
+    case 'mermaid':
+      return `<div class="mermaid" style="margin-top:12px;text-align:center;">${escapeHtml(cleanMermaid(block.code))}</div>`;
+    case 'image': {
+      const url = safeWebUrl(block.url, true);
+      return `<figure style="margin:10px 0;text-align:center;">${url ? `<img src="${escapeHtml(url)}" alt="${escapeHtml(block.alt)}" loading="lazy" style="max-height:280px;">` : '<p class="media-fallback">Chybí platná adresa obrázku.</p>'}${block.caption ? `<figcaption>${escapeHtml(block.caption)}</figcaption>` : ''}</figure>`;
+    }
+    case 'embed': {
+      const url = safeWebUrl(block.url);
+      return url
+        ? `<div class="slide-embed"><iframe src="${escapeHtml(url)}" title="${escapeHtml(block.title || 'Vložený obsah')}" allowfullscreen loading="lazy" referrerpolicy="no-referrer"></iframe></div>`
+        : `<p class="media-fallback">${escapeHtml(block.title || 'Vložený obsah')} — chybí platná HTTP(S) adresa.</p>`;
+    }
+    default:
+      return '';
+  }
+}
+
+function renderMultiBlockSlideHtml(s: Slide, showMarkers: boolean, isOp2: boolean): string {
+  const primary = (s.primaryBlocks || []).map((b) => renderCanonicalBlockHtml(b, showMarkers, isOp2)).join('');
+  const secondary = (s.secondaryBlocks || []).map((b) => renderCanonicalBlockHtml(b, showMarkers, isOp2)).join('');
+  if ((s.layout === 'split_2col' || secondary) && secondary) {
+    return `<div class="slide-split-2col" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start;"><div>${primary}</div><div>${secondary}</div></div>`;
+  }
+  return primary + secondary;
+}
+
   const slidesHtml = deck.slides.map((s, index) => {
     const showMarkers = s.show_bullet_markers ?? deck.show_bullet_markers ?? true;
-    const bulletsHtml = s.content.bullet_points?.length 
-      ? `<ul${showMarkers ? '' : ' data-bullet-markers="hidden"'}${isOp2 ? '' : ` style="text-align:left;font-size:0.65em;line-height:1.6;margin:0;padding-left:${showMarkers ? '1.5em' : '0'};display:flex;flex-direction:column;gap:10px;${showMarkers ? '' : 'list-style:none;'}"`}>${s.content.bullet_points.map(b => `<li style="margin-bottom:4px;">${sanitizeInlineHtml(b)}</li>`).join('')}</ul>`
-      : '';
+    const hasMulti =
+      (Array.isArray(s.primaryBlocks) && s.primaryBlocks.length > 0) ||
+      (Array.isArray(s.secondaryBlocks) && s.secondaryBlocks.length > 0);
+    const bodyHtml = hasMulti
+      ? renderMultiBlockSlideHtml(s, showMarkers, isOp2)
+      : (s.content.bullet_points?.length
+          ? `<ul${showMarkers ? '' : ' data-bullet-markers="hidden"'}${isOp2 ? '' : ` style="text-align:left;font-size:0.65em;line-height:1.6;margin:0;padding-left:${showMarkers ? '1.5em' : '0'};display:flex;flex-direction:column;gap:10px;${showMarkers ? '' : 'list-style:none;'}"`}>${s.content.bullet_points.map(b => `<li style="margin-bottom:4px;">${sanitizeInlineHtml(b)}</li>`).join('')}</ul>`
+          : '') + renderMedia(s);
     const slideHeadingFont = getFontFamily(s.font_heading, HEADING_FONTS);
-    return frame(s.title, bulletsHtml + renderMedia(s), `${index + 1} / ${deck.slides.length}`, 'content', s.teacher_notes, slideHeadingFont, s.watermark, s.watermark_opacity, s.op2_color_scheme, s.text_color, s.color_heading, s.color_body);
+    return frame(s.title, bodyHtml, `${index + 1} / ${deck.slides.length}`, 'content', s.teacher_notes, slideHeadingFont, s.watermark, s.watermark_opacity, s.op2_color_scheme, s.text_color, s.color_heading, s.color_body);
   }).join('\n');
 
   const sources = deck.sources ?? [];
@@ -280,6 +330,7 @@ export function buildRevealHtml(deck: LectureDeck, options: RevealHtmlOptions): 
     .slide-gallery[data-image-count="1"] { grid-template-columns:minmax(0,1fr); }
     .slide-gallery figure { margin:0;text-align:center;min-width:0; }
     .slide-gallery img { max-width:100%;max-height:320px;object-fit:contain;margin:0; }
+    @media (max-width: 768px) { .slide-split-2col { grid-template-columns: minmax(0, 1fr) !important; } }
     .slide-gallery figcaption, .media-fallback { font-size:20px;line-height:1.4; }
     .presentation-sources { font-size:25px;line-height:1.4;overflow-wrap:anywhere;padding-left:1.5em; }
     .presentation-sources p { margin:0; }

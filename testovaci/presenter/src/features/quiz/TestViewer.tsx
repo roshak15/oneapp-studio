@@ -174,6 +174,7 @@ const TestSheet: React.FC<{
 
 export const TestViewer: React.FC<TestViewerProps> = ({ document: doc }) => {
   const [showKey, setShowKey] = useState(false);
+  const [showPrintConfirm, setShowPrintConfirm] = useState(false);
   const questions = doc.quiz_bank || [];
   const totalPoints = questions.reduce((acc, q) => acc + (q.points || 1), 0);
 
@@ -198,10 +199,8 @@ export const TestViewer: React.FC<TestViewerProps> = ({ document: doc }) => {
 
   const handlePrint = () => {
     if (showKey) {
-      const proceed = window.confirm(
-        'Máte zobrazený klíč se správnými odpověďmi. Chcete opravdu tisknout verzi s klíčem?'
-      );
-      if (!proceed) return;
+      setShowPrintConfirm(true);
+      return;
     }
     window.print();
   };
@@ -251,6 +250,52 @@ export const TestViewer: React.FC<TestViewerProps> = ({ document: doc }) => {
           showKey={showKey}
         />
       </div>
+
+      {showPrintConfirm && (
+        <div
+          role="alertdialog"
+          aria-modal="true"
+          aria-label="Potvrzení tisku s klíčem"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+        >
+          <div className="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-5 space-y-4 shadow-2xl">
+            <h4 className="text-base font-bold text-white">Tisknout test včetně klíče?</h4>
+            <p className="text-xs text-slate-300 leading-relaxed">
+              Máte zapnuté zobrazení správných odpovědí. Studenti by při rozdání této verze viděli řešení.
+            </p>
+            <div className="flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setShowPrintConfirm(false)}
+                className="btn-secondary px-3 py-1.5 text-xs"
+              >
+                Zrušit
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowKey(false);
+                  setShowPrintConfirm(false);
+                  setTimeout(() => window.print(), 50);
+                }}
+                className="btn-secondary px-3 py-1.5 text-xs text-emerald-300 border-emerald-500/40"
+              >
+                Skrýt klíč a tisknout
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowPrintConfirm(false);
+                  window.print();
+                }}
+                className="btn-primary px-3 py-1.5 text-xs"
+              >
+                Tisknout s klíčem
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {printHost &&
         createPortal(

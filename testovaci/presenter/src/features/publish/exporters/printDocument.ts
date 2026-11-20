@@ -2,10 +2,112 @@
  * Tisk výpisků na A4 – sestavení HTML a otevření tiskového okna.
  */
 
-import { StudyDocument } from '../../../core/types/document';
+import type { ContentBlock } from '../../../core/types/content';
+import { DocumentSection, StudyDocument } from '../../../core/types/document';
 import { escapeHtml } from '../../../core/utils/html';
 import { sanitizeInlineHtml } from '../../../core/utils/sanitizer';
 import { MERMAID_CDN } from './revealHtml';
+
+function renderPrintBlock(blk: ContentBlock): string {
+  switch (blk.kind) {
+    case 'markdown_prose':
+      return `<p>${escapeHtml(blk.markdown)}</p>`;
+    case 'bullets': {
+      const tag = blk.ordered ? 'ol' : 'ul';
+      return `<${tag} style="margin: 8px 0; padding-left: 20px;">${blk.items.map((b) => `<li>${sanitizeInlineHtml(b)}</li>`).join('')}</${tag}>`;
+    }
+    case 'code':
+      return `<pre style="background:#0f172a; color:#4ade80; padding:12px; border-radius:6px; font-size:11px;"><code>${escapeHtml(blk.snippet)}</code></pre>`;
+    case 'terminal':
+      return `<div style="background:#020617; color:#4ade80; padding:12px; border-radius:6px; font-family:monospace; font-size:11px; margin: 12px 0;"><div style="color:#22c55e; margin-bottom:4px;">${escapeHtml(blk.prompt ? `${blk.prompt} ` : '$ ')}${escapeHtml(blk.command)}</div><pre style="color:#e2e8f0; margin:0; white-space:pre-wrap;">${escapeHtml(blk.output)}</pre></div>`;
+    case 'callout': {
+      let borderColor = '#38bdf8';
+      let bgColor = '#f0f9ff';
+      if (blk.variant === 'tip') {
+        borderColor = '#22c55e';
+        bgColor = '#f0fdf4';
+      } else if (blk.variant === 'warning') {
+        borderColor = '#ef4444';
+        bgColor = '#fef2f2';
+      } else if (blk.variant === 'exam') {
+        borderColor = '#eab308';
+        bgColor = '#fefce8';
+      }
+      return `<div style="margin:12px 0; padding:10px 14px; border-left:4px solid ${borderColor}; background:${bgColor}; border-radius: 4px;"><strong style="color:${borderColor}; text-transform:uppercase; font-size:11px; display:block; margin-bottom:4px;">${escapeHtml(blk.title)}</strong><div style="font-size:12px; color:#333; line-height:1.5;">${escapeHtml(blk.markdown)}</div></div>`;
+    }
+    case 'mermaid':
+      return `<div class="mermaid" style="margin:12px 0; text-align:center;">${escapeHtml(blk.code)}</div>`;
+    case 'table':
+      return `<table style="width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 11px; text-align: left;"><thead><tr style="background: #f1f5f9;">${blk.headers.map((h) => `<th style="border: 1px solid #cbd5e1; padding: 8px; font-weight: bold;">${escapeHtml(h)}</th>`).join('')}</tr></thead><tbody>${blk.rows.map((row) => `<tr>${row.map((cell) => `<td style="border: 1px solid #cbd5e1; padding: 8px;">${escapeHtml(cell)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+    default:
+      return '';
+  }
+}
+
+function renderPrintSection(sec: DocumentSection, isSub = false): string {
+  const headingTag = sec.level === 1 ? 'h2' : sec.level === 3 || isSub ? 'h3' : 'h2';
+  const headingStyle =
+    headingTag === 'h3'
+      ? 'color:#0369a1; font-size:13px; margin-bottom:6px;'
+      : 'color:#0284c7; font-size:16px;';
+
+  let bodyHtml: string;
+  if (sec.blocks && sec.blocks.length > 0) {
+    bodyHtml = sec.blocks.map(renderPrintBlock).join('');
+  } else {
+    const bullets = sec.bullet_points?.length
+      ? `<ul style="margin: 8px 0; padding-left: 20px;">${sec.bullet_points.map((b) => `<li>${sanitizeInlineHtml(b)}</li>`).join('')}</ul>`
+      : '';
+    const codeHtml = sec.code
+      ? `<pre style="background:#0f172a; color:#4ade80; padding:12px; border-radius:6px; font-size:11px;"><code>${escapeHtml(sec.code.snippet)}</code></pre>`
+      : '';
+    const terminalHtml = sec.terminal
+      ? `<div style="background:#020617; color:#4ade80; padding:12px; border-radius:6px; font-family:monospace; font-size:11px; margin: 12px 0;">` +
+        `<div style="color:#22c55e; margin-bottom:4px;">$ ${escapeHtml(sec.terminal.command)}</div>` +
+        `<pre style="color:#e2e8f0; margin:0; white-space:pre-wrap;">${escapeHtml(sec.terminal.output)}</pre>` +
+        `</div>`
+      : '';
+    let calloutHtml = '';
+    if (sec.callout) {
+      let borderColor = '#38bdf8';
+      let bgColor = '#f0f9ff';
+      if (sec.callout.type === 'tip') {
+        borderColor = '#22c55e';
+        bgColor = '#f0fdf4';
+      } else if (sec.callout.type === 'warning') {
+        borderColor = '#ef4444';
+        bgColor = '#fef2f2';
+      } else if (sec.callout.type === 'exam') {
+        borderColor = '#eab308';
+        bgColor = '#fefce8';
+      }
+
+      calloutHtml = `<div style="margin:16px 0; padding:12px 16px; border-left:4px solid ${borderColor}; background:${bgColor}; border-radius: 4px;">` +
+        `<strong style="color:${borderColor}; text-transform:uppercase; font-size:11px; letter-spacing:0.5px; display:block; margin-bottom:4px;">${escapeHtml(typeof sec.callout.title === 'string' ? sec.callout.title : JSON.stringify(sec.callout.title))}</strong>` +
+        `<div style="font-size:12px; color:#333; line-height:1.5;">${escapeHtml(typeof sec.callout.content === 'string' ? sec.callout.content : JSON.stringify(sec.callout.content))}</div>` +
+      `</div>`;
+    }
+    const mermaidHtml = sec.mermaid_diagram
+      ? `<div class="mermaid" style="margin:12px 0; text-align:center;">${escapeHtml(typeof sec.mermaid_diagram === 'string' ? sec.mermaid_diagram : JSON.stringify(sec.mermaid_diagram))}</div>`
+      : '';
+    let tableHtml = '';
+    if (sec.table && sec.table.headers && sec.table.rows) {
+      tableHtml = `<table style="width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 11px; text-align: left;">` +
+        `<thead><tr style="background: #f1f5f9;">` +
+        (Array.isArray(sec.table.headers) ? sec.table.headers : []).map(h => `<th style="border: 1px solid #cbd5e1; padding: 8px; font-weight: bold;">${escapeHtml(typeof h === 'object' ? JSON.stringify(h) : String(h))}</th>`).join('') +
+        `</tr></thead><tbody>` +
+        (Array.isArray(sec.table.rows) ? sec.table.rows : []).map(row => `<tr>` + (Array.isArray(row) ? row : [String(row)]).map(cell => `<td style="border: 1px solid #cbd5e1; padding: 8px;">${escapeHtml(typeof cell === 'object' ? JSON.stringify(cell) : String(cell))}</td>`).join('') + `</tr>`).join('') +
+        `</tbody></table>`;
+    }
+    bodyHtml = `<p>${escapeHtml(sec.content)}</p>${bullets}${calloutHtml}${codeHtml}${terminalHtml}${tableHtml}${mermaidHtml}`;
+  }
+
+  const subsectionsHtml = sec.subsections?.length
+    ? sec.subsections.map((sub) => renderPrintSection(sub, true)).join('')
+    : '';
+
+  return `<div style="${isSub ? 'margin: 12px 0 12px 16px;' : 'margin-bottom:24px; page-break-inside:avoid;'}"><${headingTag} style="${headingStyle}">${escapeHtml(sec.title)}</${headingTag}>${bodyHtml}${subsectionsHtml}</div>`;
+}
 
 export function buildDocumentPrintHtml(doc: StudyDocument): string {
   const objectivesHtml = doc.learning_objectives?.length
@@ -16,68 +118,7 @@ export function buildDocumentPrintHtml(doc: StudyDocument): string {
       `</ul></div>`
     : '';
 
-  const sectionsHtml = doc.sections
-    .map((sec) => {
-      const bullets = sec.bullet_points?.length
-        ? `<ul style="margin: 8px 0; padding-left: 20px;">${sec.bullet_points.map((b) => `<li>${sanitizeInlineHtml(b)}</li>`).join('')}</ul>`
-        : '';
-      const codeHtml = sec.code
-        ? `<pre style="background:#0f172a; color:#4ade80; padding:12px; border-radius:6px; font-size:11px;"><code>${escapeHtml(sec.code.snippet)}</code></pre>`
-        : '';
-      const terminalHtml = sec.terminal
-        ? `<div style="background:#020617; color:#4ade80; padding:12px; border-radius:6px; font-family:monospace; font-size:11px; margin: 12px 0;">` +
-          `<div style="color:#22c55e; margin-bottom:4px;">$ ${escapeHtml(sec.terminal.command)}</div>` +
-          `<pre style="color:#e2e8f0; margin:0; white-space:pre-wrap;">${escapeHtml(sec.terminal.output)}</pre>` +
-          `</div>`
-        : '';
-      let calloutHtml = '';
-      if (sec.callout) {
-        let borderColor = '#38bdf8'; // info
-        let bgColor = '#f0f9ff';
-        if (sec.callout.type === 'tip') {
-          borderColor = '#22c55e';
-          bgColor = '#f0fdf4';
-        } else if (sec.callout.type === 'warning') {
-          borderColor = '#ef4444';
-          bgColor = '#fef2f2';
-        } else if (sec.callout.type === 'exam') {
-          borderColor = '#eab308';
-          bgColor = '#fefce8';
-        }
-        
-        calloutHtml = `<div style="margin:16px 0; padding:12px 16px; border-left:4px solid ${borderColor}; background:${bgColor}; border-radius: 4px;">` +
-          `<strong style="color:${borderColor}; text-transform:uppercase; font-size:11px; letter-spacing:0.5px; display:block; margin-bottom:4px;">${escapeHtml(typeof sec.callout.title === 'string' ? sec.callout.title : JSON.stringify(sec.callout.title))}</strong>` +
-          `<div style="font-size:12px; color:#333; line-height:1.5;">${escapeHtml(typeof sec.callout.content === 'string' ? sec.callout.content : JSON.stringify(sec.callout.content))}</div>` +
-        `</div>`;
-      }
-
-      const mermaidHtml = sec.mermaid_diagram
-        ? `<div class="mermaid" style="margin:12px 0; text-align:center;">${escapeHtml(typeof sec.mermaid_diagram === 'string' ? sec.mermaid_diagram : JSON.stringify(sec.mermaid_diagram))}</div>`
-        : '';
-        
-      let tableHtml = '';
-      if (sec.table && sec.table.headers && sec.table.rows) {
-        tableHtml = `<table style="width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 11px; text-align: left;">` +
-          `<thead><tr style="background: #f1f5f9;">` +
-          (Array.isArray(sec.table.headers) ? sec.table.headers : []).map(h => `<th style="border: 1px solid #cbd5e1; padding: 8px; font-weight: bold;">${escapeHtml(typeof h === 'object' ? JSON.stringify(h) : String(h))}</th>`).join('') +
-          `</tr></thead><tbody>` +
-          (Array.isArray(sec.table.rows) ? sec.table.rows : []).map(row => `<tr>` + (Array.isArray(row) ? row : [String(row)]).map(cell => `<td style="border: 1px solid #cbd5e1; padding: 8px;">${escapeHtml(typeof cell === 'object' ? JSON.stringify(cell) : String(cell))}</td>`).join('') + `</tr>`).join('') +
-          `</tbody></table>`;
-      }
-
-      const subsectionsHtml = sec.subsections?.length
-        ? sec.subsections.map(sub => `
-            <div style="margin: 12px 0 12px 16px;">
-              <h3 style="color:#0369a1; font-size:13px; margin-bottom:4px;">${escapeHtml(sub.title)}</h3>
-              <p style="font-size:11px; margin:0 0 6px 0;">${escapeHtml(sub.content)}</p>
-              ${sub.bullet_points?.length ? `<ul style="margin:0; padding-left:18px; font-size:11px;">${sub.bullet_points.map(p => `<li>${sanitizeInlineHtml(p)}</li>`).join('')}</ul>` : ''}
-            </div>
-          `).join('')
-        : '';
-      
-      return `<div style="margin-bottom:24px; page-break-inside:avoid;"><h2 style="color:#0284c7; font-size:16px;">${escapeHtml(sec.title)}</h2><p>${escapeHtml(sec.content)}</p>${bullets}${calloutHtml}${codeHtml}${terminalHtml}${tableHtml}${mermaidHtml}${subsectionsHtml}</div>`;
-    })
-    .join('\n');
+  const sectionsHtml = doc.sections.map((sec) => renderPrintSection(sec, false)).join('\n');
 
   const summaryHtml = doc.summary
     ? `<div style="margin: 24px 0; padding: 16px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; page-break-inside: avoid;">` +

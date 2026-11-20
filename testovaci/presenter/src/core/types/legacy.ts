@@ -15,6 +15,7 @@ import type {
   Slide as CanonicalSlide,
   SlideLayout,
   SourceCitation,
+  SourceMaterial,
 } from './content';
 import type { CurriculumRef } from './curriculum';
 import type { ProjectWorkspace, SyncMetadata, WorkspaceBundle } from './workspace';
@@ -91,78 +92,87 @@ export function canonicalQuizQuestionToLegacy(q: CanonicalQuizQuestion): LegacyQ
   };
 }
 
-function legacySectionToCanonical(sec: LegacyDocumentSection): CanonicalDocumentSection {
-  const blocks: ContentBlock[] = [];
-  if (sec.content?.trim()) {
-    blocks.push({ id: createId('blk'), kind: 'markdown_prose', markdown: sec.content });
-  }
-  if (sec.bullet_points?.length) {
-    blocks.push({ id: createId('blk'), kind: 'bullets', items: [...sec.bullet_points] });
-  }
-  if (sec.callout) {
-    blocks.push({
-      id: createId('blk'),
-      kind: 'callout',
-      variant: sec.callout.type,
-      title: sec.callout.title,
-      markdown: sec.callout.content,
-    });
-  }
-  if (sec.code) {
-    blocks.push({
-      id: createId('blk'),
-      kind: 'code',
-      language: sec.code.language || 'text',
-      snippet: sec.code.snippet || '',
-    });
-  }
-  if (sec.terminal) {
-    blocks.push({
-      id: createId('blk'),
-      kind: 'terminal',
-      command: sec.terminal.command || '',
-      output: sec.terminal.output || '',
-    });
-  }
-  if (sec.mermaid_diagram) {
-    blocks.push({ id: createId('blk'), kind: 'mermaid', code: sec.mermaid_diagram });
-  }
-  if (sec.chart) {
-    blocks.push({ id: createId('blk'), kind: 'chart', chart: cloneValue(sec.chart) });
-  }
-  if (sec.table) {
-    blocks.push({
-      id: createId('blk'),
-      kind: 'table',
-      headers: [...sec.table.headers],
-      rows: sec.table.rows.map((r) => [...r]),
-    });
-  }
-  if (sec.embed) {
-    blocks.push({
-      id: createId('blk'),
-      kind: 'embed',
-      url: sec.embed.url,
-      title: sec.embed.title,
-      heightPx: sec.embed.height ? Number.parseInt(sec.embed.height, 10) || undefined : undefined,
-    });
+export function legacySectionToCanonical(sec: LegacyDocumentSection): CanonicalDocumentSection {
+  const blocks: ContentBlock[] =
+    sec.blocks && sec.blocks.length > 0
+      ? cloneValue(sec.blocks)
+      : [];
+
+  if (blocks.length === 0) {
+    if (sec.content?.trim()) {
+      blocks.push({ id: createId('blk'), kind: 'markdown_prose', markdown: sec.content });
+    }
+    if (sec.bullet_points?.length) {
+      blocks.push({ id: createId('blk'), kind: 'bullets', items: [...sec.bullet_points] });
+    }
+    if (sec.callout) {
+      blocks.push({
+        id: createId('blk'),
+        kind: 'callout',
+        variant: sec.callout.type,
+        title: sec.callout.title,
+        markdown: sec.callout.content,
+      });
+    }
+    if (sec.code) {
+      blocks.push({
+        id: createId('blk'),
+        kind: 'code',
+        language: sec.code.language || 'text',
+        snippet: sec.code.snippet || '',
+      });
+    }
+    if (sec.terminal) {
+      blocks.push({
+        id: createId('blk'),
+        kind: 'terminal',
+        command: sec.terminal.command || '',
+        output: sec.terminal.output || '',
+      });
+    }
+    if (sec.mermaid_diagram) {
+      blocks.push({ id: createId('blk'), kind: 'mermaid', code: sec.mermaid_diagram });
+    }
+    if (sec.chart) {
+      blocks.push({ id: createId('blk'), kind: 'chart', chart: cloneValue(sec.chart) });
+    }
+    if (sec.table) {
+      blocks.push({
+        id: createId('blk'),
+        kind: 'table',
+        headers: [...sec.table.headers],
+        rows: sec.table.rows.map((r) => [...r]),
+      });
+    }
+    if (sec.embed) {
+      blocks.push({
+        id: createId('blk'),
+        kind: 'embed',
+        url: sec.embed.url,
+        title: sec.embed.title,
+        heightPx: sec.embed.height ? Number.parseInt(sec.embed.height, 10) || undefined : undefined,
+      });
+    }
   }
 
   return {
     id: sec.id || createId('sec'),
     title: sec.title,
     level: sec.level || 2,
+    ...(sec.lessonPartIndex !== undefined ? { lessonPartIndex: sec.lessonPartIndex } : {}),
     blocks,
     children: (sec.subsections || []).map(legacySectionToCanonical),
   };
 }
 
-function canonicalSectionToLegacy(sec: CanonicalDocumentSection): LegacyDocumentSection {
+export function canonicalSectionToLegacy(sec: CanonicalDocumentSection): LegacyDocumentSection {
   const legacy: LegacyDocumentSection = {
     id: sec.id,
     title: sec.title,
     level: sec.level,
     content: '',
+    ...(sec.lessonPartIndex !== undefined ? { lessonPartIndex: sec.lessonPartIndex } : {}),
+    ...(sec.blocks.length > 0 ? { blocks: cloneValue(sec.blocks) } : {}),
   };
 
   for (const blk of sec.blocks) {
@@ -203,13 +213,33 @@ function canonicalSectionToLegacy(sec: CanonicalDocumentSection): LegacyDocument
 }
 
 function legacySlideLayout(slide: LegacySlide): SlideLayout {
+  if (slide.layout) return slide.layout;
   if (slide.type === 'code_walkthrough') return 'code_focus';
   if (slide.type === 'table') return 'table_focus';
   if (slide.type === 'blocks') return 'grid_cards';
   return 'single_column';
 }
 
-function legacySlideToCanonical(slide: LegacySlide, order: number): CanonicalSlide {
+export function legacySlideToCanonical(slide: LegacySlide, order: number): CanonicalSlide {
+  const hasCanonicalBlocks =
+    (slide.primaryBlocks && slide.primaryBlocks.length > 0) ||
+    (slide.secondaryBlocks && slide.secondaryBlocks.length > 0);
+
+  if (hasCanonicalBlocks) {
+    return {
+      id: slide.id || createId('slide'),
+      order,
+      title: slide.title,
+      layout: legacySlideLayout(slide),
+      primaryBlocks: cloneValue(slide.primaryBlocks || []),
+      ...(slide.secondaryBlocks?.length
+        ? { secondaryBlocks: cloneValue(slide.secondaryBlocks) }
+        : {}),
+      ...(slide.teacher_notes ? { teacherNotes: slide.teacher_notes } : {}),
+      ...(slide.sourceSectionId ? { sourceSectionId: slide.sourceSectionId } : {}),
+    };
+  }
+
   const primaryBlocks: ContentBlock[] = [];
   const c = slide.content || {};
   if (c.bullet_points?.length) {
@@ -277,40 +307,74 @@ function legacySlideToCanonical(slide: LegacySlide, order: number): CanonicalSli
     layout: legacySlideLayout(slide),
     primaryBlocks,
     ...(slide.teacher_notes ? { teacherNotes: slide.teacher_notes } : {}),
+    ...(slide.sourceSectionId ? { sourceSectionId: slide.sourceSectionId } : {}),
   };
 }
 
-function canonicalSlideToLegacy(slide: CanonicalSlide): LegacySlide {
+export function canonicalSlideToLegacy(slide: CanonicalSlide): LegacySlide {
   const content: LegacySlide['content'] = {};
   let type: LegacySlide['type'] = 'theory';
+  const mediaKinds = new Set<string>();
 
-  for (const blk of slide.primaryBlocks) {
+  const allBlocks = [...slide.primaryBlocks, ...(slide.secondaryBlocks || [])];
+  for (const blk of allBlocks) {
     if (blk.kind === 'bullets') {
       content.bullet_points = [...(content.bullet_points || []), ...blk.items];
     } else if (blk.kind === 'markdown_prose') {
       content.bullet_points = [...(content.bullet_points || []), blk.markdown];
-    } else if (blk.kind === 'code' && !content.code) {
-      content.code = { language: blk.language, snippet: blk.snippet };
-      type = 'code_walkthrough';
-    } else if (blk.kind === 'terminal' && !content.terminal) {
-      content.terminal = { command: blk.command, output: blk.output };
-      type = 'terminal_output';
-    } else if (blk.kind === 'table' && !content.table) {
-      content.table = { headers: [...blk.headers], rows: blk.rows.map((r) => [...r]) };
-      type = 'table';
-    } else if (blk.kind === 'mermaid' && !content.mermaid_diagram) {
-      content.mermaid_diagram = blk.code;
-      type = 'network_topology';
-    } else if (blk.kind === 'embed' && !content.embed) {
-      content.embed = {
-        url: blk.url,
-        title: blk.title,
-        height: blk.heightPx ? String(blk.heightPx) : undefined,
-      };
-      type = 'embed';
+    } else if (blk.kind === 'callout') {
+      content.bullet_points = [
+        ...(content.bullet_points || []),
+        blk.title ? `${blk.title}: ${blk.markdown}` : blk.markdown,
+      ];
+    } else if (blk.kind === 'code') {
+      mediaKinds.add('code');
+      if (!content.code) {
+        content.code = { language: blk.language, snippet: blk.snippet };
+        type = 'code_walkthrough';
+      }
+    } else if (blk.kind === 'terminal') {
+      mediaKinds.add('terminal');
+      if (!content.terminal) {
+        content.terminal = { command: blk.command, output: blk.output };
+        type = 'terminal_output';
+      }
+    } else if (blk.kind === 'table') {
+      mediaKinds.add('table');
+      if (!content.table) {
+        content.table = { headers: [...blk.headers], rows: blk.rows.map((r) => [...r]) };
+        type = 'table';
+      }
+    } else if (blk.kind === 'mermaid') {
+      mediaKinds.add('mermaid');
+      if (!content.mermaid_diagram) {
+        content.mermaid_diagram = blk.code;
+        type = 'network_topology';
+      }
+    } else if (blk.kind === 'embed') {
+      mediaKinds.add('embed');
+      if (!content.embed) {
+        content.embed = {
+          url: blk.url,
+          title: blk.title,
+          height: blk.heightPx ? String(blk.heightPx) : undefined,
+        };
+        type = 'embed';
+      }
     } else if (blk.kind === 'image') {
+      mediaKinds.add('image');
       content.images = [...(content.images || []), { url: blk.url, caption: blk.caption }];
       type = 'image';
+    }
+  }
+
+  if (
+    (slide.secondaryBlocks && slide.secondaryBlocks.length > 0) ||
+    slide.layout === 'split_2col' ||
+    mediaKinds.size >= 2
+  ) {
+    if (type === 'theory') {
+      type = 'blocks';
     }
   }
 
@@ -319,6 +383,12 @@ function canonicalSlideToLegacy(slide: CanonicalSlide): LegacySlide {
     title: slide.title,
     type,
     content,
+    layout: slide.layout,
+    primaryBlocks: cloneValue(slide.primaryBlocks),
+    ...(slide.secondaryBlocks?.length
+      ? { secondaryBlocks: cloneValue(slide.secondaryBlocks) }
+      : {}),
+    ...(slide.sourceSectionId ? { sourceSectionId: slide.sourceSectionId } : {}),
     ...(slide.teacherNotes ? { teacher_notes: slide.teacherNotes } : {}),
   };
 }
@@ -353,6 +423,11 @@ export interface LegacyBundleInput {
   deck: LectureDeck;
   document: StudyDocument;
   existingWorkspace?: ProjectWorkspace;
+  existingDecks?: PresentationDeck[];
+  activeDeckId?: string | null;
+  existingDocument?: LessonDocument | null;
+  existingQuizBank?: QuizBank | null;
+  sourceMaterial?: SourceMaterial | null;
   curriculumRefs?: CurriculumRef[];
   ownerUid?: string;
   deviceId?: string;
@@ -381,51 +456,16 @@ export function legacyBundleToCanonical(input: LegacyBundleInput): WorkspaceBund
     )
   );
 
-  const docId = existing?.documentIds[0] || docClone.id || createUuid();
-  const deckId = existing?.deckIds[0] || createUuid();
-  const quizBankId = existing?.quizBankId || createUuid();
+  const docId = input.existingDocument?.id || existing?.documentIds[0] || docClone.id || createUuid();
+  const defaultDeckId = existing?.deckIds[0] || createUuid();
+  const quizBankId = input.existingQuizBank?.id || existing?.quizBankId || createUuid();
 
-  const citations = legacySourcesToCitations(docClone.sources || deckClone.sources);
-
-  const canonicalDocPayload = {
-    id: docId,
-    projectId,
-    title: docClone.title || title,
-    subtitle: docClone.subtitle,
-    summary: docClone.summary || '',
-    learningObjectives: [...(docClone.learning_objectives || [])],
-    sections: (docClone.sections || []).map(legacySectionToCanonical),
-    citationIds: citations.map((c) => c.id),
-  };
-
-  const canonicalDeckPayload = {
-    id: deckId,
-    projectId,
-    title: deckClone.title || title,
-    lessonPartIndex: 1,
-    lessonPartTotal: 1,
-    durationMinutes: 45,
-    template: deckClone.template || 'default',
-    slides: (deckClone.slides || []).map((s, idx) => legacySlideToCanonical(s, idx)),
-  };
-
-  const quizQuestions = (docClone.quiz_bank || []).map((q, idx) =>
-    legacyQuizQuestionToCanonical(q, idx)
-  );
-
-  const canonicalQuizPayload = {
-    id: quizBankId,
-    projectId,
-    title: `Test: ${title}`,
-    settings: {
-      shuffleQuestions: false,
-      shuffleOptions: false,
-      antiCheatMode: 'warn_threshold' as const,
-      maxBlurWarnings: 3,
-      passingScorePercent: 60,
-    },
-    questions: quizQuestions,
-  };
+  const citations =
+    docClone.citations && docClone.citations.length > 0
+      ? cloneValue(docClone.citations)
+      : input.sourceMaterial?.citations && input.sourceMaterial.citations.length > 0
+        ? cloneValue(input.sourceMaterial.citations)
+        : legacySourcesToCitations(docClone.sources || deckClone.sources);
 
   const baseSyncOverrides: Partial<SyncMetadata> = {
     localDraftId: existing?.sync.localDraftId || projectId,
@@ -439,22 +479,122 @@ export function legacyBundleToCanonical(input: LegacyBundleInput): WorkspaceBund
     deletedAt: existing?.sync.deletedAt ?? null,
   };
 
+  const canonicalDocPayload = {
+    id: docId,
+    projectId,
+    ...(input.existingDocument?.sourceId
+      ? { sourceId: input.existingDocument.sourceId }
+      : input.sourceMaterial?.id
+        ? { sourceId: input.sourceMaterial.id }
+        : {}),
+    title: docClone.title || title,
+    subtitle: docClone.subtitle,
+    summary: docClone.summary || '',
+    learningObjectives: [...(docClone.learning_objectives || [])],
+    sections: (docClone.sections || []).map(legacySectionToCanonical),
+    reviewQuestions: cloneValue(docClone.review_questions || []),
+    ...(docClone.school ? { school: docClone.school } : {}),
+    ...(docClone.maturitaTopic !== undefined ? { maturitaTopic: docClone.maturitaTopic } : {}),
+    citationIds: citations.map((c) => c.id),
+  };
+
+  let decks: PresentationDeck[];
+  if (input.existingDecks && input.existingDecks.length > 0) {
+    const targetIdx = input.activeDeckId
+      ? Math.max(0, input.existingDecks.findIndex((d) => d.id === input.activeDeckId))
+      : 0;
+    decks = input.existingDecks.map((existingDeck, idx) => {
+      if (idx !== targetIdx) {
+        return cloneValue(existingDeck);
+      }
+      const updatedDeckPayload = {
+        id: existingDeck.id,
+        projectId,
+        ...(existingDeck.sourceId ? { sourceId: existingDeck.sourceId } : {}),
+        title: deckClone.title || existingDeck.title || title,
+        lessonPartIndex: deckClone.lessonPartIndex ?? existingDeck.lessonPartIndex ?? idx + 1,
+        lessonPartTotal: deckClone.lessonPartTotal ?? existingDeck.lessonPartTotal ?? input.existingDecks!.length,
+        durationMinutes: deckClone.durationMinutes ?? existingDeck.durationMinutes ?? 45,
+        template: deckClone.template || existingDeck.template || 'default',
+        slides: (deckClone.slides || []).map((s, sIdx) => legacySlideToCanonical(s, sIdx)),
+      };
+      return {
+        ...updatedDeckPayload,
+        sync: createSyncMetadata(updatedDeckPayload, baseSyncOverrides),
+      };
+    });
+  } else {
+    const canonicalDeckPayload = {
+      id: defaultDeckId,
+      projectId,
+      title: deckClone.title || title,
+      lessonPartIndex: deckClone.lessonPartIndex ?? 1,
+      lessonPartTotal: deckClone.lessonPartTotal ?? 1,
+      durationMinutes: deckClone.durationMinutes ?? 45,
+      template: deckClone.template || 'default',
+      slides: (deckClone.slides || []).map((s, idx) => legacySlideToCanonical(s, idx)),
+    };
+    decks = [
+      {
+        ...canonicalDeckPayload,
+        sync: createSyncMetadata(canonicalDeckPayload, baseSyncOverrides),
+      },
+    ];
+  }
+
+  const existingQuestionsById = new Map(
+    (input.existingQuizBank?.questions || []).map((q) => [q.id, q])
+  );
+  const quizQuestions = (docClone.quiz_bank || []).map((q, idx) => {
+    const converted = legacyQuizQuestionToCanonical(q, idx);
+    const prev = existingQuestionsById.get(converted.id);
+    if (!prev) return converted;
+    return {
+      ...prev,
+      ...converted,
+      answerKey: {
+        ...prev.answerKey,
+        ...converted.answerKey,
+      },
+    };
+  });
+
+  const mergedQuizSettings = docClone.quiz_settings
+    ? cloneValue(docClone.quiz_settings)
+    : input.existingQuizBank?.settings
+      ? cloneValue(input.existingQuizBank.settings)
+      : {
+          shuffleQuestions: false,
+          shuffleOptions: false,
+          antiCheatMode: 'warn_threshold' as const,
+          maxBlurWarnings: 3,
+          passingScorePercent: 60,
+        };
+
+  const canonicalQuizPayload = {
+    id: quizBankId,
+    projectId,
+    title: `Test: ${title}`,
+    settings: mergedQuizSettings,
+    questions: quizQuestions,
+  };
+
   const document: LessonDocument = {
     ...canonicalDocPayload,
     sync: createSyncMetadata(canonicalDocPayload, baseSyncOverrides),
   };
 
-  const decks: PresentationDeck[] = [
-    {
-      ...canonicalDeckPayload,
-      sync: createSyncMetadata(canonicalDeckPayload, baseSyncOverrides),
-    },
-  ];
-
   const quizBank: QuizBank = {
     ...canonicalQuizPayload,
     sync: createSyncMetadata(canonicalQuizPayload, baseSyncOverrides),
   };
+
+  const preservedSourceMaterial = input.sourceMaterial
+    ? {
+        ...cloneValue(input.sourceMaterial),
+        citations,
+      }
+    : undefined;
 
   const cmdLabAssignments = docClone.cmdlabPackId
     ? [
@@ -467,6 +607,10 @@ export function legacyBundleToCanonical(input: LegacyBundleInput): WorkspaceBund
       ]
     : existing?.cmdLabAssignments || [];
 
+  const sourceIds = preservedSourceMaterial
+    ? Array.from(new Set([...(existing?.sourceIds || []), preservedSourceMaterial.id]))
+    : existing?.sourceIds || [];
+
   const workspaceBase = {
     id: projectId,
     title,
@@ -474,9 +618,9 @@ export function legacyBundleToCanonical(input: LegacyBundleInput): WorkspaceBund
     authors,
     tags: [...(docClone.tags || existing?.tags || [])],
     curriculumRefs: input.curriculumRefs || existing?.curriculumRefs || [],
-    sourceIds: existing?.sourceIds || [],
+    sourceIds,
     documentIds: [docId],
-    deckIds: [deckId],
+    deckIds: decks.map((d) => d.id),
     quizBankId,
     cmdLabAssignments,
     ...(existing?.publishedTargets ? { publishedTargets: existing.publishedTargets } : {}),
@@ -488,44 +632,131 @@ export function legacyBundleToCanonical(input: LegacyBundleInput): WorkspaceBund
       { workspaceBase, legacyDeck: deckClone, legacyDocument: docClone },
       baseSyncOverrides
     ),
-    legacySnapshot: {
-      deck: deckClone,
-      document: docClone,
-    },
+    ...(decks.length <= 1
+      ? {
+          legacySnapshot: {
+            deck: deckClone,
+            document: docClone,
+          },
+        }
+      : {}),
   };
 
   return {
     workspace,
+    ...(preservedSourceMaterial ? { sourceMaterial: preservedSourceMaterial } : {}),
     document,
     decks,
     quizBank,
   };
 }
 
-export function canonicalToLegacyBundle(bundle: WorkspaceBundle): {
+export function canonicalDeckToLegacy(
+  targetDeck: PresentationDeck,
+  workspace: ProjectWorkspace,
+  sourceMaterial?: SourceMaterial
+): LectureDeck {
+  return {
+    title: targetDeck.title || workspace.title,
+    subject:
+      workspace.subjectTheme === 'net'
+        ? 'Počítačové sítě'
+        : workspace.subjectTheme === 'cyber'
+          ? 'Kybernetická bezpečnost'
+          : 'Operační systémy',
+    author: workspace.authors[0] || '',
+    template: targetDeck.template || 'default',
+    lessonPartIndex: targetDeck.lessonPartIndex,
+    lessonPartTotal: targetDeck.lessonPartTotal,
+    durationMinutes: targetDeck.durationMinutes,
+    slides: (targetDeck.slides || []).map(canonicalSlideToLegacy),
+    ...(sourceMaterial?.citations.length
+      ? {
+          sources: sourceMaterial.citations.map((c) => ({
+            title: c.label,
+            url: c.url,
+            locator: c.locator,
+            kind: c.kind,
+          })),
+        }
+      : {}),
+  };
+}
+
+export function canonicalToLegacyBundle(
+  bundle: WorkspaceBundle,
+  targetDeckId?: string
+): {
   deck: LectureDeck;
   document: StudyDocument;
 } {
-  if (bundle.workspace.legacySnapshot) {
+  const selectedDeck =
+    (targetDeckId ? bundle.decks.find((d) => d.id === targetDeckId) : undefined) ||
+    bundle.decks[0];
+
+  if (
+    bundle.workspace.legacySnapshot &&
+    bundle.decks.length <= 1 &&
+    (!targetDeckId || targetDeckId === bundle.decks[0]?.id)
+  ) {
+    const snapDeck = cloneValue(bundle.workspace.legacySnapshot.deck);
+    const snapDoc = cloneValue(bundle.workspace.legacySnapshot.document);
+    if (
+      (!snapDoc.review_questions || snapDoc.review_questions.length === 0) &&
+      bundle.document.reviewQuestions?.length
+    ) {
+      snapDoc.review_questions = cloneValue(bundle.document.reviewQuestions);
+    }
+    if (!snapDoc.quiz_settings && bundle.quizBank?.settings) {
+      snapDoc.quiz_settings = cloneValue(bundle.quizBank.settings);
+    }
+    if (!snapDoc.citations && bundle.sourceMaterial?.citations?.length) {
+      snapDoc.citations = cloneValue(bundle.sourceMaterial.citations);
+    }
     return {
-      deck: cloneValue(bundle.workspace.legacySnapshot.deck),
-      document: cloneValue(bundle.workspace.legacySnapshot.document),
+      deck: snapDeck,
+      document: snapDoc,
     };
   }
 
-  const primaryDeck = bundle.decks[0];
-  const deck: LectureDeck = {
-    title: primaryDeck?.title || bundle.workspace.title,
-    subject:
-      bundle.workspace.subjectTheme === 'net'
-        ? 'Počítačové sítě'
-        : bundle.workspace.subjectTheme === 'cyber'
-          ? 'Kybernetická bezpečnost'
-          : 'Operační systémy',
-    author: bundle.workspace.authors[0] || '',
-    template: primaryDeck?.template || 'default',
-    slides: (primaryDeck?.slides || []).map(canonicalSlideToLegacy),
-  };
+  const deck: LectureDeck = selectedDeck
+    ? canonicalDeckToLegacy(selectedDeck, bundle.workspace, bundle.sourceMaterial)
+    : {
+        title: bundle.workspace.title,
+        subject:
+          bundle.workspace.subjectTheme === 'net'
+            ? 'Počítačové sítě'
+            : bundle.workspace.subjectTheme === 'cyber'
+              ? 'Kybernetická bezpečnost'
+              : 'Operační systémy',
+        author: bundle.workspace.authors[0] || '',
+        template: 'default',
+        slides: [],
+      };
+
+  const citations = bundle.sourceMaterial?.citations
+    ? cloneValue(bundle.sourceMaterial.citations)
+    : undefined;
+  const legacySources = citations?.map((c) => ({
+    title: c.label,
+    url: c.url,
+    locator: c.locator,
+    kind: c.kind,
+  }));
+
+  const snapDoc = bundle.workspace.legacySnapshot?.document;
+  const reviewQuestions =
+    bundle.document.reviewQuestions !== undefined
+      ? cloneValue(bundle.document.reviewQuestions)
+      : snapDoc?.review_questions
+        ? cloneValue(snapDoc.review_questions)
+        : [];
+  const school =
+    bundle.document.school || snapDoc?.school || 'VOŠ a SPŠE Františka Křižíka';
+  const maturitaTopic =
+    bundle.document.maturitaTopic !== undefined
+      ? bundle.document.maturitaTopic
+      : snapDoc?.maturitaTopic;
 
   const document: StudyDocument = {
     id: bundle.document.id,
@@ -533,17 +764,23 @@ export function canonicalToLegacyBundle(bundle: WorkspaceBundle): {
     ...(bundle.document.subtitle ? { subtitle: bundle.document.subtitle } : {}),
     subject: deck.subject,
     author: bundle.workspace.authors[0] || '',
-    school: 'VOŠ a SPŠE Františka Křižíka',
+    school,
     date: bundle.workspace.sync.updatedAt.slice(0, 10),
     tags: [...bundle.workspace.tags],
     summary: bundle.document.summary,
     learning_objectives: [...bundle.document.learningObjectives],
     sections: bundle.document.sections.map(canonicalSectionToLegacy),
-    review_questions: [],
+    review_questions: reviewQuestions,
     quiz_bank: (bundle.quizBank?.questions || []).map(canonicalQuizQuestionToLegacy),
+    ...(bundle.quizBank?.settings ? { quiz_settings: cloneValue(bundle.quizBank.settings) } : {}),
+    ...(legacySources?.length ? { sources: legacySources } : snapDoc?.sources ? { sources: cloneValue(snapDoc.sources) } : {}),
+    ...(citations?.length ? { citations } : {}),
+    ...(maturitaTopic !== undefined ? { maturitaTopic } : {}),
     ...(bundle.workspace.cmdLabAssignments[0]?.packId
       ? { cmdlabPackId: bundle.workspace.cmdLabAssignments[0].packId }
-      : {}),
+      : snapDoc?.cmdlabPackId
+        ? { cmdlabPackId: snapDoc.cmdlabPackId }
+        : {}),
   };
 
   return { deck, document };

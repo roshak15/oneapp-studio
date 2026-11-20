@@ -20,8 +20,14 @@ import {
   RotateCcw,
   RotateCw,
   FileText,
+  PanelLeft,
+  Layers,
+  Columns2,
 } from 'lucide-react';
 import { LectureDeck, Slide, SlideType } from '../../core/types/presentation';
+import type { ContentBlock, PresentationDeck, SlideLayout } from '../../core/types/content';
+import { canonicalSlideToLegacy, legacySlideToCanonical } from '../../core/types/legacy';
+import { ContentBlockEditorList, TableBlockEditor, TerminalBlockEditor } from './BlockEditors';
 import { HEADING_FONTS, BODY_FONTS } from '../../shared/theme/fonts';
 import { EditorHeader } from './EditorChrome';
 import { JsonWorkbench } from './JsonWorkbench';
@@ -39,6 +45,9 @@ import {
 
 interface SlideEditorProps {
   deck: LectureDeck;
+  decks?: PresentationDeck[];
+  activeDeckId?: string | null;
+  onSelectDeck?: (deckId: string) => void;
   activeSlideIndex: number;
   onSelectSlide: (index: number) => void;
   onUpdateDeck: (updatedDeck: LectureDeck) => void;
@@ -52,6 +61,9 @@ interface SlideEditorProps {
 
 export const SlideEditor: React.FC<SlideEditorProps> = ({
   deck,
+  decks,
+  activeDeckId,
+  onSelectDeck,
   activeSlideIndex,
   onSelectSlide,
   onUpdateDeck,
@@ -69,6 +81,7 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
   const [bulletEditMode, setBulletEditMode] = useState<'list' | 'raw'>('list');
   const [showSingleSlideJson, setShowSingleSlideJson] = useState(false);
   const [showSettings, setShowSettings] = useState(defaultShowSettings);
+  const [slideListOpenMobile, setSlideListOpenMobile] = useState(false);
   const editorId = useId();
   const singleSlidePanelId = `${editorId}-single-slide-json`;
 
@@ -309,6 +322,39 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
         }}
       />
 
+      {decks && decks.length > 1 && onSelectDeck && (
+        <div
+          className="px-3 py-1.5 border-b border-[var(--border-subtle)] bg-slate-900/60 flex items-center gap-1.5 overflow-x-auto"
+          role="tablist"
+          aria-label="Přepínač prezentací (hodin)"
+        >
+          <span className="text-[11px] font-semibold text-slate-400 shrink-0 mr-1 flex items-center gap-1">
+            <Layers className="w-3.5 h-3.5 text-brand-accent" />
+            Prezentace:
+          </span>
+          {decks.map((d, idx) => {
+            const isSelected = d.id === activeDeckId;
+            return (
+              <button
+                key={d.id}
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                onClick={() => onSelectDeck(d.id)}
+                className={`px-2.5 py-1 rounded-lg text-xs font-semibold shrink-0 transition-colors ${
+                  isSelected
+                    ? 'bg-brand-accent text-white'
+                    : 'bg-slate-800/80 text-slate-300 hover:bg-slate-700'
+                }`}
+              >
+                Hodina {d.lessonPartIndex || idx + 1}/{d.lessonPartTotal || decks.length}
+                {d.title ? ` — ${d.title.slice(0, 26)}` : ''}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       {/* Společná metadata prezentace */}
       <div className="border-b border-[var(--border-subtle)] [background:var(--bg-main)]">
         <button
@@ -517,9 +563,32 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
           placeholder={'{\n  "meta": { "topic": "...", "subject": "OS" },\n  "slides": [ ... ]\n}'}
         />
       ) : (
-        <div className="flex-1 flex flex-col md:flex-row overflow-hidden">
+        <div className="flex-1 flex flex-col md:flex-row overflow-hidden min-h-0">
           {/* Kompaktní seznam snímků a jejich řazení */}
-          <div className="w-full md:w-56 max-h-72 md:max-h-none shrink-0 border-b md:border-b-0 md:border-r p-2.5 flex flex-col overflow-y-auto">
+          <div className="md:hidden px-3 py-2 border-b border-[var(--border-subtle)] flex items-center justify-between bg-slate-900/40">
+            <button
+              type="button"
+              onClick={() => setSlideListOpenMobile((v) => !v)}
+              className="btn-secondary px-2.5 py-1 text-xs flex items-center gap-1.5"
+              aria-expanded={slideListOpenMobile}
+            >
+              <PanelLeft className="w-3.5 h-3.5" />
+              {slideListOpenMobile ? 'Skrýt seznam snímků' : `Seznam snímků (${deck.slides.length})`}
+            </button>
+            <button
+              type="button"
+              onClick={() => handleAddSlide()}
+              className="btn-primary flex items-center gap-1 text-[11px] px-2 py-1"
+            >
+              <Plus className="w-3 h-3" /> Nový
+            </button>
+          </div>
+
+          <div
+            className={`${
+              slideListOpenMobile ? 'flex max-h-72' : 'hidden md:flex'
+            } w-full md:w-56 md:max-h-none shrink-0 border-b md:border-b-0 md:border-r p-2.5 flex-col overflow-y-auto`}
+          >
             <div className="flex items-center justify-between mb-2 px-1">
               <span className="text-[11px] font-bold uppercase tracking-wider">
                 Snímky
@@ -629,7 +698,7 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
           </div>
 
           {/* Formulář obsahu snímku */}
-          <div className="flex-1 min-w-[300px] p-4 overflow-y-auto space-y-3.5">
+          <div className="flex-1 min-w-0 p-4 overflow-y-auto space-y-3.5">
             {activeSlide && (
               <>
                 {/* Horní lišta ovládání */}
@@ -748,12 +817,166 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
                   </div>
                 </div>
 
-                {activeSlide.type === 'table' && (
-                  <p className="text-xs text-[var(--text-secondary)]">
-                    Obsah tabulky upravíte přes „JSON snímku“ v poli „content.table“.
-                    Výkladové odrážky a poznámky můžete dál upravovat níže.
-                  </p>
+                {activeSlide.type === 'table' && !Array.isArray(activeSlide.primaryBlocks) && (
+                  <div className="space-y-3">
+                    <p className="text-xs text-[var(--text-secondary)]">
+                      Obsah tabulky upravíte přes „JSON snímku“ v poli „content.table“.
+                      Výkladové odrážky a poznámky můžete dál upravovat níže.
+                    </p>
+                    <TableBlockEditor
+                      value={{
+                        headers: activeSlide.content.table?.headers ?? ['Sloupec 1', 'Sloupec 2'],
+                        rows: activeSlide.content.table?.rows ?? [['', '']],
+                      }}
+                      onChange={(nextTable) =>
+                        handleUpdateActiveSlide({
+                          ...activeSlide,
+                          content: {
+                            ...activeSlide.content,
+                            table: {
+                              headers: nextTable.headers,
+                              rows: nextTable.rows,
+                            },
+                          },
+                        })
+                      }
+                    />
+                  </div>
                 )}
+
+                {(() => {
+                  const isMultiBlock = Array.isArray(activeSlide.primaryBlocks);
+
+                  const applyCanonicalBlocks = (
+                    nextLayout: SlideLayout,
+                    nextPrimary: ContentBlock[],
+                    nextSecondary: ContentBlock[]
+                  ) => {
+                    const legacyMirror = canonicalSlideToLegacy({
+                      id: activeSlide.id || `s_${selectedIndex}`,
+                      order: selectedIndex,
+                      title: activeSlide.title,
+                      layout: nextLayout,
+                      primaryBlocks: nextPrimary,
+                      secondaryBlocks: nextSecondary.length > 0 ? nextSecondary : undefined,
+                      teacherNotes: activeSlide.teacher_notes,
+                      sourceSectionId: activeSlide.sourceSectionId,
+                    });
+                    handleUpdateActiveSlide({
+                      ...activeSlide,
+                      ...legacyMirror,
+                      layout: nextLayout,
+                      primaryBlocks: nextPrimary,
+                      secondaryBlocks: nextSecondary.length > 0 ? nextSecondary : undefined,
+                    });
+                  };
+
+                  if (!isMultiBlock) {
+                    return (
+                      <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-900/50 border border-slate-800">
+                        <div className="text-xs text-slate-400 flex items-center gap-2">
+                          <Columns2 className="w-4 h-4 text-brand-accent" />
+                          <span>Chcete kombinovat tabulku, kód, terminál a text na jednom snímku?</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const canonical = legacySlideToCanonical(activeSlide, selectedIndex);
+                            handleUpdateActiveSlide({
+                              ...activeSlide,
+                              layout: canonical.layout,
+                              primaryBlocks: canonical.primaryBlocks,
+                              secondaryBlocks: canonical.secondaryBlocks,
+                            });
+                          }}
+                          className="btn-secondary px-2.5 py-1 text-xs"
+                        >
+                          Přepnout na víceblokový snímek
+                        </button>
+                      </div>
+                    );
+                  }
+
+                  const layout = activeSlide.layout ?? 'single_column';
+                  const primaryBlocks = activeSlide.primaryBlocks ?? [];
+                  const secondaryBlocks = activeSlide.secondaryBlocks ?? [];
+                  const showTwoColumns = layout === 'split_2col' || secondaryBlocks.length > 0;
+
+                  const movePrimaryToSecondary = (index: number) => {
+                    const block = primaryBlocks[index];
+                    if (!block) return;
+                    applyCanonicalBlocks(
+                      'split_2col',
+                      primaryBlocks.filter((_, i) => i !== index),
+                      [...secondaryBlocks, block]
+                    );
+                  };
+
+                  const moveSecondaryToPrimary = (index: number) => {
+                    const block = secondaryBlocks[index];
+                    if (!block) return;
+                    applyCanonicalBlocks(
+                      layout,
+                      [...primaryBlocks, block],
+                      secondaryBlocks.filter((_, i) => i !== index)
+                    );
+                  };
+
+                  return (
+                    <div className="space-y-4 p-3 rounded-xl border border-brand-accent/30 bg-slate-900/40">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <Columns2 className="w-4 h-4 text-brand-accent" />
+                          <span className="text-xs font-bold text-white">Víceblokové rozvržení snímku</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <label htmlFor={`${editorId}-slide-layout`} className="text-[11px] font-semibold text-slate-400">
+                            Rozvržení:
+                          </label>
+                          <select
+                            id={`${editorId}-slide-layout`}
+                            aria-label="Rozvržení víceblokového snímku"
+                            value={layout}
+                            onChange={(e) =>
+                              applyCanonicalBlocks(
+                                e.target.value as SlideLayout,
+                                primaryBlocks,
+                                secondaryBlocks
+                              )
+                            }
+                            className="input-field px-2 py-1 text-xs"
+                          >
+                            <option value="title_hero">Úvodní (Hero)</option>
+                            <option value="single_column">Jeden sloupec</option>
+                            <option value="split_2col">Dva sloupce (Split 2-col)</option>
+                            <option value="grid_cards">Mřížka karet</option>
+                            <option value="table_focus">Fokus na tabulku</option>
+                            <option value="code_focus">Fokus na kód</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <div className={`grid gap-4 ${showTwoColumns ? 'grid-cols-1 lg:grid-cols-2' : 'grid-cols-1'}`}>
+                        <ContentBlockEditorList
+                          title={showTwoColumns ? 'Hlavní sloupec (Vlevo)' : 'Obsahové bloky snímku'}
+                          blocks={primaryBlocks}
+                          onChange={(nextPrimary) => applyCanonicalBlocks(layout, nextPrimary, secondaryBlocks)}
+                          moveTargetLabel="Vpravo"
+                          onMoveBlockToOtherColumn={movePrimaryToSecondary}
+                        />
+                        {showTwoColumns && (
+                          <ContentBlockEditorList
+                            title="Vedlejší sloupec (Vpravo)"
+                            blocks={secondaryBlocks}
+                            onChange={(nextSecondary) => applyCanonicalBlocks(layout, primaryBlocks, nextSecondary)}
+                            moveTargetLabel="Vlevo"
+                            onMoveBlockToOtherColumn={moveSecondaryToPrimary}
+                          />
+                        )}
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 <div className="flex flex-wrap items-center gap-3">
                   <div className="flex items-center gap-1.5">
@@ -920,7 +1143,8 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
                   )}
                 </div>
 
-                {/* Interaktivní správa odrážek */}
+                {/* Interaktivní správa odrážek (jen pro klasický snímek bez víceblokového režimu) */}
+                {!Array.isArray(activeSlide.primaryBlocks) && (
                 <div className="p-3 rounded-xl panel space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2 pb-2">
                     <span className="text-xs font-bold flex items-center gap-1.5">
@@ -1020,9 +1244,10 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
                     />
                   )}
                 </div>
+                )}
 
                 {/* Editory podle typu; změna typu zachovává data ostatních bloků. */}
-                {activeSlide.type === 'code_walkthrough' && (
+                {!Array.isArray(activeSlide.primaryBlocks) && activeSlide.type === 'code_walkthrough' && (
                   <div className="p-3 rounded-xl panel space-y-2.5">
                     <div className="flex flex-wrap items-center justify-between gap-2 pb-2">
                       <span className="text-xs font-bold flex items-center gap-1.5">
@@ -1100,57 +1325,33 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
                   </div>
                 )}
 
-                {activeSlide.type === 'terminal_output' && (
+                {!Array.isArray(activeSlide.primaryBlocks) && activeSlide.type === 'terminal_output' && (
                   <div className="p-3 rounded-xl panel space-y-2.5">
                     <span className="text-xs font-bold flex items-center gap-1.5">
                       <Terminal className="w-4 h-4" /> Příkaz a Výstup Linux Terminálu
                     </span>
-                    <div>
-                      <label className="block text-[10px] mb-1">Příkaz (Command):</label>
-                      <input
-                        type="text"
-                        value={activeSlide.content.terminal?.command || ''}
-                        onChange={(e) =>
-                          handleUpdateActiveSlide({
-                            ...activeSlide,
-                            content: {
-                              ...activeSlide.content,
-                              terminal: {
-                                command: e.target.value,
-                                output: activeSlide.content.terminal?.output || ''
-                              }
-                            }
-                          })
-                        }
-                        className="input-field w-full px-2 py-1 font-mono text-xs"
-                        placeholder="ps -ef --forest | grep server"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[10px] mb-1">Výstup (Console Output):</label>
-                      <textarea
-                        value={activeSlide.content.terminal?.output || ''}
-                        onChange={(e) =>
-                          handleUpdateActiveSlide({
-                            ...activeSlide,
-                            content: {
-                              ...activeSlide.content,
-                              terminal: {
-                                command: activeSlide.content.terminal?.command || '',
-                                output: e.target.value
-                              }
-                            }
-                          })
-                        }
-                        rows={3}
-                        className="input-field w-full p-2 font-mono text-xs"
-                        placeholder="root 1234 1 0 ..."
-                      />
-                    </div>
+                    <TerminalBlockEditor
+                      value={{
+                        command: activeSlide.content.terminal?.command || '',
+                        output: activeSlide.content.terminal?.output || '',
+                      }}
+                      onChange={(next) =>
+                        handleUpdateActiveSlide({
+                          ...activeSlide,
+                          content: {
+                            ...activeSlide.content,
+                            terminal: {
+                              command: next.command,
+                              output: next.output,
+                            },
+                          },
+                        })
+                      }
+                    />
                   </div>
                 )}
 
-                {activeSlide.type === 'network_topology' && (
+                {!Array.isArray(activeSlide.primaryBlocks) && activeSlide.type === 'network_topology' && (
                   <div className="p-3 rounded-xl panel space-y-2.5">
                     <div className="flex flex-wrap items-center justify-between gap-2 pb-2">
                       <span className="text-xs font-bold flex items-center gap-1.5">
@@ -1194,7 +1395,7 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
 
                 
                 {/* Editor vloženého iframe */}
-                {activeSlide.type === 'embed' && (
+                {!Array.isArray(activeSlide.primaryBlocks) && activeSlide.type === 'embed' && (
                   <div className="p-3 rounded-xl panel space-y-2.5">
                     <span className="text-xs font-bold flex items-center gap-1.5">
                       <MonitorPlay className="w-4 h-4" /> Embed Interaktivní Simulace (iframe)
@@ -1246,7 +1447,7 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
                 )}
 
                 {/* Editor galerie obrázků */}
-                {activeSlide.type === 'image' && (
+                {!Array.isArray(activeSlide.primaryBlocks) && activeSlide.type === 'image' && (
                   <div className="p-3 rounded-xl panel space-y-2.5">
                     <div className="flex items-center justify-between pb-2">
                       <span className="text-xs font-bold flex items-center gap-1.5">
@@ -1325,7 +1526,7 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
                 )}
 
                 {/* Editor vizuálních bloků / karet */}
-                {activeSlide.type === 'blocks' && (
+                {!Array.isArray(activeSlide.primaryBlocks) && activeSlide.type === 'blocks' && (
                   <div className="p-3 rounded-xl panel space-y-3">
                     <div className="flex items-center justify-between pb-2 border-b border-[var(--border-subtle)]">
                       <span className="text-xs font-bold flex items-center gap-1.5">

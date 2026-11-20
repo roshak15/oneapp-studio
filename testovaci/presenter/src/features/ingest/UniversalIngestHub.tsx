@@ -13,10 +13,16 @@ import {
   Terminal,
 } from 'lucide-react';
 import { markdownToBundle } from './markdownImport';
+import {
+  astPackageToLegacyBundle,
+  parseMarkdownToAstPackage,
+} from './markdownAstParser';
+import { detectLessonSplitPlan, splitMarkdownPackageIntoDecks } from './lessonSplitter';
 import { extractJsonValue } from './jsonExtract';
 import { prepareMaterialImport } from './prepareMaterialImport';
 import { useMaterialActions } from '../../core/state/materialContext';
 import type { MaterialState } from '../../core/state/materialReducer';
+import type { WorkspaceBundle } from '../../core/types/workspace';
 import { fireConfetti } from '../../shared/ui/confetti';
 import { useNotifications } from '../../shared/ui/notifications';
 
@@ -190,16 +196,19 @@ Správně 4: Server-Side Request Forgery
 interface UniversalIngestHubProps {
   onMaterialsCreated: () => void;
   onCreateWorkspace?: (material: MaterialState) => void | Promise<void>;
+  onCreateCanonicalWorkspace?: (bundle: WorkspaceBundle) => void | Promise<void>;
   defaultEmpty?: boolean;
 }
 
 export const UniversalIngestHub: React.FC<UniversalIngestHubProps> = ({
   onMaterialsCreated,
   onCreateWorkspace,
+  onCreateCanonicalWorkspace,
   defaultEmpty = false,
 }) => {
   const [inputText, setInputText] = useState(() => (defaultEmpty ? '' : SAMPLE_PERPLEXITY));
   const [isDragging, setIsDragging] = useState(false);
+  const [enableLessonSplit, setEnableLessonSplit] = useState(true);
   const [activePreset, setActivePreset] = useState<'perplexity' | 'antigravity' | 'zerotrust' | 'custom'>(
     () => (defaultEmpty ? 'custom' : 'perplexity')
   );
@@ -207,7 +216,7 @@ export const UniversalIngestHub: React.FC<UniversalIngestHubProps> = ({
   const notifications = useNotifications();
   const { replaceMaterial } = useMaterialActions();
 
-  // Živá analýza rozpoznaných položek
+  // Živá analýza rozpoznaných položek (AST + dělič hodin)
   const analysis = useMemo(() => {
     if (!inputText.trim()) return null;
 
@@ -225,35 +234,44 @@ export const UniversalIngestHub: React.FC<UniversalIngestHubProps> = ({
               slidesCount: prepared.material.deck.slides.length,
               sectionsCount: prepared.material.document.sections.length,
               questionsCount: prepared.material.document.quiz_bank?.length || 0,
+              tablesCount: 0,
+              terminalCount: prepared.material.deck.slides.filter((s) => s.type === 'terminal_output').length,
+              codeCount: prepared.material.deck.slides.filter((s) => s.type === 'code_walkthrough').length,
               hasTerminal: prepared.material.deck.slides.some((s) => s.type === 'terminal_output'),
               hasMermaid: prepared.material.deck.slides.some((s) => s.type === 'network_topology'),
               citationsCleaned: 0,
+              citationsCount: 0,
+              linksExtracted: 0,
+              detectedScope: undefined,
+              splitPlan: null,
             };
           }
         }
       }
 
-      // 2. Standardní GFM Markdown parsing z Perplexity / Antigravity
-      const res = markdownToBundle(inputText, {
+      // 2. AST GFM Markdown parsing (Phase 2)
+      const pkg = parseMarkdownToAstPackage(inputText, {
         subject: 'Informační technologie SPŠE',
         author: 'Učitel SPŠE',
       });
-
-      // Detekce citačních indexů
+      const splitPlan = detectLessonSplitPlan(pkg);
       const citationsMatch = inputText.match(/\[\d+(?:\s*[,–-]\s*\d+)*\]/g) || [];
-
-      const slides = (res.bundle.slides as Array<{ type?: string }>) || [];
-      const doc = (res.bundle.document as { sections?: unknown[] }) || {};
-      const questions = (res.bundle.quiz_bank as unknown[]) || [];
 
       return {
         isJson: false,
-        slidesCount: slides.length,
-        sectionsCount: doc.sections?.length || 0,
-        questionsCount: questions.length,
-        hasTerminal: slides.some((s) => s.type === 'terminal_output'),
-        hasMermaid: slides.some((s) => s.type === 'network_topology'),
+        slidesCount: pkg.stats.slides,
+        sectionsCount: pkg.stats.sections,
+        questionsCount: pkg.stats.questions,
+        tablesCount: pkg.stats.tables,
+        terminalCount: pkg.stats.terminalBlocks,
+        codeCount: pkg.stats.codeBlocks,
+        hasTerminal: pkg.stats.terminalBlocks > 0,
+        hasMermaid: pkg.stats.mermaidBlocks > 0,
         citationsCleaned: citationsMatch.length,
+        citationsCount: pkg.stats.citationsCount,
+        linksExtracted: pkg.stats.linksExtracted,
+        detectedScope: pkg.sourceMaterial.detectedScope,
+        splitPlan,
       };
     } catch {
       return null;
@@ -290,15 +308,44 @@ export const UniversalIngestHub: React.FC<UniversalIngestHubProps> = ({
         }
       }
 
-      // 2. Markdown Transformace
-      const res = markdownToBundle(inputText, {
+      // 2. AST Markdown Transformace + volitelné dělení na více prezentací
+      const pkg = parseMarkdownToAstPackage(inputText, {
         subject: 'Informační technologie SPŠE',
         author: 'Učitel SPŠE',
       });
+      const splitPlan = detectLessonSplitPlan(pkg);
 
-      const prepared = prepareMaterialImport(res.bundle);
+      if (onCreateCanonicalWorkspace) {
+        const bundle = splitMarkdownPackageIntoDecks(pkg, splitPlan, {
+          enableSplit: enableLessonSplit,
+        });
+        await onCreateCanonicalWorkspace(bundle);
+        fireConfetti();
+        notifications.success(
+          `Vytvořeno: ${bundle.decks.length} prezentací (${pkg.stats.slides} snímků), ${pkg.stats.sections} kapitol, ${pkg.stats.questions} otázek!`
+        );
+        onMaterialsCreated();
+        return;
+      }
+
+      const legacyBundle = astPackageToLegacyBundle(pkg);
+      const prepared = prepareMaterialImport(legacyBundle);
       if (!prepared.ok) {
-        throw new Error(prepared.error);
+        const fallbackRes = markdownToBundle(inputText, {
+          subject: 'Informační technologie SPŠE',
+          author: 'Učitel SPŠE',
+        });
+        const fallbackPrep = prepareMaterialImport(fallbackRes.bundle);
+        if (!fallbackPrep.ok) throw new Error(fallbackPrep.error);
+        if (onCreateWorkspace) {
+          await onCreateWorkspace(fallbackPrep.material);
+        } else {
+          replaceMaterial(fallbackPrep.material);
+        }
+        fireConfetti();
+        notifications.success('Materiály byly vytvořeny!');
+        onMaterialsCreated();
+        return;
       }
       if (onCreateWorkspace) {
         await onCreateWorkspace(prepared.material);
@@ -552,17 +599,43 @@ export const UniversalIngestHub: React.FC<UniversalIngestHubProps> = ({
                 {/* Detected Features Badges */}
                 <div className="pt-2 border-t border-[var(--border-subtle)] space-y-2">
                   <div className="text-[11px] font-semibold text-[var(--text-muted)] uppercase tracking-wider">
-                    Detekované technologie:
+                    Detekované technologie & AST:
                   </div>
                   <div className="flex flex-wrap gap-1.5">
-                    {analysis.hasTerminal && (
+                    {analysis.detectedScope?.lessonCount && (
+                      <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20">
+                        Rozsah: {analysis.detectedScope.lessonCount} ×{' '}
+                        {Math.round(
+                          (analysis.detectedScope.totalMinutes || 135) /
+                            analysis.detectedScope.lessonCount
+                        )}{' '}
+                        min
+                      </span>
+                    )}
+                    {analysis.tablesCount > 0 && (
+                      <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20">
+                        {analysis.tablesCount} tabulek
+                      </span>
+                    )}
+                    {analysis.terminalCount > 0 && (
                       <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-amber-500/10 text-amber-500 border border-amber-500/20 flex items-center gap-1">
-                        <Terminal className="w-3 h-3" /> Bash Terminál
+                        <Terminal className="w-3 h-3" /> {analysis.terminalCount}× terminál
+                      </span>
+                    )}
+                    {analysis.codeCount > 0 && (
+                      <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-violet-500/10 text-violet-500 border border-violet-500/20 flex items-center gap-1">
+                        <FileCode className="w-3 h-3" /> {analysis.codeCount}× kód
                       </span>
                     )}
                     {analysis.hasMermaid && (
                       <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-blue-500/10 text-blue-500 border border-blue-500/20 flex items-center gap-1">
                         <Layers className="w-3 h-3" /> Mermaid Schéma
+                      </span>
+                    )}
+                    {analysis.citationsCount > 0 && (
+                      <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 flex items-center gap-1">
+                        <ShieldCheck className="w-3 h-3" /> {analysis.citationsCount} zdrojů (
+                        {analysis.linksExtracted} odkazů)
                       </span>
                     )}
                     {analysis.citationsCleaned > 0 && (
@@ -576,7 +649,41 @@ export const UniversalIngestHub: React.FC<UniversalIngestHubProps> = ({
                       </span>
                     )}
                   </div>
+                  {analysis.questionsCount > 0 && !analysis.isJson && (
+                    <div className="text-[11px] text-emerald-600 dark:text-emerald-400">
+                      {analysis.questionsCount} otázek, 0 prozrazených odpovědí v zadání
+                    </div>
+                  )}
                 </div>
+
+                {analysis.splitPlan && (
+                  <div className="pt-2 border-t border-[var(--border-subtle)] space-y-2">
+                    <label className="flex items-start gap-2 text-xs font-semibold text-[var(--text-primary)] cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={enableLessonSplit}
+                        onChange={(e) => setEnableLessonSplit(e.target.checked)}
+                        className="mt-0.5 rounded"
+                      />
+                      <span>
+                        Rozdělit do {analysis.splitPlan.lessonCount} prezentací podle hodin (
+                        {analysis.splitPlan.durationPerLesson} min/hodina)
+                      </span>
+                    </label>
+                    {enableLessonSplit && (
+                      <ul className="space-y-1 pl-5 text-[11px] text-[var(--text-secondary)]">
+                        {analysis.splitPlan.parts.map((part) => (
+                          <li key={part.partIndex}>
+                            <span className="font-bold text-[#1674bb]">
+                              Hodina {part.partIndex}:
+                            </span>{' '}
+                            {part.title}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                )}
               </div>
             ) : (
               <div className="p-6 text-center text-xs text-[var(--text-muted)] italic">

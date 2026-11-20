@@ -16,9 +16,13 @@ import {
   Table,
   Sliders,
   Braces,
-  Sparkles
+  Sparkles,
+  PanelLeft,
 } from 'lucide-react';
 import { StudyDocument, DocumentSection, ReviewQuestion, CalloutBox } from '../../core/types/document';
+import type { ContentBlock } from '../../core/types/content';
+import { canonicalSectionToLegacy, legacySectionToCanonical } from '../../core/types/legacy';
+import { ContentBlockEditorList, TableBlockEditor, TerminalBlockEditor } from './BlockEditors';
 import { generateWithGemini, loadGeminiSettings, GEMINI_MODELS } from '../ai/geminiBridge';
 import { EditorHeader, EditorNote } from './EditorChrome';
 import { JsonWorkbench } from './JsonWorkbench';
@@ -48,11 +52,13 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
 }) => {
   const notifications = useNotifications();
   const [activeSectionIndex, setActiveSectionIndex] = useState(0);
+  const [activeSubsectionIndex, setActiveSubsectionIndex] = useState<number | null>(null);
   const [editorMode, setEditorMode] = useState<'visual' | 'json' | 'questions'>('visual');
   const [jsonDraft, setJsonDraft] = useState<{ docRef: StudyDocument; text: string } | null>(null);
   const jsonString = jsonDraft?.docRef === doc ? jsonDraft.text : JSON.stringify(doc, null, 2);
   const setJsonString = (text: string) => setJsonDraft({ docRef: doc, text });
   const [isSmartFilling, setIsSmartFilling] = useState(false);
+  const [sectionDrawerOpenMobile, setSectionDrawerOpenMobile] = useState(false);
 
   const handleAiSmartFill = async () => {
     setIsSmartFilling(true);
@@ -132,20 +138,44 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
   };
 
   const safeSectionIndex = doc.sections.length > 0
-    ? Math.min(activeSectionIndex, doc.sections.length - 1)
+    ? Math.min(Math.max(0, activeSectionIndex), doc.sections.length - 1)
     : 0;
-  const activeSection = doc.sections[safeSectionIndex] || doc.sections[0];
+  const rootSection = doc.sections[safeSectionIndex] || doc.sections[0];
+  const rootSubsections = Array.isArray(rootSection?.subsections) ? rootSection.subsections : [];
+  const safeSubsectionIndex =
+    activeSubsectionIndex !== null &&
+    activeSubsectionIndex >= 0 &&
+    activeSubsectionIndex < rootSubsections.length
+      ? activeSubsectionIndex
+      : null;
+  const activeSection =
+    safeSubsectionIndex !== null ? rootSubsections[safeSubsectionIndex] : rootSection;
 
   const updateActiveSection = (updatedFields: Partial<DocumentSection>) => {
     const newSections = [...doc.sections];
-    if (newSections[safeSectionIndex]) {
-      newSections[safeSectionIndex] = {
-        ...newSections[safeSectionIndex],
-        ...updatedFields
+    const targetRoot = newSections[safeSectionIndex];
+    if (!targetRoot) return;
+
+    if (safeSubsectionIndex !== null) {
+      const subs = Array.isArray(targetRoot.subsections) ? [...targetRoot.subsections] : [];
+      if (!subs[safeSubsectionIndex]) return;
+      subs[safeSubsectionIndex] = {
+        ...subs[safeSubsectionIndex],
+        ...updatedFields,
       };
-      const newDoc = { ...doc, sections: newSections };
-      onUpdateDocument(newDoc);
+      newSections[safeSectionIndex] = {
+        ...targetRoot,
+        subsections: subs,
+      };
+    } else {
+      newSections[safeSectionIndex] = {
+        ...targetRoot,
+        ...updatedFields,
+      };
     }
+
+    const newDoc = { ...doc, sections: newSections };
+    onUpdateDocument(newDoc);
   };
 
   const handleAddSection = () => {
@@ -165,11 +195,60 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
     const newDoc = { ...doc, sections: [...doc.sections, newSection] };
     onUpdateDocument(newDoc);
     setActiveSectionIndex(doc.sections.length);
+    setActiveSubsectionIndex(null);
     setJsonString(JSON.stringify(newDoc, null, 2));
     fireConfetti({ particleCount: 30, spread: 40, origin: { y: 0.7 } });
   };
 
+  const handleAddSubsection = () => {
+    if (!rootSection) return;
+    const existingSubs = Array.isArray(rootSection.subsections) ? rootSection.subsections : [];
+    const usesBlocks = Array.isArray(rootSection.blocks);
+    const newSub: DocumentSection = {
+      id: createId('sec'),
+      title: `Nová podkapitola (${existingSubs.length + 1})`,
+      level: 3,
+      content: usesBlocks ? '' : 'Podrobnosti k podkapitole...',
+      ...(usesBlocks
+        ? {
+            blocks: [
+              {
+                id: createId('blk'),
+                kind: 'markdown_prose',
+                markdown: 'Podrobnosti k podkapitole...',
+              },
+            ],
+          }
+        : {}),
+    };
+    const nextSubs = [...existingSubs, newSub];
+    const newSections = [...doc.sections];
+    newSections[safeSectionIndex] = {
+      ...rootSection,
+      subsections: nextSubs,
+    };
+    const newDoc = { ...doc, sections: newSections };
+    onUpdateDocument(newDoc);
+    setActiveSubsectionIndex(nextSubs.length - 1);
+    setJsonString(JSON.stringify(newDoc, null, 2));
+  };
+
   const handleDeleteSection = (index: number) => {
+    if (safeSubsectionIndex !== null && rootSection) {
+      const subs = Array.isArray(rootSection.subsections) ? rootSection.subsections : [];
+      const nextSubs = subs.filter((_, i) => i !== safeSubsectionIndex);
+      const newSections = [...doc.sections];
+      newSections[safeSectionIndex] = {
+        ...rootSection,
+        ...(nextSubs.length > 0 ? { subsections: nextSubs } : { subsections: undefined }),
+      };
+      const newDoc = { ...doc, sections: newSections };
+      onUpdateDocument(newDoc);
+      setActiveSubsectionIndex(nextSubs.length > 0 ? Math.max(0, safeSubsectionIndex - 1) : null);
+      setJsonString(JSON.stringify(newDoc, null, 2));
+      return;
+    }
+
     if (doc.sections.length <= 1) {
       notifications.error('Dokument musí obsahovat alespoň jednu kapitolu.');
       return;
@@ -178,10 +257,30 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
     const newDoc = { ...doc, sections: newSections };
     onUpdateDocument(newDoc);
     setActiveSectionIndex(Math.max(0, index - 1));
+    setActiveSubsectionIndex(null);
     setJsonString(JSON.stringify(newDoc, null, 2));
   };
 
   const handleMoveSection = (index: number, direction: 'up' | 'down') => {
+    if (safeSubsectionIndex !== null && rootSection) {
+      const subs = Array.isArray(rootSection.subsections) ? [...rootSection.subsections] : [];
+      const targetSubIndex = direction === 'up' ? safeSubsectionIndex - 1 : safeSubsectionIndex + 1;
+      if (targetSubIndex < 0 || targetSubIndex >= subs.length) return;
+      const tmp = subs[safeSubsectionIndex];
+      subs[safeSubsectionIndex] = subs[targetSubIndex];
+      subs[targetSubIndex] = tmp;
+      const newSections = [...doc.sections];
+      newSections[safeSectionIndex] = {
+        ...rootSection,
+        subsections: subs,
+      };
+      const newDoc = { ...doc, sections: newSections };
+      onUpdateDocument(newDoc);
+      setActiveSubsectionIndex(targetSubIndex);
+      setJsonString(JSON.stringify(newDoc, null, 2));
+      return;
+    }
+
     const targetIndex = direction === 'up' ? index - 1 : index + 1;
     if (targetIndex < 0 || targetIndex >= doc.sections.length) return;
 
@@ -319,9 +418,33 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
 
       {/* Editor Body */}
       {editorMode === 'visual' ? (
-        <div className="flex-1 flex overflow-hidden">
-          {/* Section List Left Bar (220px) */}
-          <div className="w-56 shrink-0 border-r p-3 overflow-y-auto space-y-2">
+        <div className="flex-1 flex flex-col md:flex-row overflow-hidden min-h-0">
+          <div className="md:hidden px-3 py-2 border-b border-[var(--border-subtle)] flex items-center justify-between bg-slate-900/40">
+            <button
+              type="button"
+              onClick={() => setSectionDrawerOpenMobile((v) => !v)}
+              className="btn-secondary px-2.5 py-1 text-xs flex items-center gap-1.5"
+              aria-expanded={sectionDrawerOpenMobile}
+            >
+              <PanelLeft className="w-3.5 h-3.5" />
+              {sectionDrawerOpenMobile ? 'Skrýt kapitoly' : `Kapitoly (${doc.sections.length})`}
+            </button>
+            <button
+              type="button"
+              onClick={handleAddSection}
+              className="btn-primary p-1.5 text-xs flex items-center gap-1"
+              title="Přidat novou kapitolu"
+            >
+              <Plus className="w-3.5 h-3.5" /> Nová
+            </button>
+          </div>
+
+          {/* Section List Left Bar */}
+          <div
+            className={`${
+              sectionDrawerOpenMobile ? 'block max-h-64' : 'hidden md:block'
+            } w-full md:w-56 md:max-h-none shrink-0 border-b md:border-b-0 md:border-r p-3 overflow-y-auto space-y-2`}
+          >
             <div className="flex items-center justify-between mb-1">
               <span className="text-[11px] font-bold uppercase tracking-wider">
                 Kapitoly ({doc.sections.length})
@@ -336,79 +459,226 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
             </div>
 
             <div className="space-y-1.5">
-              {doc.sections.map((sec, idx) => (
-                <div
-                  key={sec.id || idx}
-                  onClick={() => setActiveSectionIndex(idx)}
-                  className={`p-2 rounded-lg border text-left cursor-pointer transition-all ${
-                    idx === activeSectionIndex
-                      ? 'bg-[var(--primary)] border-[var(--primary)] text-[var(--primary-text-on)]'
-                      : 'card-hover'
-                  }`}
-                >
-                  <div className="flex items-center justify-between text-[11px] font-semibold truncate">
-                    <span className="truncate">{sec.title}</span>
-                  </div>
-                  <div className="flex items-center gap-1.5 mt-1 text-[10px]">
-                    {sec.code && <Code className="w-3 h-3 text-cyan-400" />}
-                    {sec.terminal && <Terminal className="w-3 h-3 text-emerald-400" />}
-                    {sec.chart && <BarChart3 className="w-3 h-3 text-amber-400" />}
-                    {sec.callout && <Info className="w-3 h-3 text-purple-400" />}
-                    {sec.table && <Table className="w-3 h-3 text-blue-400" />}
-                  </div>
-                </div>
-              ))}
+              {doc.sections.map((sec, idx) => {
+                const lvl = sec.level ?? 2;
+                const indentClass = lvl === 3 ? 'pl-5' : lvl === 2 ? 'pl-3' : '';
+                const isRootActive = idx === safeSectionIndex && safeSubsectionIndex === null;
+                const subs = Array.isArray(sec.subsections) ? sec.subsections : [];
+                return (
+                  <React.Fragment key={sec.id || idx}>
+                    <div
+                      onClick={() => {
+                        setActiveSectionIndex(idx);
+                        setActiveSubsectionIndex(null);
+                        setSectionDrawerOpenMobile(false);
+                      }}
+                      className={`p-2 ${indentClass} rounded-lg border text-left cursor-pointer transition-all ${
+                        isRootActive
+                          ? 'bg-[var(--primary)] border-[var(--primary)] text-[var(--primary-text-on)]'
+                          : 'card-hover'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between text-[11px] font-semibold truncate gap-1">
+                        <span className="truncate">{sec.title}</span>
+                        {lvl && (
+                          <span className="text-[9px] font-mono opacity-60 shrink-0">H{lvl}</span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1.5 mt-1 text-[10px]">
+                        {sec.code && <Code className="w-3 h-3 text-cyan-400" />}
+                        {sec.terminal && <Terminal className="w-3 h-3 text-emerald-400" />}
+                        {sec.chart && <BarChart3 className="w-3 h-3 text-amber-400" />}
+                        {sec.callout && <Info className="w-3 h-3 text-purple-400" />}
+                        {(sec.table || sec.blocks?.some((b) => b.kind === 'table')) && (
+                          <Table className="w-3 h-3 text-blue-400" />
+                        )}
+                        {sec.blocks && sec.blocks.length > 0 && (
+                          <span className="text-[9px] font-mono text-slate-400">
+                            {sec.blocks.length}b
+                          </span>
+                        )}
+                        {subs.length > 0 && (
+                          <span className="text-[9px] font-mono opacity-75">
+                            +{subs.length} H3
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {subs.map((sub, subIdx) => {
+                      const isSubActive =
+                        idx === safeSectionIndex && safeSubsectionIndex === subIdx;
+                      return (
+                        <div
+                          key={sub.id || `${idx}-sub-${subIdx}`}
+                          onClick={() => {
+                            setActiveSectionIndex(idx);
+                            setActiveSubsectionIndex(subIdx);
+                            setSectionDrawerOpenMobile(false);
+                          }}
+                          className={`p-1.5 pl-5 ml-2 rounded-lg border text-left cursor-pointer transition-all ${
+                            isSubActive
+                              ? 'bg-[var(--primary)] border-[var(--primary)] text-[var(--primary-text-on)]'
+                              : 'card-hover'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between text-[11px] font-medium truncate gap-1">
+                            <span className="truncate">↳ {sub.title}</span>
+                            <span className="text-[9px] font-mono opacity-60 shrink-0">
+                              H{sub.level ?? 3}
+                            </span>
+                          </div>
+                          {sub.blocks && sub.blocks.length > 0 && (
+                            <div className="flex items-center gap-1.5 mt-0.5 text-[10px]">
+                              <span className="text-[9px] font-mono text-slate-400">
+                                {sub.blocks.length}b
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </React.Fragment>
+                );
+              })}
             </div>
           </div>
 
           {/* Section Form Details (Right Side) */}
-          <div className="flex-1 p-4 overflow-y-auto space-y-4">
+          <div className="flex-1 min-w-0 p-4 overflow-y-auto space-y-4">
             {activeSection ? (
               <>
                 {/* Section Controls Toolbar */}
                 <div className="flex flex-wrap items-center justify-between gap-2 panel p-2">
                   <div className="flex items-center gap-1.5">
                     <button
-                      onClick={() => handleMoveSection(activeSectionIndex, 'up')}
-                      disabled={activeSectionIndex === 0}
+                      onClick={() => handleMoveSection(safeSectionIndex, 'up')}
+                      disabled={
+                        safeSubsectionIndex !== null
+                          ? safeSubsectionIndex === 0
+                          : safeSectionIndex === 0
+                      }
                       className="btn-secondary p-1.5 disabled:opacity-30"
                       title="Posunout nahoru"
                     >
                       <ArrowUp className="w-3.5 h-3.5" />
                     </button>
                     <button
-                      onClick={() => handleMoveSection(activeSectionIndex, 'down')}
-                      disabled={activeSectionIndex === doc.sections.length - 1}
+                      onClick={() => handleMoveSection(safeSectionIndex, 'down')}
+                      disabled={
+                        safeSubsectionIndex !== null
+                          ? safeSubsectionIndex === rootSubsections.length - 1
+                          : safeSectionIndex === doc.sections.length - 1
+                      }
                       className="btn-secondary p-1.5 disabled:opacity-30"
                       title="Posunout dolů"
                     >
                       <ArrowDown className="w-3.5 h-3.5" />
                     </button>
+
+                    {safeSubsectionIndex !== null && rootSection ? (
+                      <button
+                        type="button"
+                        onClick={() => setActiveSubsectionIndex(null)}
+                        className="btn-ghost text-xs px-2 py-1"
+                      >
+                        ← Zpět na „{rootSection.title}“
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={handleAddSubsection}
+                        className="btn-secondary text-xs px-2.5 py-1 flex items-center gap-1"
+                        title="Přidat vnořenou podkapitolu H3"
+                      >
+                        <Plus className="w-3 h-3" /> Podkapitola (H3)
+                      </button>
+                    )}
                   </div>
 
                   <button
-                    onClick={() => handleDeleteSection(activeSectionIndex)}
+                    onClick={() => handleDeleteSection(safeSectionIndex)}
                     className="flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold transition-all bg-[var(--error-highlight)] text-[var(--error)]"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
-                    Smazat kapitolu
+                    {safeSubsectionIndex !== null ? 'Smazat podkapitolu' : 'Smazat kapitolu'}
                   </button>
                 </div>
 
-                {/* Title Input */}
-                <div>
-                  <label className="block text-xs font-semibold mb-1">
-                    Název kapitoly / podtématu
-                  </label>
-                  <input
-                    type="text"
-                    value={activeSection.title}
-                    onChange={(e) => updateActiveSection({ title: e.target.value })}
-                    className="input-field w-full px-3.5 py-2 text-xs"
-                  />
+                {/* Title Input & Level */}
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                  <div className="sm:col-span-3">
+                    <label className="block text-xs font-semibold mb-1">
+                      Název kapitoly / podtématu
+                    </label>
+                    <input
+                      type="text"
+                      value={activeSection.title}
+                      onChange={(e) => updateActiveSection({ title: e.target.value })}
+                      className="input-field w-full px-3.5 py-2 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">
+                      Úroveň nadpisu
+                    </label>
+                    <select
+                      aria-label="Úroveň nadpisu"
+                      value={activeSection.level ?? 2}
+                      onChange={(e) =>
+                        updateActiveSection({
+                          level: Number(e.target.value) as 1 | 2 | 3,
+                        })
+                      }
+                      className="input-field w-full px-2.5 py-2 text-xs"
+                    >
+                      <option value={1}>H1 (Hlavní část)</option>
+                      <option value={2}>H2 (Kapitola)</option>
+                      <option value={3}>H3 (Podkapitola)</option>
+                    </select>
+                  </div>
                 </div>
 
-                {/* Content Paragraph */}
+                {Array.isArray(activeSection.blocks) ? (
+                  /* Víceblokové bloky kapitoly (AST / rozšířený režim — jediný zdroj pravdy) */
+                  <div className="p-3 rounded-xl panel space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold flex items-center gap-1.5">
+                        <Layers className="w-4 h-4 text-brand-accent" />
+                        Strukturované bloky kapitoly ({activeSection.blocks.length})
+                      </span>
+                    </div>
+                    <ContentBlockEditorList
+                      blocks={activeSection.blocks}
+                      onChange={(nextBlocks: ContentBlock[]) => {
+                        const legacyMirror = canonicalSectionToLegacy({
+                          id: activeSection.id,
+                          title: activeSection.title,
+                          level: activeSection.level ?? (safeSubsectionIndex !== null ? 3 : 2),
+                          lessonPartIndex: activeSection.lessonPartIndex,
+                          blocks: nextBlocks,
+                          children: (activeSection.subsections ?? []).map((sub) =>
+                            legacySectionToCanonical(sub)
+                          ),
+                        });
+                        updateActiveSection({
+                          content: legacyMirror.content,
+                          bullet_points: legacyMirror.bullet_points,
+                          callout: legacyMirror.callout,
+                          code: legacyMirror.code,
+                          terminal: legacyMirror.terminal,
+                          mermaid_diagram: legacyMirror.mermaid_diagram,
+                          chart: legacyMirror.chart,
+                          table: legacyMirror.table,
+                          embed: legacyMirror.embed,
+                          blocks: nextBlocks,
+                        });
+                      }}
+                    />
+                  </div>
+                ) : (
+                  <>
+                {/* Content Paragraph (legacy single-block section) */}
                 <div>
                   <label className="block text-xs font-semibold mb-1">
                     Výkladový text (odstavec)
@@ -600,6 +870,112 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
                     </div>
                   )}
                 </div>
+
+                {/* Vizuální editor tabulky v kapitole */}
+                <div className="p-3 rounded-xl panel space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold flex items-center gap-1.5">
+                      <Table className="w-4 h-4 text-blue-400" />
+                      Tabulka v kapitole
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (activeSection.table) {
+                          updateActiveSection({ table: undefined });
+                        } else {
+                          updateActiveSection({
+                            table: {
+                              headers: ['Parametr', 'Význam'],
+                              rows: [['', '']],
+                            },
+                          });
+                        }
+                      }}
+                      className="btn-ghost text-xs px-2 py-1"
+                    >
+                      {activeSection.table ? 'Odstranit tabulku' : '+ Přidat tabulku'}
+                    </button>
+                  </div>
+                  {activeSection.table && (
+                    <TableBlockEditor
+                      value={{
+                        headers: activeSection.table.headers,
+                        rows: activeSection.table.rows,
+                      }}
+                      maxRowsPerSlideWarning={999}
+                      onChange={(next) =>
+                        updateActiveSection({
+                          table: {
+                            headers: next.headers,
+                            rows: next.rows,
+                          },
+                        })
+                      }
+                    />
+                  )}
+                </div>
+
+                {/* Vizuální editor terminálu v kapitole */}
+                <div className="p-3 rounded-xl panel space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold flex items-center gap-1.5">
+                      <Terminal className="w-4 h-4 text-emerald-400" />
+                      Terminálová ukázka
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (activeSection.terminal) {
+                          updateActiveSection({ terminal: undefined });
+                        } else {
+                          updateActiveSection({
+                            terminal: { command: '', output: '' },
+                          });
+                        }
+                      }}
+                      className="btn-ghost text-xs px-2 py-1"
+                    >
+                      {activeSection.terminal ? 'Odstranit terminál' : '+ Přidat terminál'}
+                    </button>
+                  </div>
+                  {activeSection.terminal && (
+                    <TerminalBlockEditor
+                      value={{
+                        command: activeSection.terminal.command,
+                        output: activeSection.terminal.output,
+                      }}
+                      onChange={(next) =>
+                        updateActiveSection({
+                          terminal: {
+                            command: next.command,
+                            output: next.output,
+                          },
+                        })
+                      }
+                    />
+                  )}
+                </div>
+
+                {/* Převod klasické kapitoly na víceblokový režim */}
+                <div className="p-3 rounded-xl panel flex items-center justify-between">
+                  <span className="text-xs font-bold flex items-center gap-1.5">
+                    <Layers className="w-4 h-4 text-brand-accent" />
+                    Strukturované bloky kapitoly (0)
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const canonical = legacySectionToCanonical(activeSection);
+                      updateActiveSection({ blocks: canonical.blocks });
+                    }}
+                    className="btn-secondary text-xs px-2.5 py-1"
+                  >
+                    Převést kapitolu na bloky[]
+                  </button>
+                </div>
+                  </>
+                )}
               </>
             ) : (
               <div className="text-center text-xs py-8">

@@ -34,7 +34,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
         aria-live="polite"
         aria-atomic="false"
         aria-relevant="additions text"
-        className="pointer-events-none fixed bottom-4 right-4 z-[100] flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md flex-col gap-3 overflow-y-auto print:hidden"
+        className="pointer-events-none fixed top-16 right-4 z-[100] flex max-h-[calc(100dvh-5rem)] w-[calc(100%-2rem)] max-w-md flex-col gap-3 overflow-y-auto print:hidden"
       >
         {notifications.map((notification) => {
           const Icon = notification.kind === 'error'

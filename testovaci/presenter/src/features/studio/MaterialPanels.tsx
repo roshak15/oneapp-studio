@@ -1,9 +1,16 @@
-import { Suspense, lazy, memo, type ComponentProps } from 'react';
+import { Suspense, lazy, memo, useState, type ComponentProps } from 'react';
 import { fireConfetti } from '../../shared/ui/confetti';
 import { SlideEditor } from './SlideEditor';
 import { PresentationViewer } from '../presenter/PresentationViewer';
 import { Header } from '../../app/Header';
 import { useDeck, useStudyDocument, useMaterialActions } from '../../core/state/materialContext';
+import { useWorkspaceStore } from '../../core/store/useWorkspaceStore';
+import {
+  applySectionSyncDiff,
+  computeSectionSyncDiff,
+  type MaterialSyncDiff,
+} from './MaterialSyncEngine';
+import { SyncDiffModal } from './SyncDiffModal';
 import type { DocumentEditor as DocumentEditorType } from './DocumentEditor';
 import type { ExportScreen as ExportScreenType } from '../publish/ExportScreen';
 import type { ExportModal as ExportModalType } from '../publish/ExportModal';
@@ -27,7 +34,7 @@ const ExportModal = lazy(() =>
   import('../publish/ExportModal').then((module) => ({ default: module.ExportModal }))
 );
 
-const panelClass = 'xl:col-span-6 h-[calc(100vh-180px)] min-h-[600px]';
+const panelClass = 'xl:col-span-6 h-auto xl:h-[calc(100vh-180px)] xl:min-h-[540px] min-w-0';
 
 function PanelLoader() {
   return (
@@ -43,9 +50,22 @@ export const MaterialSlideEditor = memo(function MaterialSlideEditor(
 ) {
   const deck = useDeck();
   const { updateDeck } = useMaterialActions();
+  const decks = useWorkspaceStore((s) => s.decks);
+  const activeDeckId = useWorkspaceStore((s) => s.activeDeckId);
+  const selectActiveDeck = useWorkspaceStore((s) => s.selectActiveDeck);
   return (
-    <div className="xl:col-span-6 h-auto md:h-[calc(100vh-180px)] min-h-[600px]">
-      <SlideEditor {...props} deck={deck} onUpdateDeck={updateDeck} />
+    <div className={panelClass}>
+      <SlideEditor
+        {...props}
+        deck={deck}
+        decks={decks}
+        activeDeckId={activeDeckId}
+        onSelectDeck={(deckId) => {
+          selectActiveDeck(deckId);
+          props.onSelectSlide(0);
+        }}
+        onUpdateDeck={updateDeck}
+      />
     </div>
   );
 });
@@ -65,12 +85,12 @@ export const MaterialDocumentEditor = memo(function MaterialDocumentEditor() {
   const deck = useDeck();
   const document = useStudyDocument();
   const { updateDocument } = useMaterialActions();
+  const [pendingSyncDiff, setPendingSyncDiff] = useState<MaterialSyncDiff | null>(null);
+
   const syncFromDeck = () => {
     if (document.sections && document.sections.length > 0) {
-      const ok = window.confirm(
-        'Opravdu chcete přepsat stávající kapitoly výpisků obsahem ze snímků? Vaše banka úloh a testové otázky zůstanou zachovány.'
-      );
-      if (!ok) return;
+      setPendingSyncDiff(computeSectionSyncDiff(deck, document));
+      return;
     }
     void import('./documentConverter').then(({ deckToStudyDocument }) => {
       updateDocument(deckToStudyDocument(deck, document));
@@ -83,6 +103,17 @@ export const MaterialDocumentEditor = memo(function MaterialDocumentEditor() {
       <Suspense fallback={<PanelLoader />}>
         <Editor document={document} onUpdateDocument={updateDocument} onSyncFromDeck={syncFromDeck} />
       </Suspense>
+      {pendingSyncDiff && (
+        <SyncDiffModal
+          diff={pendingSyncDiff}
+          onCancel={() => setPendingSyncDiff(null)}
+          onConfirm={(choices) => {
+            updateDocument(applySectionSyncDiff(document, pendingSyncDiff, choices));
+            setPendingSyncDiff(null);
+            fireConfetti({ particleCount: 50, spread: 60, origin: { y: 0.7 } });
+          }}
+        />
+      )}
     </div>
   );
 });

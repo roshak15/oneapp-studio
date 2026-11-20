@@ -15,12 +15,7 @@ import {
   CheckCircle2,
   Clock,
 } from 'lucide-react';
-import {
-  CURRICULUM_CLASSES,
-  type CurriculumClassCode,
-  type CurriculumClassInfo,
-  type SyllabusItem,
-} from '../curriculum/thematicPlans';
+import { CurriculumMatrixView } from '../curriculum/CurriculumMatrixView';
 import { useLibraryStore } from '../../core/store/useLibraryStore';
 import { useWorkspaceStore } from '../../core/store/useWorkspaceStore';
 import { useSettingsStore } from '../../core/store/useSettingsStore';
@@ -95,7 +90,6 @@ export const LibraryDashboard: React.FC<LibraryDashboardProps> = ({
   const [activeTab, setActiveTab] = useState<LibraryTab>(initialTab);
   const [searchQuery, setSearchQuery] = useState('');
   const [themeFilter, setThemeFilter] = useState<SubjectTheme | 'all'>('all');
-  const [selectedClassFilter, setSelectedClassFilter] = useState<CurriculumClassCode | 'all'>('all');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [isNewLessonOpen, setIsNewLessonOpen] = useState(false);
   const [newLessonTitle, setNewLessonTitle] = useState('');
@@ -114,12 +108,6 @@ export const LibraryDashboard: React.FC<LibraryDashboardProps> = ({
       );
     });
   }, [items, searchQuery, themeFilter]);
-
-  const classList = useMemo<CurriculumClassInfo[]>(() => {
-    const all = Object.values(CURRICULUM_CLASSES);
-    if (selectedClassFilter === 'all') return all;
-    return all.filter((c) => c.code === selectedClassFilter);
-  }, [selectedClassFilter]);
 
   const handleCreateLessonSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -167,24 +155,6 @@ export const LibraryDashboard: React.FC<LibraryDashboardProps> = ({
     const bundle = await cloneFromSample(tpl.id, teacherName || undefined);
     await openWorkspace(bundle.workspace.id);
     notifications.success(`Šablona „${tpl.title}“ zkopírována jako nová lekce.`);
-    navigate(`/lessons/${bundle.workspace.id}/edit`);
-  };
-
-  const handleCreateFromSyllabus = async (cls: CurriculumClassInfo, unit: SyllabusItem) => {
-    const bundle = await createEmptyLesson({
-      title: unit.unit,
-      subjectTheme: cls.subjectCode,
-      teacherName: teacherName || undefined,
-      curriculumRefs: [
-        {
-          planId: `plan-${cls.code.toLowerCase()}`,
-          classCode: cls.code,
-          unitId: unit.id,
-        },
-      ],
-    });
-    await openWorkspace(bundle.workspace.id);
-    notifications.success(`Vytvořena lekce pro ${cls.label}: ${unit.unit}`);
     navigate(`/lessons/${bundle.workspace.id}/edit`);
   };
 
@@ -513,146 +483,11 @@ export const LibraryDashboard: React.FC<LibraryDashboardProps> = ({
 
       {/* TAB 2: Matice tematických plánů */}
       {activeTab === 'matrix' && (
-        <div className="space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setSelectedClassFilter('all')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
-                  selectedClassFilter === 'all'
-                    ? 'bg-[#1674bb] text-white'
-                    : 'bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-secondary)]'
-                }`}
-              >
-                Vše
-              </button>
-              {Object.values(CURRICULUM_CLASSES).map((cls) => (
-                <button
-                  key={cls.code}
-                  type="button"
-                  onClick={() => setSelectedClassFilter(cls.code)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
-                    selectedClassFilter === cls.code
-                      ? 'bg-[#1674bb] text-white'
-                      : 'bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-secondary)]'
-                  }`}
-                >
-                  {cls.code} ({cls.hours}h)
-                </button>
-              ))}
-            </div>
-
-            <span className="px-3 py-1 rounded-full text-[11px] font-semibold bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] text-[var(--text-muted)]">
-              Import .docx tematického plánu (Fáze 2)
-            </span>
-          </div>
-
-          <div className="space-y-6">
-            {classList.map((cls) => {
-              const coveredUnitIds = new Set(
-                items.flatMap((ws) =>
-                  ws.curriculumRefs
-                    .filter((ref) => ref.classCode === cls.code && ref.unitId)
-                    .map((ref) => ref.unitId as string)
-                )
-              );
-              const coveredCount = cls.items.filter((u) => coveredUnitIds.has(u.id)).length;
-              const progressPct =
-                cls.items.length > 0 ? Math.round((coveredCount / cls.items.length) * 100) : 0;
-
-              return (
-                <div
-                  key={cls.code}
-                  className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] overflow-hidden"
-                >
-                  <div className="p-4 bg-[var(--bg-surface-2)] border-b border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="px-2 py-0.5 rounded bg-[#1674bb]/10 text-[#1674bb] font-mono text-xs font-bold">
-                          {cls.label}
-                        </span>
-                        <h3 className="text-sm font-bold text-[var(--text-primary)]">
-                          {cls.subjectTitle} — {cls.name}
-                        </h3>
-                      </div>
-                      <p className="text-xs text-[var(--text-muted)] mt-1">{cls.highlight}</p>
-                    </div>
-
-                    <div className="sm:text-right space-y-1 min-w-[200px]">
-                      <div className="text-xs font-bold text-[var(--text-primary)]">
-                        Pokrytí: {coveredCount} / {cls.items.length} jednotek ({cls.hours}h)
-                      </div>
-                      <div className="w-full h-2 rounded-full bg-[var(--bg-inset)] overflow-hidden border border-[var(--border-subtle)]">
-                        <div
-                          className="h-full bg-[#1674bb] transition-all"
-                          style={{ width: `${progressPct}%` }}
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="divide-y divide-[var(--border-subtle)]">
-                    {cls.items.map((unit) => {
-                      const linkedLessons = items.filter((ws) =>
-                        ws.curriculumRefs.some(
-                          (ref) => ref.classCode === cls.code && ref.unitId === unit.id
-                        )
-                      );
-                      return (
-                        <div
-                          key={unit.id}
-                          className="p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 hover:bg-[var(--bg-surface-2)]/50 transition-colors"
-                        >
-                          <div className="space-y-1">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-[var(--bg-surface-2)] text-[var(--text-secondary)]">
-                                {unit.period} · {unit.hours}h
-                              </span>
-                              <span className="text-sm font-bold text-[var(--text-primary)]">
-                                {unit.unit}
-                              </span>
-                            </div>
-                            <div className="flex flex-wrap gap-1.5 pt-1">
-                              {unit.topics.map((topic, idx) => (
-                                <span
-                                  key={idx}
-                                  className="text-[11px] text-[var(--text-secondary)] bg-[var(--bg-inset)] px-2 py-0.5 rounded border border-[var(--border-subtle)]"
-                                >
-                                  {topic}
-                                </span>
-                              ))}
-                            </div>
-                          </div>
-
-                          <div className="flex flex-wrap items-center gap-2 shrink-0">
-                            {linkedLessons.map((lesson) => (
-                              <button
-                                key={lesson.id}
-                                type="button"
-                                onClick={() => void handleOpenLesson(lesson.id, 'edit')}
-                                className="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 hover:bg-emerald-500/20 cursor-pointer"
-                              >
-                                {lesson.title}
-                              </button>
-                            ))}
-                            <button
-                              type="button"
-                              onClick={() => void handleCreateFromSyllabus(cls, unit)}
-                              className="btn-secondary px-3 py-1.5 text-xs font-bold flex items-center gap-1 cursor-pointer"
-                            >
-                              <Plus className="w-3.5 h-3.5" /> Vytvořit lekci
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
+        <CurriculumMatrixView
+          items={items}
+          onOpenLesson={(id, target) => void handleOpenLesson(id, target)}
+          onNavigateLab={(packId) => navigate(`/play/lab/${encodeURIComponent(packId)}`)}
+        />
       )}
 
       {/* TAB 3: Ukázky & Šablony */}

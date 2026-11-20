@@ -1,4 +1,4 @@
-import type { DocumentChart } from './document';
+import type { DocumentChart, ReviewQuestion } from './document';
 import type { CurriculumRef } from './curriculum';
 import type { SyncMetadata } from './workspace';
 
@@ -55,6 +55,9 @@ export interface LessonDocument {
   summary: string;
   learningObjectives: string[];
   sections: DocumentSection[];
+  reviewQuestions?: ReviewQuestion[];
+  school?: string;
+  maturitaTopic?: number;
   citationIds: string[];
   sync: SyncMetadata;
 }

@@ -12,6 +12,7 @@
  */
 
 import { LectureDeck, Slide, SlideType } from '../../core/types/presentation';
+import type { ContentBlock, SlideLayout, SourceCitation } from '../../core/types/content';
 import {
   StudyDocument,
   DocumentSection,
@@ -19,6 +20,7 @@ import {
   QuizQuestion,
   ReviewQuestion,
 } from '../../core/types/document';
+import { legacySlideToCanonical } from '../../core/types/legacy';
 import { cleanMermaidOptional } from '../../shared/ui/mermaid';
 import { createId } from '../../core/utils/ids';
 import {
@@ -119,9 +121,10 @@ export function normalizeDeck(input: unknown, fallback?: LectureDeck): LectureDe
     else if (s.type === 'table' || s.table || content.table) slideType = 'table';
     else if (s.type === 'embed' || s.embed || content.embed) slideType = 'embed';
     else if (s.type === 'image' || s.images || content.images) slideType = 'image';
-    else if (s.type === 'blocks' || s.blocks || content.blocks) slideType = 'blocks';
+    else if (s.type === 'blocks' || s.type === 'multi_block' || s.blocks || content.blocks)
+      slideType = 'blocks';
 
-    return {
+    const baseSlide: Slide = {
       id: passthroughText(s.id || `slide-${s.slide_number || idx + 1}`, `slide-${idx + 1}`),
       title: passthroughText(s.title || `Snímek ${idx + 1}`, `Snímek ${idx + 1}`),
       type: slideType,
@@ -153,7 +156,17 @@ export function normalizeDeck(input: unknown, fallback?: LectureDeck): LectureDe
       ...(typeof s.color_heading === 'string' && s.color_heading ? { color_heading: s.color_heading } : {}),
       ...(typeof s.color_body === 'string' && s.color_body ? { color_body: s.color_body } : {}),
       ...(s.op2_color_scheme === 'blue' || s.op2_color_scheme === 'white' ? { op2_color_scheme: s.op2_color_scheme } : {}),
+      ...(typeof s.layout === 'string' ? { layout: s.layout as SlideLayout } : {}),
+      ...(Array.isArray(s.primaryBlocks) ? { primaryBlocks: s.primaryBlocks as ContentBlock[] } : {}),
+      ...(Array.isArray(s.secondaryBlocks) ? { secondaryBlocks: s.secondaryBlocks as ContentBlock[] } : {}),
+      ...(typeof s.sourceSectionId === 'string' && s.sourceSectionId ? { sourceSectionId: s.sourceSectionId } : {}),
     };
+
+    if (s.type === 'multi_block' && !baseSlide.primaryBlocks) {
+      baseSlide.primaryBlocks = legacySlideToCanonical(baseSlide, idx).primaryBlocks;
+    }
+
+    return baseSlide;
   });
 
   const rawSubject = root.subject ?? meta.subject ?? fallback?.subject ?? 'Operacni Systemy';
@@ -467,6 +480,9 @@ export function normalizeDocument(input: unknown, fallback: StudyDocument): Stud
       table: readTableBlock(s.table),
       embed: readEmbedBlock(s.embed),
       subsections: readSections(s.subsections),
+      ...(Array.isArray(s.blocks) ? { blocks: s.blocks as ContentBlock[] } : {}),
+      ...(typeof s.lessonPartIndex === 'number' ? { lessonPartIndex: s.lessonPartIndex } : {}),
+      ...(typeof s.sourceHash === 'string' ? { sourceHash: s.sourceHash } : {}),
     };
   });
 
@@ -493,6 +509,7 @@ export function normalizeDocument(input: unknown, fallback: StudyDocument): Stud
       : fallback.review_questions,
     quiz_bank: root.quiz_bank ? normalizeQuestions(root.quiz_bank) : fallback.quiz_bank,
     sources: normalizeSources(root.sources ?? outer.sources) ?? fallback.sources,
+    ...(Array.isArray(root.citations) ? { citations: root.citations as SourceCitation[] } : fallback.citations ? { citations: fallback.citations } : {}),
     maturitaTopic:
       typeof root.maturitaTopic === 'number'
         ? root.maturitaTopic

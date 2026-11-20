@@ -9,8 +9,11 @@ import type {
   SourceMaterial,
 } from '../types/content';
 import {
+  canonicalDeckToLegacy,
   canonicalToLegacyBundle,
+  createSyncMetadata,
   legacyBundleToCanonical,
+  legacySlideToCanonical,
 } from '../types/legacy';
 import type {
   ProjectWorkspace,
@@ -39,6 +42,8 @@ export interface WorkspaceHistoryEntry {
   legacyDeck: LectureDeck;
   legacyDocument: StudyDocument;
   workspace: ProjectWorkspace;
+  decks: PresentationDeck[];
+  activeDeckId: string | null;
 }
 
 interface WorkspaceState {
@@ -65,6 +70,7 @@ interface WorkspaceState {
   openWorkspace: (id: string) => Promise<WorkspaceBundle | null>;
   setActiveBundle: (bundle: WorkspaceBundle, options?: { markSaved?: boolean }) => Promise<void>;
   closeWorkspace: (options?: { clearLastOpened?: boolean }) => Promise<void>;
+  selectActiveDeck: (deckId: string) => void;
   updateDeck: (
     updater: LectureDeck | ((prev: LectureDeck) => LectureDeck),
     options?: { label?: string; skipHistory?: boolean; coalesceKey?: string }
@@ -174,6 +180,8 @@ function pushUndoEntry(
     legacyDeck: cloneValue(state.legacyDeck),
     legacyDocument: cloneValue(state.legacyDocument),
     workspace: cloneValue(state.workspace),
+    decks: cloneValue(state.decks),
+    activeDeckId: state.activeDeckId,
   };
 
   return [...state.undoStack, entry].slice(-MAX_UNDO_STEPS);
@@ -286,8 +294,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       const current = get();
       if (
         (current.isDirty || current.isSaving) &&
-        current.activeWorkspaceId &&
-        current.activeWorkspaceId !== id
+        current.activeWorkspaceId
       ) {
         await current.flushPendingSave();
       }
@@ -348,6 +355,9 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
 
     clearAutosaveTimer();
     await saveWorkspaceBundle(bundle);
+    if (resetGeneration !== startResetGen || workspaceSwitchEpoch !== myEpoch) {
+      return;
+    }
     await ensureMetaWithLastOpened(bundle.workspace.id);
     if (resetGeneration !== startResetGen || workspaceSwitchEpoch !== myEpoch) {
       return;
@@ -372,17 +382,17 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
 
   closeWorkspace: async (options) => {
     const startResetGen = resetGeneration;
-    workspaceSwitchEpoch += 1;
+    const myEpoch = ++workspaceSwitchEpoch;
     const current = get();
     if (current.isDirty || current.isSaving) {
       await current.flushPendingSave();
     }
-    if (resetGeneration !== startResetGen) return;
+    if (resetGeneration !== startResetGen || workspaceSwitchEpoch !== myEpoch) return;
     clearAutosaveTimer();
     if (options?.clearLastOpened) {
       await ensureMetaWithLastOpened(null);
     }
-    if (resetGeneration !== startResetGen) return;
+    if (resetGeneration !== startResetGen || workspaceSwitchEpoch !== myEpoch) return;
     set({
       activeWorkspaceId: null,
       workspace: null,
@@ -401,9 +411,27 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     });
   },
 
+  selectActiveDeck: (deckId) => {
+    const state = get();
+    if (!state.workspace || state.decks.length === 0) return;
+    if (state.activeDeckId === deckId && state.legacyDeck) return;
+    const target = state.decks.find((d) => d.id === deckId);
+    if (!target) return;
+    const nextLegacyDeck = canonicalDeckToLegacy(
+      target,
+      state.workspace,
+      state.sourceMaterial || undefined
+    );
+    set({
+      activeDeckId: target.id,
+      legacyDeck: nextLegacyDeck,
+    });
+  },
+
   updateDeck: (updater, options) => {
     const state = get();
     if (!state.legacyDeck || !state.legacyDocument || !state.workspace) return;
+    workspaceSwitchEpoch += 1;
 
     const nextDeck =
       typeof updater === 'function' ? updater(state.legacyDeck) : updater;
@@ -413,9 +441,13 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
 
     const now = new Date().toISOString();
     const titleChanged = nextDeck.title !== state.legacyDeck.title;
+    const isSingleDeck = state.decks.length <= 1;
     const updatedWorkspace: ProjectWorkspace = {
       ...state.workspace,
-      title: titleChanged ? (nextDeck.title || state.workspace.title) : state.workspace.title,
+      title:
+        isSingleDeck && titleChanged
+          ? (nextDeck.title || state.workspace.title)
+          : state.workspace.title,
       sync: {
         ...state.workspace.sync,
         updatedAt: now,
@@ -423,8 +455,38 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       },
     };
 
+    const nextDecks = state.decks.map((d, idx) => {
+      const isTarget = state.activeDeckId ? d.id === state.activeDeckId : idx === 0;
+      if (!isTarget) return d;
+      const updatedPayload = {
+        id: d.id,
+        projectId: d.projectId,
+        ...(d.sourceId ? { sourceId: d.sourceId } : {}),
+        title: nextDeck.title || d.title,
+        lessonPartIndex: nextDeck.lessonPartIndex ?? d.lessonPartIndex,
+        lessonPartTotal: nextDeck.lessonPartTotal ?? d.lessonPartTotal,
+        durationMinutes: nextDeck.durationMinutes ?? d.durationMinutes,
+        template: nextDeck.template || d.template || 'default',
+        slides: (nextDeck.slides || []).map((s, sIdx) => legacySlideToCanonical(s, sIdx)),
+      };
+      return {
+        ...updatedPayload,
+        sync: createSyncMetadata(updatedPayload, {
+          localDraftId: d.sync.localDraftId,
+          deviceId: d.sync.deviceId,
+          ownerUid: d.sync.ownerUid,
+          visibility: d.sync.visibility,
+          baseRevision: d.sync.baseRevision,
+          localRevision: d.sync.localRevision + 1,
+          updatedAt: now,
+          syncStatus: d.sync.syncStatus,
+        }),
+      };
+    });
+
     set({
       legacyDeck: nextDeck,
+      decks: nextDecks,
       workspace: updatedWorkspace,
       undoStack: nextUndo,
       redoStack: options?.skipHistory ? state.redoStack : [],
@@ -440,6 +502,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   updateDocument: (updater, options) => {
     const state = get();
     if (!state.legacyDeck || !state.legacyDocument || !state.workspace) return;
+    workspaceSwitchEpoch += 1;
 
     const nextDoc =
       typeof updater === 'function' ? updater(state.legacyDocument) : updater;
@@ -476,6 +539,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   replaceMaterial: (material, options) => {
     const state = get();
     if (!state.workspace) return;
+    workspaceSwitchEpoch += 1;
 
     const nextUndo = options?.skipHistory
       ? state.undoStack
@@ -492,9 +556,40 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       },
     };
 
+    const nextDecks = state.decks.map((d, idx) => {
+      const isTarget = state.activeDeckId ? d.id === state.activeDeckId : idx === 0;
+      if (!isTarget) return d;
+      const updatedPayload = {
+        id: d.id,
+        projectId: d.projectId,
+        ...(d.sourceId ? { sourceId: d.sourceId } : {}),
+        title: material.deck.title || d.title,
+        lessonPartIndex: material.deck.lessonPartIndex ?? d.lessonPartIndex,
+        lessonPartTotal: material.deck.lessonPartTotal ?? d.lessonPartTotal,
+        durationMinutes: material.deck.durationMinutes ?? d.durationMinutes,
+        template: material.deck.template || d.template || 'default',
+        slides: (material.deck.slides || []).map((s, sIdx) => legacySlideToCanonical(s, sIdx)),
+      };
+      return {
+        ...updatedPayload,
+        sync: createSyncMetadata(updatedPayload, {
+          localDraftId: d.sync.localDraftId,
+          deviceId: d.sync.deviceId,
+          ownerUid: d.sync.ownerUid,
+          visibility: d.sync.visibility,
+          baseRevision: d.sync.baseRevision,
+          localRevision: d.sync.localRevision + 1,
+          updatedAt: now,
+          syncStatus: d.sync.syncStatus,
+        }),
+      };
+    });
+
     set({
       legacyDeck: cloneValue(material.deck),
       legacyDocument: cloneValue(material.document),
+      decks: nextDecks,
+      activeDeckId: state.activeDeckId ?? nextDecks[0]?.id ?? null,
       workspace: updatedWorkspace,
       undoStack: nextUndo,
       redoStack: options?.skipHistory ? state.redoStack : [],
@@ -510,6 +605,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   updateCurriculumRefs: (curriculumRefs) => {
     const state = get();
     if (!state.workspace || !state.legacyDeck || !state.legacyDocument) return;
+    workspaceSwitchEpoch += 1;
 
     const nextUndo = pushUndoEntry(state, 'Změna vazby na ŠVP');
     const now = new Date().toISOString();
@@ -529,6 +625,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       canRedo: false,
       isDirty: true,
     });
+    useAuthSyncStore.getState().setSyncBadge('local_draft');
     scheduleAutosave(get().flushPendingSave);
   },
 
@@ -551,13 +648,18 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       legacyDeck: cloneValue(state.legacyDeck),
       legacyDocument: cloneValue(state.legacyDocument),
       workspace: cloneValue(state.workspace),
+      decks: cloneValue(state.decks),
+      activeDeckId: state.activeDeckId,
     };
     const nextRedo = [...state.redoStack, redoEntry].slice(-MAX_UNDO_STEPS);
 
+    workspaceSwitchEpoch += 1;
     lastHistoryCoalesceKey = undefined;
     set({
       legacyDeck: cloneValue(previous.legacyDeck),
       legacyDocument: cloneValue(previous.legacyDocument),
+      decks: cloneValue(previous.decks),
+      activeDeckId: previous.activeDeckId,
       workspace: {
         ...cloneValue(previous.workspace),
         sync: {
@@ -596,13 +698,18 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       legacyDeck: cloneValue(state.legacyDeck),
       legacyDocument: cloneValue(state.legacyDocument),
       workspace: cloneValue(state.workspace),
+      decks: cloneValue(state.decks),
+      activeDeckId: state.activeDeckId,
     };
     const nextUndo = [...state.undoStack, undoEntry].slice(-MAX_UNDO_STEPS);
 
+    workspaceSwitchEpoch += 1;
     lastHistoryCoalesceKey = undefined;
     set({
       legacyDeck: cloneValue(nextEntry.legacyDeck),
       legacyDocument: cloneValue(nextEntry.legacyDocument),
+      decks: cloneValue(nextEntry.decks),
+      activeDeckId: nextEntry.activeDeckId,
       workspace: {
         ...cloneValue(nextEntry.workspace),
         sync: {
@@ -630,6 +737,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     }
 
     const startResetGen = resetGeneration;
+    let selfPromise: Promise<void> | undefined = undefined;
+    let loopFinished = false;
     const runFlushLoop = async () => {
       try {
         while (true) {
@@ -655,6 +764,13 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
           const capturedDeck = cloneValue(state.legacyDeck);
           const capturedDocument = cloneValue(state.legacyDocument);
           const capturedWorkspace = cloneValue(state.workspace);
+          const capturedDecks = cloneValue(state.decks);
+          const capturedActiveDeckId = state.activeDeckId;
+          const capturedCanonicalDoc = state.document ? cloneValue(state.document) : null;
+          const capturedQuizBank = state.quizBank ? cloneValue(state.quizBank) : null;
+          const capturedSourceMaterial = state.sourceMaterial
+            ? cloneValue(state.sourceMaterial)
+            : null;
 
           set({ isSaving: true, saveError: null });
           const now = new Date().toISOString();
@@ -664,6 +780,11 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
             deck: capturedDeck,
             document: capturedDocument,
             existingWorkspace: capturedWorkspace,
+            existingDecks: capturedDecks,
+            activeDeckId: capturedActiveDeckId,
+            existingDocument: capturedCanonicalDoc,
+            existingQuizBank: capturedQuizBank,
+            sourceMaterial: capturedSourceMaterial,
             curriculumRefs: capturedWorkspace.curriculumRefs,
             updatedAt: now,
             localRevision: capturedRevision,
@@ -690,6 +811,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
               document: canonicalBundle.document,
               decks: canonicalBundle.decks,
               quizBank: canonicalBundle.quizBank || null,
+              sourceMaterial: canonicalBundle.sourceMaterial || null,
               isDirty: false,
               isSaving: false,
               lastSavedAt: now,
@@ -719,14 +841,17 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
           });
         }
       } finally {
-        if (activeFlushPromise === selfPromise) {
+        loopFinished = true;
+        if (selfPromise && activeFlushPromise === selfPromise) {
           activeFlushPromise = null;
         }
       }
     };
 
-    const selfPromise = runFlushLoop();
-    activeFlushPromise = selfPromise;
+    selfPromise = runFlushLoop();
+    if (!loopFinished) {
+      activeFlushPromise = selfPromise;
+    }
     return selfPromise;
   },
 

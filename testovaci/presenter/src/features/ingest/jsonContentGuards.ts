@@ -37,6 +37,9 @@ interface ImportedSection {
   table?: ImportedTable | null;
   embed?: ImportedEmbed | null;
   subsections?: ImportedSection[] | null;
+  blocks?: unknown[] | null;
+  lessonPartIndex?: number | null;
+  sourceHash?: string | null;
 }
 
 const optionalText = (value: unknown): value is string | null | undefined =>
@@ -133,7 +136,10 @@ function hasSectionShape(value: unknown): value is ImportedSection {
     (value.chart == null || hasChartShape(value.chart)) &&
     (value.table == null || hasTableShape(value.table)) &&
     (value.embed == null || hasEmbedShape(value.embed)) &&
-    (value.subsections == null || (isUnknownArray(value.subsections) && value.subsections.every(hasSectionShape)));
+    (value.subsections == null || (isUnknownArray(value.subsections) && value.subsections.every(hasSectionShape))) &&
+    (value.blocks == null || isUnknownArray(value.blocks)) &&
+    (value.lessonPartIndex == null || typeof value.lessonPartIndex === 'number') &&
+    optionalText(value.sourceHash);
 }
 
 export function readSections(value: unknown): DocumentSection[] | undefined {

@@ -30,6 +30,7 @@ import { useDeck, useStudyDocument, useMaterialActions } from '../core/state/mat
 import { useWorkspaceStore } from '../core/store/useWorkspaceStore';
 import { prepareMaterialImport } from '../features/ingest/prepareMaterialImport';
 import { NotificationProvider } from '../shared/ui/notifications/NotificationProvider';
+import { isEditableEventTarget } from '../shared/a11y/keyboardGuard';
 import type { CurriculumClassInfo } from '../features/curriculum/thematicPlans';
 import {
   type CurriculumClassId,
@@ -63,8 +64,8 @@ const GeneratorModal = lazy(() =>
 const ProjectStorageModal = lazy(() =>
   import('../features/library/ProjectStorageModal').then((m) => ({ default: m.ProjectStorageModal }))
 );
-const GeminiAssistant = lazy(() =>
-  import('../features/ai/GeminiAssistant').then((m) => ({ default: m.GeminiAssistant }))
+const AiAssistantDrawer = lazy(() =>
+  import('../features/ai/AiAssistantDrawer').then((m) => ({ default: m.AiAssistantDrawer }))
 );
 const CmdLabWorkspace = lazy(() =>
   import('../features/cmdlab/CmdLabWorkspace').then((m) => ({ default: m.CmdLabWorkspace }))
@@ -86,7 +87,11 @@ export interface AppProps {
 export const App: React.FC<AppProps> = ({ hideHeader = false, initialLessonId }) => {
   const inner = (
     <MaterialProvider>
-      <StudioWorkspace hideHeader={hideHeader} initialLessonId={initialLessonId} />
+      <StudioWorkspace
+        key={initialLessonId ?? 'standalone'}
+        hideHeader={hideHeader}
+        initialLessonId={initialLessonId}
+      />
     </MaterialProvider>
   );
 
@@ -97,6 +102,8 @@ export const App: React.FC<AppProps> = ({ hideHeader = false, initialLessonId })
   return <NotificationProvider>{inner}</NotificationProvider>;
 };
 
+const EMPTY_CURRICULUM_REFS: import('../core/types/curriculum').CurriculumRef[] = [];
+
 const StudioWorkspace: React.FC<AppProps> = ({ hideHeader = false, initialLessonId }) => {
   const inRouter = useInRouterContext();
   const deck = useDeck();
@@ -104,6 +111,10 @@ const StudioWorkspace: React.FC<AppProps> = ({ hideHeader = false, initialLesson
   const { updateDocument, replaceMaterial } = useMaterialActions();
 
   const activeWorkspaceId = useWorkspaceStore((s) => s.activeWorkspaceId);
+  const activeCurriculumRefs = useWorkspaceStore(
+    (s) => s.workspace?.curriculumRefs ?? EMPTY_CURRICULUM_REFS
+  );
+  const updateCurriculumRefs = useWorkspaceStore((s) => s.updateCurriculumRefs);
   const workspaceCanUndo = useWorkspaceStore((s) => s.canUndo);
   const workspaceCanRedo = useWorkspaceStore((s) => s.canRedo);
   const workspaceUndo = useWorkspaceStore((s) => s.undo);
@@ -159,6 +170,7 @@ const StudioWorkspace: React.FC<AppProps> = ({ hideHeader = false, initialLesson
     'slides' | 'document' | 'classroom' | 'tests' | undefined
   >(undefined);
   const [isStorageOpen, setIsStorageOpen] = useState(false);
+  const [isAssistantOpen, setIsAssistantOpen] = useState(false);
   const [fallbackCanUndo, setFallbackCanUndo] = useState(() => canUndoHistory());
   const [fallbackCanRedo, setFallbackCanRedo] = useState(() => canRedoHistory());
   const toggleFullscreen = useCallback(() => setIsFullscreen((previous) => !previous), []);
@@ -209,12 +221,9 @@ const StudioWorkspace: React.FC<AppProps> = ({ hideHeader = false, initialLesson
     refreshHistoryState();
   }, [hasWorkspaceBridge, workspaceRedo, deck, document, activeSlideIndex, replaceMaterial, refreshHistoryState]);
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
-        return;
-      }
-
+  const handleStudioKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLDivElement>) => {
+      if (isEditableEventTarget(e.target)) return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
         e.preventDefault();
         if (e.shiftKey) {
@@ -227,38 +236,10 @@ const StudioWorkspace: React.FC<AppProps> = ({ hideHeader = false, initialLesson
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
         e.preventDefault();
         handleRedo();
-        return;
       }
-
-      if (activeMode === 'studio' && activeViewMode === 'presentation') {
-        if (isFullscreen) {
-          if (e.key === 'Escape') {
-            setIsFullscreen(false);
-          } else if (e.key.toLowerCase() === 'f') {
-            e.preventDefault();
-            setIsFullscreen(false);
-          }
-          return;
-        }
-
-        if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') {
-          e.preventDefault();
-          setActiveSlideIndex((prev) => Math.min(deck.slides.length - 1, prev + 1));
-        } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
-          e.preventDefault();
-          setActiveSlideIndex((prev) => Math.max(0, prev - 1));
-        } else if (e.key.toLowerCase() === 'f') {
-          e.preventDefault();
-          setIsFullscreen((prev) => !prev);
-        } else if (e.key === 'Escape' && isFullscreen) {
-          setIsFullscreen(false);
-        }
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [deck.slides.length, isFullscreen, activeViewMode, activeMode, handleUndo, handleRedo]);
+    },
+    [handleUndo, handleRedo]
+  );
 
   const handleLoadJson = (parsed: unknown): { ok: boolean; error?: string; info?: string } => {
     const result = prepareMaterialImport(parsed, { deck, document });
@@ -340,7 +321,10 @@ const StudioWorkspace: React.FC<AppProps> = ({ hideHeader = false, initialLesson
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--bg-main)] text-[var(--text-primary)] [font-family:var(--font-body)]">
+    <div
+      onKeyDown={handleStudioKeyDown}
+      className="min-h-screen flex flex-col bg-[var(--bg-main)] text-[var(--text-primary)] [font-family:var(--font-body)]"
+    >
       {!hideHeader && (
         <MaterialHeader
           activeMode={activeMode}
@@ -403,7 +387,7 @@ const StudioWorkspace: React.FC<AppProps> = ({ hideHeader = false, initialLesson
       )}
 
       {activeMode === 'studio' && (
-        <main className="flex-1 flex flex-col p-4 max-w-[1920px] w-full mx-auto overflow-hidden">
+        <main className="flex-1 flex flex-col p-4 max-w-[1920px] w-full mx-auto">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div className="flex items-center gap-1 p-1 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] shadow-[var(--shadow-sm)]">
               <SubTabButton
@@ -461,6 +445,17 @@ const StudioWorkspace: React.FC<AppProps> = ({ hideHeader = false, initialLesson
                 <Sparkles className="w-3.5 h-3.5" />
                 AI Studio
               </button>
+              <button
+                type="button"
+                onClick={() => setIsAssistantOpen((v) => !v)}
+                aria-expanded={isAssistantOpen}
+                className={`btn-secondary flex items-center gap-1.5 px-3 py-2 text-xs ${
+                  isAssistantOpen ? 'border-brand-accent text-brand-accent' : ''
+                }`}
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                AI Asistent
+              </button>
               {activeViewMode === 'presentation' && (
                 <button
                   onClick={toggleFullscreen}
@@ -479,39 +474,52 @@ const StudioWorkspace: React.FC<AppProps> = ({ hideHeader = false, initialLesson
             </div>
           </div>
 
-          <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 flex-1 overflow-hidden">
-            {activeViewMode === 'presentation' && (
-              <>
-                <MaterialSlideEditor
-                  activeSlideIndex={activeSlideIndex}
-                  onSelectSlide={setActiveSlideIndex}
-                  onBeforeChange={handleBeforeChange}
-                  onUndo={handleUndo}
-                  onRedo={handleRedo}
-                  canUndo={canUndo}
-                  canRedo={canRedo}
-                />
-                <MaterialPresentationViewer
-                  activeSlideIndex={activeSlideIndex}
-                  onSlideChange={setActiveSlideIndex}
-                  isFullscreen={isFullscreen}
-                  onToggleFullscreen={toggleFullscreen}
-                />
-              </>
-            )}
+          <div className="flex flex-col xl:flex-row gap-4 flex-1 min-w-0">
+            <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 flex-1 min-w-0">
+              {activeViewMode === 'presentation' && (
+                <>
+                  <MaterialSlideEditor
+                    activeSlideIndex={activeSlideIndex}
+                    onSelectSlide={setActiveSlideIndex}
+                    onBeforeChange={handleBeforeChange}
+                    onUndo={handleUndo}
+                    onRedo={handleRedo}
+                    canUndo={canUndo}
+                    canRedo={canRedo}
+                  />
+                  <MaterialPresentationViewer
+                    activeSlideIndex={activeSlideIndex}
+                    onSlideChange={setActiveSlideIndex}
+                    isFullscreen={isFullscreen}
+                    onToggleFullscreen={toggleFullscreen}
+                  />
+                </>
+              )}
 
-            {activeViewMode === 'document' && (
-              <>
-                <MaterialDocumentEditor />
-                <MaterialDocumentViewer />
-              </>
-            )}
+              {activeViewMode === 'document' && (
+                <>
+                  <MaterialDocumentEditor />
+                  <MaterialDocumentViewer />
+                </>
+              )}
 
-            {activeViewMode === 'test' && (
-              <>
-                <MaterialTestEditor />
-                <MaterialTestViewer />
-              </>
+              {activeViewMode === 'test' && (
+                <>
+                  <MaterialTestEditor />
+                  <MaterialTestViewer />
+                </>
+              )}
+            </div>
+
+            {isAssistantOpen && (
+              <Suspense fallback={null}>
+                <AiAssistantDrawer
+                  isOpen={isAssistantOpen}
+                  onClose={() => setIsAssistantOpen(false)}
+                  activeSlideIndex={activeSlideIndex}
+                  activeSlide={deck.slides[activeSlideIndex]}
+                />
+              </Suspense>
             )}
           </div>
         </main>
@@ -605,16 +613,14 @@ const StudioWorkspace: React.FC<AppProps> = ({ hideHeader = false, initialLesson
             isOpen={isCurriculumModalOpen}
             onClose={() => setIsCurriculumModalOpen(false)}
             selectedClass={selectedClass}
+            mode={activeWorkspaceId ? 'bind_workspace' : 'pick_topic'}
+            selectedRefs={activeCurriculumRefs}
+            onSaveRefs={(refs) => {
+              void updateCurriculumRefs(refs);
+            }}
             onSelectTopic={handleSelectTopic}
           />
         )}
-      </Suspense>
-
-      <Suspense fallback={null}>
-        <GeminiAssistant
-          activeSlideIndex={activeSlideIndex}
-          activeSlide={deck.slides[activeSlideIndex]}
-        />
       </Suspense>
     </div>
   );

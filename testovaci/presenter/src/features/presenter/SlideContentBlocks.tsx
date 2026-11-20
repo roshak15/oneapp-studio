@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ComponentType } from 'react';
 import { RefreshCw } from 'lucide-react';
+import type { ContentBlock } from '../../core/types/content';
 import type { Slide, SlideContent } from '../../core/types/presentation';
 import { renderMermaidSvg, type MermaidTheme } from '../../shared/ui/mermaid';
 import { sanitizeInlineHtml, safeWebUrl } from '../../core/utils/sanitizer';
@@ -293,6 +294,202 @@ const blockRenderers: Record<Exclude<keyof SlideContent, 'blocks_style'>, Compon
   },
 };
 
+function renderCanonicalBlock(
+  block: ContentBlock,
+  idx: number,
+  showBulletMarkers: boolean,
+  mermaidTheme?: MermaidTheme
+) {
+  switch (block.kind) {
+    case 'markdown_prose':
+      return (
+        <p
+          key={block.id || idx}
+          className="text-sm leading-relaxed text-[var(--text-primary)]"
+          dangerouslySetInnerHTML={{ __html: sanitizeInlineHtml(block.markdown) }}
+        />
+      );
+    case 'bullets': {
+      if (!block.items.length) return null;
+      const ListTag = block.ordered ? 'ol' : 'ul';
+      const isHidden = !showBulletMarkers && !block.ordered;
+      return (
+        <ListTag
+          key={block.id || idx}
+          className={`space-y-1.5 text-sm leading-relaxed ${
+            block.ordered
+              ? 'list-decimal list-inside'
+              : isHidden
+                ? 'list-none pl-0'
+                : 'list-disc list-inside'
+          }`}
+          data-bullet-markers={isHidden ? 'hidden' : undefined}
+        >
+          {block.items.map((point, pIdx) => (
+            <li key={pIdx} dangerouslySetInnerHTML={{ __html: sanitizeInlineHtml(point) }} />
+          ))}
+        </ListTag>
+      );
+    }
+    case 'code':
+      return (
+        <div
+          key={block.id || idx}
+          className="w-full rounded-xl panel p-3.5 shadow-lg text-left overflow-x-auto"
+        >
+          {(block.filename || block.highlightLines?.length) && (
+            <div className="text-[11px] font-mono mb-1.5 flex items-center justify-between gap-2 text-[var(--accent-cyan)]">
+              <span>{block.filename || block.language}</span>
+              {block.highlightLines?.length ? (
+                <span>řádky: {block.highlightLines.join(', ')}</span>
+              ) : null}
+            </div>
+          )}
+          <pre className="m-0 text-xs font-mono leading-relaxed">
+            <code className={`language-${block.language || 'text'}`}>{block.snippet}</code>
+          </pre>
+        </div>
+      );
+    case 'terminal':
+      return (
+        <div
+          key={block.id || idx}
+          className="w-full rounded-xl panel shadow-lg overflow-hidden text-left"
+        >
+          <div className="px-3 py-1.5 flex items-center gap-2 [background:var(--bg-surface-2)] border-b border-[var(--border-subtle)]">
+            <span className="w-2.5 h-2.5 rounded-full bg-red-500"></span>
+            <span className="w-2.5 h-2.5 rounded-full bg-yellow-500"></span>
+            <span className="w-2.5 h-2.5 rounded-full bg-green-500"></span>
+            <span className="text-[11px] font-mono ml-2 text-[var(--text-muted)]">
+              {block.prompt || 'bash — spse@linux-lab:~'}
+            </span>
+          </div>
+          <div className="p-3 font-mono text-xs text-left overflow-x-auto">
+            <div className="text-emerald-400 font-bold mb-1">
+              {block.prompt ? `${block.prompt} ` : 'spse@lab:~$ '}
+              {block.command}
+            </div>
+            {block.output ? (
+              <pre className="text-[11px] leading-relaxed whitespace-pre-wrap m-0">
+                {block.output}
+              </pre>
+            ) : null}
+          </div>
+        </div>
+      );
+    case 'table':
+      if (!block.headers.length) return null;
+      return (
+        <div key={block.id || idx} className="w-full overflow-x-auto">
+          {block.caption && (
+            <div className="text-[11px] font-semibold text-[var(--text-muted)] mb-1">
+              {block.caption}
+            </div>
+          )}
+          <div className="w-full rounded-xl overflow-hidden shadow-md border border-[var(--border-subtle)]">
+            <table className="w-full text-[12px] border-collapse bg-[var(--bg-surface)]">
+              <thead>
+                <tr style={{ backgroundColor: 'var(--primary)', color: 'var(--primary-text-on)' }}>
+                  {block.headers.map((header, hi) => (
+                    <th
+                      key={hi}
+                      className="text-left px-3.5 py-2 font-bold uppercase tracking-wider text-[10px]"
+                    >
+                      {header}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--border-subtle)]">
+                {block.rows.map((row, ri) => (
+                  <tr
+                    key={ri}
+                    className="hover:bg-[var(--bg-surface-2)] transition-colors"
+                    style={{
+                      backgroundColor: ri % 2 === 0 ? 'var(--bg-main)' : 'var(--bg-surface)',
+                    }}
+                  >
+                    {row.map((cell, ci) => (
+                      <td key={ci} className="px-3.5 py-2 text-[var(--text-primary)]">
+                        {cell}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      );
+    case 'callout':
+      return (
+        <div
+          key={block.id || idx}
+          className="w-full rounded-xl border-l-4 border-[#1674bb] bg-[var(--bg-surface-2)] p-3 text-xs"
+        >
+          <div className="font-bold text-[var(--text-primary)] mb-0.5">{block.title}</div>
+          <div className="text-[var(--text-secondary)]">{block.markdown}</div>
+        </div>
+      );
+    case 'mermaid':
+      return (
+        <MermaidDiagram
+          key={block.id || `${mermaidTheme}:${idx}`}
+          diagram={block.code}
+          theme={mermaidTheme}
+        />
+      );
+    case 'image':
+      return (
+        <figure key={block.id || idx} className="flex flex-col items-center panel rounded-xl p-3">
+          {block.url ? (
+            <img
+              src={block.url}
+              alt={block.alt || block.caption || 'Slide image'}
+              className="max-h-[240px] w-auto max-w-full object-contain rounded-lg border border-[var(--border-default)]"
+            />
+          ) : (
+            <div className="h-24 w-full flex items-center justify-center rounded-lg text-xs font-mono [background:var(--bg-surface-2)] text-[var(--text-faint)]">
+              Zadejte URL obrázku
+            </div>
+          )}
+          {block.caption && (
+            <figcaption className="text-[11px] font-medium mt-1.5 text-[var(--text-muted)]">
+              {block.caption}
+            </figcaption>
+          )}
+        </figure>
+      );
+    case 'embed': {
+      const validated = safeWebUrl(block.url);
+      return (
+        <div key={block.id || idx} className="w-full rounded-xl overflow-hidden panel">
+          {block.title && (
+            <div className="px-3 py-1.5 text-xs font-bold border-b border-[var(--border-subtle)]">
+              {block.title}
+            </div>
+          )}
+          {validated ? (
+            <iframe
+              src={validated}
+              title={block.title || 'Vložený obsah'}
+              className="w-full h-56 border-none"
+              sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+              allowFullScreen
+            />
+          ) : (
+            <div className="p-4 text-xs text-[var(--text-faint)]">
+              Neplatná nebo prázdná URL adresa simulace.
+            </div>
+          )}
+        </div>
+      );
+    }
+    default:
+      return null;
+  }
+}
+
 /** Komponentové hranice nepřidávají do plátna žádný obalový DOM element. */
 export function SlideContentBlocks({
   slide,
@@ -300,6 +497,47 @@ export function SlideContentBlocks({
   mermaidTheme,
 }: { slide?: Slide; showBulletMarkers?: boolean; mermaidTheme?: MermaidTheme }) {
   if (!slide) return null;
+
+  const hasMultiBlocks =
+    (Array.isArray(slide.primaryBlocks) && slide.primaryBlocks.length > 0) ||
+    (Array.isArray(slide.secondaryBlocks) && slide.secondaryBlocks.length > 0);
+
+  if (hasMultiBlocks) {
+    const effectiveMarkers = slide.show_bullet_markers ?? showBulletMarkers ?? true;
+    const primary = slide.primaryBlocks || [];
+    const secondary = slide.secondaryBlocks || [];
+    const useTwoCol =
+      (slide.layout === 'split_2col' || secondary.length > 0) && secondary.length > 0;
+
+    if (useTwoCol) {
+      return (
+        <div
+          className="w-full grid grid-cols-1 md:grid-cols-2 gap-4 items-start"
+          data-slide-layout={slide.layout || 'split_2col'}
+        >
+          <div className="space-y-3 min-w-0">
+            {primary.map((blk, idx) =>
+              renderCanonicalBlock(blk, idx, effectiveMarkers, mermaidTheme)
+            )}
+          </div>
+          <div className="space-y-3 min-w-0">
+            {secondary.map((blk, idx) =>
+              renderCanonicalBlock(blk, idx, effectiveMarkers, mermaidTheme)
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <div className="w-full space-y-3" data-slide-layout={slide.layout || 'single_column'}>
+        {primary.map((blk, idx) =>
+          renderCanonicalBlock(blk, idx, effectiveMarkers, mermaidTheme)
+        )}
+      </div>
+    );
+  }
+
   return (
     <>
       {Object.entries(blockRenderers).map(([kind, Renderer]) => (

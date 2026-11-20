@@ -16,19 +16,25 @@ import {
 } from 'lucide-react';
 import type { StudyDocument } from '../../core/types/document';
 import { fireConfetti } from '../../shared/ui/confetti';
+import {
+  resolveAntiCheatSettings,
+  evaluateBlurEpisodeReturn,
+  evaluateImmediateViolation,
+  type AntiCheatIncident,
+  type AntiCheatMode,
+} from './antiCheat';
 
 interface StudentQuizRunnerProps {
   document: StudyDocument;
   onExit?: () => void;
 }
 
-interface Incident {
-  time: string;
-  reason: string;
-}
-
 export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({ document: doc, onExit }) => {
   const rawQuestions = React.useMemo(() => doc.quiz_bank || [], [doc.quiz_bank]);
+  const initialAntiCheat = React.useMemo(
+    () => resolveAntiCheatSettings(doc.quiz_settings),
+    [doc.quiz_settings]
+  );
 
   // Quiz lifecycle phase: 'intro' | 'active' | 'finished'
   const [phase, setPhase] = useState<'intro' | 'active' | 'finished'>('intro');
@@ -37,50 +43,126 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({ document: 
   // User answers: key is question id, value is student's choice
   const [answers, setAnswers] = useState<Record<string, number | number[] | string>>({});
 
-  // Timer: default 15 minutes (900 seconds)
-  const defaultDurationSeconds = Math.max(300, rawQuestions.length * 90);
+  // Timer: uses configured timeLimitMinutes or defaults to 90s/question (min 5 min)
+  const defaultDurationSeconds =
+    doc.quiz_settings?.timeLimitMinutes && doc.quiz_settings.timeLimitMinutes > 0
+      ? Math.round(doc.quiz_settings.timeLimitMinutes * 60)
+      : Math.max(300, rawQuestions.length * 90);
   const [timeLeft, setTimeLeft] = useState(defaultDurationSeconds);
   const [isTimerRunning, setIsTimerRunning] = useState(false);
 
-  // Anti-cheat tracking
-  const [strictAntiCheat, setStrictAntiCheat] = useState(true);
-  const [incidents, setIncidents] = useState<Incident[]>([]);
+  // Humane anti-cheat tracking
+  const [antiCheatMode, setAntiCheatMode] = useState<AntiCheatMode>(initialAntiCheat.antiCheatMode);
+  const maxBlurWarnings = initialAntiCheat.maxBlurWarnings;
+  const graceMs = initialAntiCheat.graceMs;
+  const [warningCount, setWarningCount] = useState(0);
+  const [activeWarningBanner, setActiveWarningBanner] = useState<string | null>(null);
+  const [incidents, setIncidents] = useState<AntiCheatIncident[]>([]);
   const [isDisqualified, setIsDisqualified] = useState(false);
   const [disqualificationReason, setDisqualificationReason] = useState<string | null>(null);
+  const [showSubmitConfirm, setShowSubmitConfirm] = useState(false);
 
   // Review mode filter: all vs mistakes only
   const [reviewFilter, setReviewFilter] = useState<'all' | 'mistakes'>('all');
 
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const warningCountRef = useRef(0);
+  useEffect(() => {
+    warningCountRef.current = warningCount;
+  }, [warningCount]);
 
-  // Anti-cheat Incident Handler
-  const handleViolation = useCallback(
-    (reason: string) => {
-      const now = new Date().toLocaleTimeString('cs-CZ');
-      setIncidents((prev) => [...prev, { time: now, reason }]);
+  const activeBlurRef = useRef<{
+    startedAtMs: number;
+    reason: string;
+    committed: boolean;
+    graceTimer: ReturnType<typeof setTimeout> | null;
+  } | null>(null);
 
-      if (strictAntiCheat && phase === 'active') {
+  const commitAntiCheatOutcome = useCallback(
+    (outcome: ReturnType<typeof evaluateBlurEpisodeReturn>) => {
+      setIncidents((prev) => [...prev, outcome.incident]);
+      if (!outcome.penalized) return;
+
+      setWarningCount(outcome.nextWarningCount);
+      warningCountRef.current = outcome.nextWarningCount;
+
+      if (outcome.disqualify) {
         setIsDisqualified(true);
-        setDisqualificationReason(reason);
+        setDisqualificationReason(outcome.reason || outcome.incident.reason);
+        setActiveWarningBanner(null);
         setPhase('finished');
         setIsTimerRunning(false);
+      } else {
+        setActiveWarningBanner(
+          `Varování ${outcome.nextWarningCount} z ${maxBlurWarnings}: ${outcome.incident.reason}`
+        );
       }
     },
-    [strictAntiCheat, phase]
+    [maxBlurWarnings]
   );
 
-  // Anti-cheat Event Listeners
+  // Anti-cheat Event Listeners with grace window + blur/visibility coalescing
   useEffect(() => {
-    if (phase !== 'active') return;
+    if (phase !== 'active' || antiCheatMode === 'off') return;
+
+    const settings = { antiCheatMode, maxBlurWarnings, graceMs };
+
+    const startBlurEpisode = (reason: string) => {
+      if (activeBlurRef.current) return; // coalesce simultaneous blur + visibilitychange
+      const startedAtMs = Date.now();
+      const graceTimer = setTimeout(() => {
+        const current = activeBlurRef.current;
+        if (!current || current.committed) return;
+        current.committed = true;
+        const outcome = evaluateBlurEpisodeReturn({
+          startedAtMs: current.startedAtMs,
+          endedAtMs: Date.now(),
+          reason: current.reason,
+          currentWarnings: warningCountRef.current,
+          settings,
+        });
+        commitAntiCheatOutcome(outcome);
+      }, graceMs);
+
+      activeBlurRef.current = {
+        startedAtMs,
+        reason,
+        committed: false,
+        graceTimer,
+      };
+    };
+
+    const endBlurEpisode = () => {
+      const current = activeBlurRef.current;
+      if (!current) return;
+      if (current.graceTimer) clearTimeout(current.graceTimer);
+      activeBlurRef.current = null;
+
+      if (current.committed) return;
+      const outcome = evaluateBlurEpisodeReturn({
+        startedAtMs: current.startedAtMs,
+        endedAtMs: Date.now(),
+        reason: current.reason,
+        currentWarnings: warningCountRef.current,
+        settings,
+      });
+      commitAntiCheatOutcome(outcome);
+    };
 
     const handleVisibilityChange = () => {
       if (window.document.visibilityState === 'hidden') {
-        handleViolation('Přepnutí záložky nebo minimalizace prohlížeče');
+        startBlurEpisode('Přepnutí záložky nebo minimalizace prohlížeče');
+      } else if (window.document.visibilityState === 'visible') {
+        endBlurEpisode();
       }
     };
 
     const handleWindowBlur = () => {
-      handleViolation('Ztráta fokusu okna (přepnutí do jiné aplikace / plovoucí okno)');
+      startBlurEpisode('Ztráta fokusu okna (přepnutí do jiné aplikace / plovoucí okno)');
+    };
+
+    const handleWindowFocus = () => {
+      endBlurEpisode();
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -90,20 +172,32 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({ document: 
         (e.metaKey && e.altKey && e.key.toLowerCase() === 'i')
       ) {
         e.preventDefault();
-        handleViolation('Pokus o otevření vývojářských nástrojů');
+        const outcome = evaluateImmediateViolation({
+          nowMs: Date.now(),
+          reason: 'Pokus o otevření vývojářských nástrojů',
+          currentWarnings: warningCountRef.current,
+          settings,
+        });
+        commitAntiCheatOutcome(outcome);
       }
     };
 
     window.document.addEventListener('visibilitychange', handleVisibilityChange);
     window.addEventListener('blur', handleWindowBlur);
+    window.addEventListener('focus', handleWindowFocus);
     window.addEventListener('keydown', handleKeyDown);
 
     return () => {
+      if (activeBlurRef.current?.graceTimer) {
+        clearTimeout(activeBlurRef.current.graceTimer);
+      }
+      activeBlurRef.current = null;
       window.document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.removeEventListener('blur', handleWindowBlur);
+      window.removeEventListener('focus', handleWindowFocus);
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [phase, handleViolation]);
+  }, [phase, antiCheatMode, maxBlurWarnings, graceMs, commitAntiCheatOutcome]);
 
   // Timer Tick
   useEffect(() => {
@@ -133,8 +227,12 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({ document: 
     setTimeLeft(defaultDurationSeconds);
     setIsTimerRunning(true);
     setIncidents([]);
+    setWarningCount(0);
+    warningCountRef.current = 0;
+    setActiveWarningBanner(null);
     setIsDisqualified(false);
     setDisqualificationReason(null);
+    setShowSubmitConfirm(false);
   };
 
   const finishQuiz = () => {
@@ -307,20 +405,23 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({ document: 
               <span>Anti-Cheat Ochrana integrity testu</span>
             </div>
             <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
-              Během testu je monitorováno opuštění okna prohlížeče, přepnutí záložek a pokus o otevření vývojářských
-              nástrojů.
+              Krátké náhodné přepnutí do {Math.round(graceMs / 100) / 10} s (notifikace systému apod.) se toleruje bez penalizace. Delší opuštění okna testu se zapíše do protokolu.
             </p>
-            <label className="flex items-center gap-2 cursor-pointer pt-1">
-              <input
-                type="checkbox"
-                checked={strictAntiCheat}
-                onChange={(e) => setStrictAntiCheat(e.target.checked)}
-                className="w-4 h-4 rounded accent-[#1674bb] cursor-pointer"
-              />
-              <span className="font-semibold text-[var(--text-primary)]">
-                Striktní režim (okamžitá diskvalifikace při přepnutí záložky)
-              </span>
-            </label>
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <span className="font-semibold text-[var(--text-primary)]">Režim ochrany:</span>
+              <select
+                aria-label="Režim ochrany testu"
+                value={antiCheatMode}
+                onChange={(e) => setAntiCheatMode(e.target.value as AntiCheatMode)}
+                className="input-field px-2.5 py-1 text-xs"
+              >
+                <option value="warn_threshold">
+                  Humánní ({maxBlurWarnings} varování před ukončením)
+                </option>
+                <option value="strict">Striktní (okamžitá diskvalifikace)</option>
+                <option value="off">Vypnuto (cvičný režim)</option>
+              </select>
+            </div>
           </div>
 
           <button
@@ -369,16 +470,79 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({ document: 
           </div>
 
           <button
-            onClick={() => {
-              if (window.confirm('Opravdu chcete odevzdat test a ukončit pokus?')) {
-                finishQuiz();
-              }
-            }}
+            type="button"
+            onClick={() => setShowSubmitConfirm(true)}
             className="btn-secondary px-3 py-1 text-xs font-bold text-red-500 hover:bg-red-500/10 border-red-500/20"
           >
             Odevzdat test
           </button>
         </div>
+
+        {activeWarningBanner && (
+          <div
+            role="status"
+            className="p-3 rounded-xl border border-amber-500/40 bg-amber-500/10 flex items-center justify-between gap-3 text-xs text-amber-300"
+          >
+            <div className="flex items-center gap-2">
+              <ShieldAlert className="w-4 h-4 shrink-0 text-amber-400" />
+              <span className="font-semibold">{activeWarningBanner}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveWarningBanner(null)}
+              className="px-2 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/30 text-[11px] font-semibold"
+            >
+              Rozumím
+            </button>
+          </div>
+        )}
+
+        {showSubmitConfirm && (
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            aria-label="Potvrzení odevzdání testu"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+          >
+            <div className="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-5 space-y-4 shadow-2xl">
+              <h4 className="text-base font-bold text-white">Opravdu odevzdat test?</h4>
+              <p className="text-xs text-slate-300 leading-relaxed">
+                Zodpovězeno{' '}
+                <strong>
+                  {
+                    rawQuestions.filter((q) => {
+                      const val = answers[q.id];
+                      if (Array.isArray(val)) return val.length > 0;
+                      if (typeof val === 'number') return true;
+                      return typeof val === 'string' && val.trim().length > 0;
+                    }).length
+                  }{' '}
+                  / {totalQ}
+                </strong>{' '}
+                otázek. Po odevzdání už odpovědi nelze měnit.
+              </p>
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowSubmitConfirm(false)}
+                  className="btn-secondary px-3 py-1.5 text-xs"
+                >
+                  Pokračovat v testu
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowSubmitConfirm(false);
+                    finishQuiz();
+                  }}
+                  className="btn-primary px-3.5 py-1.5 text-xs font-bold"
+                >
+                  Potvrdit odevzdání
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Question Card */}
         <div className="p-6 md:p-8 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] shadow-lg space-y-6">
@@ -534,7 +698,8 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({ document: 
               </button>
             ) : (
               <button
-                onClick={finishQuiz}
+                type="button"
+                onClick={() => setShowSubmitConfirm(true)}
                 className="px-5 py-2 rounded-lg text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 transition-colors shadow"
               >
                 Dokončit a odevzdat test
@@ -589,11 +754,17 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({ document: 
         {incidents.length > 0 && (
           <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-xs text-left max-w-md mx-auto space-y-1">
             <div className="font-bold text-red-500 flex items-center gap-1">
-              <ShieldAlert className="w-3.5 h-3.5" /> Záznam incidentů ({incidents.length}):
+              <ShieldAlert className="w-3.5 h-3.5" /> Protokol událostí okna ({incidents.length}, penalizováno: {incidents.filter((i) => i.penalized).length}/{maxBlurWarnings}):
             </div>
             {incidents.map((inc, i) => (
               <div key={i} className="text-[11px] text-[var(--text-secondary)]">
-                <span className="font-mono text-red-400">{inc.time}</span>: {inc.reason}
+                <span className={`font-mono ${inc.penalized ? 'text-red-400' : 'text-slate-400'}`}>
+                  {inc.time}
+                </span>
+                : {inc.reason}{' '}
+                <span className={inc.penalized ? 'text-red-400 font-semibold' : 'text-emerald-400'}>
+                  [{inc.penalized ? 'penalizováno' : 'tolerance'}]
+                </span>
               </div>
             ))}
           </div>

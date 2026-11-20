@@ -13,6 +13,11 @@ import { SlideContentBlocks } from './SlideContentBlocks';
 import { useSubjectTheme } from './useSubjectTheme';
 import { OP2_BLUE, OP2_LOGO_SVG_DATA_URI } from '../../shared/theme/op2Brand';
 import { HEADING_FONTS, BODY_FONTS, getFontFamily } from '../../shared/theme/fonts';
+import {
+  isEditableEventTarget,
+  isInteractiveClickTarget,
+  isModalDialogOpen,
+} from '../../shared/a11y/keyboardGuard';
 import '../../shared/theme/op2.css';
 
 interface PresentationViewerProps {
@@ -124,49 +129,77 @@ export const PresentationViewer: React.FC<PresentationViewerProps> = ({
     return () => window.document.removeEventListener('fullscreenchange', onFsChange);
   }, [isFullscreen, onToggleFullscreen]);
 
-  /* V celoobrazovkovém režimu má prezentace vlastní obsluhu kláves — element
-     je ve fullscreen vrstvě, kam se globální handler v App nemusí dostat. */
+  /* Jediný klávesový controller pro prezentaci (nahrazuje duplicitní listener z App.tsx i rootRef/window bubble). */
   useEffect(() => {
-    if (!isFullscreen) return;
+    if (isFullscreen) {
+      rootRef.current?.focus();
+    }
+  }, [isFullscreen]);
+
+  const keyStateRef = useRef({
+    goNext,
+    goPrev,
+    selectSlide,
+    onToggleFullscreen,
+    isFullscreen,
+    slidesLength: deck.slides.length,
+  });
+  useEffect(() => {
+    keyStateRef.current = {
+      goNext,
+      goPrev,
+      selectSlide,
+      onToggleFullscreen,
+      isFullscreen,
+      slidesLength: deck.slides.length,
+    };
+  });
+
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented) return;
-      if (e.target instanceof HTMLElement) {
-        if (e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
-        // Space activates a focused button; arrow keys still navigate from it.
-        if ([' ', 'Spacebar'].includes(e.key) && e.target.closest('button, a')) return;
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (isEditableEventTarget(e.target) || isModalDialogOpen()) return;
+
+      const state = keyStateRef.current;
+      const isSpace = e.key === ' ' || e.key === 'Spacebar';
+
+      if (isSpace) {
+        if (isInteractiveClickTarget(e.target)) return;
+        const rootEl = rootRef.current;
+        const insideViewer =
+          Boolean(rootEl && e.target && typeof (rootEl as { contains?: unknown }).contains === 'function' &&
+          typeof Node !== 'undefined' && e.target instanceof Node && rootEl.contains(e.target));
+        if (!state.isFullscreen && !insideViewer) return;
       }
-      if (['ArrowRight', 'PageDown', ' ', 'Spacebar'].includes(e.key)) {
+
+      const lower = e.key.toLowerCase();
+      if (e.key === 'ArrowRight' || e.key === 'PageDown' || isSpace) {
         e.preventDefault();
-        e.stopPropagation();
-        goNext();
-      } else if (['ArrowLeft', 'PageUp'].includes(e.key)) {
+        state.goNext();
+      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
         e.preventDefault();
-        e.stopPropagation();
-        goPrev();
+        state.goPrev();
       } else if (e.key === 'Home') {
         e.preventDefault();
-        e.stopPropagation();
-        selectSlide(0);
+        state.selectSlide(0);
       } else if (e.key === 'End') {
         e.preventDefault();
-        e.stopPropagation();
-        selectSlide(deck.slides.length - 1);
-      } else if (e.key.toLowerCase() === 's') {
+        state.selectSlide(Math.max(0, state.slidesLength - 1));
+      } else if (lower === 's' || lower === 'n') {
         e.preventDefault();
-        e.stopPropagation();
         setShowNotes((v) => !v);
+      } else if (lower === 'f') {
+        e.preventDefault();
+        state.onToggleFullscreen();
+      } else if (e.key === 'Escape' && state.isFullscreen) {
+        e.preventDefault();
+        state.onToggleFullscreen();
       }
     };
-    const el = rootRef.current;
-    el?.focus();
-    el?.addEventListener('keydown', onKey);
+
     window.addEventListener('keydown', onKey);
-    return () => {
-      el?.removeEventListener('keydown', onKey);
-      window.removeEventListener('keydown', onKey);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isFullscreen, activeSlideIndex, deck.slides.length, mode]);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   // Zvýraznění všech bloků kódu po změně snímku nebo prezentace.
   useEffect(() => {

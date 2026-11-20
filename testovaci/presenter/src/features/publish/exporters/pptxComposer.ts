@@ -17,6 +17,7 @@
  */
 
 import type PptxGenJS from 'pptxgenjs';
+import type { ContentBlock } from '../../../core/types/content';
 import { Slide, type PresentationTemplate } from '../../../core/types/presentation';
 import { renderMermaidRaster as renderMermaidRasterShared, type MermaidTheme, type RasterImage } from '../../../shared/ui/mermaid';
 import { OP2_BLUE, OP2_LOGO_PNG_DATA_URI } from '../../../shared/theme/op2Brand';
@@ -318,6 +319,385 @@ export interface ComposeOptions {
   monoFace?: string;
 }
 
+async function composeBlockListInBox(
+  slide: PptxGenJS.Slide,
+  blocks: ContentBlock[],
+  region: Box,
+  opts: ComposeOptions,
+  showMarkers: boolean
+): Promise<void> {
+  const { theme } = opts;
+  const font = opts.fontFace || 'Segoe UI';
+  const mono = opts.monoFace || 'Consolas';
+  const textOnly = !!opts.textOnly;
+
+  const visibleBlocks = textOnly
+    ? blocks.filter(
+        (b) => b.kind === 'bullets' || b.kind === 'markdown_prose' || b.kind === 'callout'
+      )
+    : blocks;
+  if (visibleBlocks.length === 0) return;
+
+  const weights = visibleBlocks.map((b) => {
+    if (b.kind === 'table') return Math.max(2, Math.min(5, (b.rows.length + 1) * 0.55));
+    if (b.kind === 'terminal' || b.kind === 'code') return 2.2;
+    if (b.kind === 'mermaid' || b.kind === 'image') return 2.5;
+    if (b.kind === 'bullets') return Math.max(1.2, Math.min(2.6, b.items.length * 0.45));
+    return 1.2;
+  });
+  const totalWeight = weights.reduce((a, b) => a + b, 0) || 1;
+  const gap = 0.14;
+  const usableH = Math.max(0.5, region.h - gap * Math.max(0, visibleBlocks.length - 1));
+
+  let cursorY = region.y;
+  for (let i = 0; i < visibleBlocks.length; i++) {
+    const blk = visibleBlocks[i];
+    const h = Math.max(0.45, usableH * (weights[i] / totalWeight));
+    const box: Box = { x: region.x, y: cursorY, w: region.w, h };
+    cursorY += h + gap;
+
+    if (blk.kind === 'bullets') {
+      const items = blk.items.map(stripHtml).filter(Boolean);
+      if (!items.length) continue;
+      const size = fitBodyFontSize(items, box.w, box.h, { min: 9, max: 16 });
+      slide.addText(
+        items.map((t) => ({
+          text: t,
+          options: {
+            bullet: blk.ordered
+              ? { type: 'number' as const }
+              : showMarkers
+                ? true
+                : { characterCode: '2007' },
+            fontSize: size,
+            color: theme.text,
+            fontFace: font,
+            paraSpaceAfter: size * 0.35,
+          },
+        })),
+        { ...box, valign: 'top', wrap: true, fit: 'shrink' }
+      );
+    } else if (blk.kind === 'markdown_prose') {
+      const text = stripHtml(blk.markdown);
+      if (!text) continue;
+      const size = fitBodyFontSize([text], box.w, box.h, { min: 10, max: 15 });
+      slide.addText(text, {
+        ...box,
+        fontSize: size,
+        color: theme.text,
+        fontFace: font,
+        valign: 'top',
+        wrap: true,
+        fit: 'shrink',
+      });
+    } else if (blk.kind === 'callout') {
+      slide.addText(`${blk.title}: ${stripHtml(blk.markdown)}`, {
+        ...box,
+        fontSize: 11,
+        color: theme.text,
+        fontFace: font,
+        fill: { color: theme.codeBg },
+        line: { color: theme.accent, width: 1.5 },
+        valign: 'top',
+        wrap: true,
+        fit: 'shrink',
+        margin: 8,
+      });
+    } else if (blk.kind === 'code') {
+      const snippet = blk.snippet.replace(/\t/g, '  ');
+      slide.addText(snippet, {
+        ...box,
+        fontSize: fitMonoFontSize(snippet, box.w, box.h, { min: 6, max: 12 }),
+        color: theme.codeText,
+        fontFace: mono,
+        fill: { color: theme.codeBg },
+        line: { color: theme.codeBorder, width: 1 },
+        valign: 'top',
+        wrap: true,
+        fit: 'shrink',
+        margin: 8,
+      });
+    } else if (blk.kind === 'terminal') {
+      const prefix = blk.prompt ? `${blk.prompt} ` : '$ ';
+      const cmd = `${prefix}${blk.command || ''}`;
+      const out = blk.output || '';
+      const size = fitMonoFontSize(`${cmd}\n${out}`, box.w, box.h, { min: 6, max: 12 });
+      slide.addText(
+        [
+          { text: cmd, options: { fontSize: size, color: theme.accent, bold: true, fontFace: mono } },
+          ...(out ? [{ text: '\n' + out, options: { fontSize: size, color: theme.codeText, fontFace: mono } }] : []),
+        ],
+        {
+          ...box,
+          fill: { color: theme.codeBg },
+          line: { color: theme.codeBorder, width: 1 },
+          valign: 'top',
+          wrap: true,
+          fit: 'shrink',
+          margin: 8,
+        }
+      );
+    } else if (blk.kind === 'table' && blk.headers.length) {
+      const cols = blk.headers.length || 1;
+      const rows = blk.rows || [];
+      const rowCount = rows.length + 1;
+      const perRowIn = box.h / Math.max(1, rowCount);
+      const fontSize = Math.max(7, Math.min(12, Math.floor(perRowIn * 72 * 0.5)));
+      const head = blk.headers.map((hd) => ({
+        text: String(hd),
+        options: {
+          bold: true,
+          color: theme.tableHeadText,
+          fill: { color: theme.tableHeadBg },
+          fontFace: font,
+          fontSize,
+          valign: 'middle' as const,
+        },
+      }));
+      const body = rows.map((row, ri) =>
+        Array.from({ length: cols }, (_, ci) => ({
+          text: String(row[ci] ?? ''),
+          options: {
+            color: theme.text,
+            fill: { color: ri % 2 === 0 ? theme.tableRowBg : theme.codeBg },
+            fontFace: font,
+            fontSize,
+            valign: 'top' as const,
+          },
+        }))
+      );
+      slide.addTable([head, ...body], {
+        x: box.x,
+        y: box.y,
+        w: box.w,
+        colW: Array(cols).fill(box.w / cols),
+        border: { type: 'solid', color: theme.codeBorder, pt: 0.5 },
+        autoPage: false,
+        margin: 4,
+      });
+    } else if (blk.kind === 'mermaid') {
+      const raster = await renderMermaidRaster(
+        blk.code,
+        theme.diagramBg,
+        theme.bg === '0F172A' ? 'dark' : 'default'
+      );
+      if (raster) {
+        let w = box.w;
+        let imgH = w / raster.ratio;
+        if (imgH > box.h) {
+          imgH = box.h;
+          w = imgH * raster.ratio;
+        }
+        slide.addImage({
+          data: raster.dataUrl,
+          x: box.x + (box.w - w) / 2,
+          y: box.y + (box.h - imgH) / 2,
+          w,
+          h: imgH,
+        });
+      } else {
+        slide.addText(blk.code, {
+          ...box,
+          fontSize: fitMonoFontSize(blk.code, box.w, box.h, { min: 6, max: 10 }),
+          color: theme.muted,
+          fontFace: mono,
+          fill: { color: theme.codeBg },
+          line: { color: theme.codeBorder, width: 1 },
+          valign: 'top',
+          wrap: true,
+          fit: 'shrink',
+          margin: 8,
+        });
+      }
+    } else if (blk.kind === 'image' && blk.url) {
+      const captionH = blk.caption ? Math.min(0.26, box.h * 0.25) : 0;
+      const picH = Math.max(0.25, box.h - captionH);
+      try {
+        const isSvg =
+          /^data:image\/svg\+xml(?:;[^,]*)?,/i.test(blk.url) || /\.svg(?:[?#]|$)/i.test(blk.url);
+        const raster = isSvg ? await rasterizeSvgImage(blk.url) : null;
+        if (isSvg && !raster) throw new Error('SVG rasterization failed.');
+        if (/^data:/i.test(blk.url) && !isSvg && !/;base64,/i.test(blk.url)) {
+          throw new Error('Unsupported image data.');
+        }
+
+        const ratio = raster?.ratio ?? (await probeImageRatio(blk.url)) ?? 1;
+        let w = Math.min(box.w, picH * ratio);
+        let imgH = w / ratio;
+        if (imgH > picH) {
+          imgH = picH;
+          w = imgH * ratio;
+        }
+        slide.addImage({
+          ...(raster
+            ? { data: raster.dataUrl }
+            : /^data:image\//i.test(blk.url)
+              ? { data: blk.url }
+              : { path: blk.url }),
+          x: box.x + (box.w - w) / 2,
+          y: box.y + (picH - imgH) / 2,
+          w,
+          h: imgH,
+          altText: blk.alt || blk.caption || 'Obrázek snímku',
+        });
+      } catch {
+        const detail = /^data:/i.test(blk.url)
+          ? 'Vložený obrazový podklad není dostupný.'
+          : blk.url;
+        slide.addText(`${blk.alt || 'Obrázek'}\n${detail}`, {
+          x: box.x,
+          y: box.y,
+          w: box.w,
+          h: picH,
+          fontSize: 10,
+          color: theme.muted,
+          fontFace: font,
+          valign: 'middle',
+          align: 'center',
+          wrap: true,
+          fit: 'shrink',
+          fill: { color: theme.codeBg },
+          line: { color: theme.codeBorder, width: 1 },
+        });
+      }
+      if (blk.caption) {
+        slide.addText(blk.caption, {
+          x: box.x,
+          y: box.y + picH,
+          w: box.w,
+          h: captionH,
+          fontSize: 9,
+          italic: true,
+          color: theme.muted,
+          fontFace: font,
+          align: 'center',
+          valign: 'middle',
+          wrap: true,
+          fit: 'shrink',
+        });
+      }
+    } else if (blk.kind === 'embed' && blk.url) {
+      const safeUrl = safePptxUrl(blk.url);
+      slide.addText(
+        [
+          {
+            text: blk.title || 'Interaktivní simulace',
+            options: { fontSize: 13, bold: true, color: theme.title, fontFace: font },
+          },
+          {
+            text: `\nOtevřít v prohlížeči: ${blk.url}`,
+            options: {
+              fontSize: 10,
+              color: theme.accent,
+              fontFace: font,
+              ...(safeUrl ? { hyperlink: { url: safeUrl, tooltip: blk.url } } : {}),
+            },
+          },
+        ],
+        {
+          ...box,
+          fill: { color: theme.codeBg },
+          line: { color: theme.codeBorder, width: 1 },
+          valign: 'middle',
+          align: 'center',
+          wrap: true,
+          fit: 'shrink',
+          margin: 8,
+        }
+      );
+    } else if (blk.kind === 'chart' && blk.chart) {
+      const rows = (blk.chart.data || []).map((d) => [
+        d.label,
+        `${d.value}${d.unit ? ` ${d.unit}` : ''}`,
+      ]);
+      if (rows.length > 0) {
+        const head = [
+          {
+            text: blk.chart.title || 'Graf',
+            options: {
+              bold: true,
+              color: theme.tableHeadText,
+              fill: { color: theme.tableHeadBg },
+              fontFace: font,
+              fontSize: 10,
+            },
+          },
+          {
+            text: blk.chart.yAxisLabel || 'Hodnota',
+            options: {
+              bold: true,
+              color: theme.tableHeadText,
+              fill: { color: theme.tableHeadBg },
+              fontFace: font,
+              fontSize: 10,
+            },
+          },
+        ];
+        const body = rows.map((r, ri) =>
+          r.map((cell) => ({
+            text: cell,
+            options: {
+              color: theme.text,
+              fill: { color: ri % 2 === 0 ? theme.tableRowBg : theme.codeBg },
+              fontFace: font,
+              fontSize: 9,
+            },
+          }))
+        );
+        slide.addTable([head, ...body], {
+          x: box.x,
+          y: box.y,
+          w: box.w,
+          colW: [box.w * 0.65, box.w * 0.35],
+          border: { type: 'solid', color: theme.codeBorder, pt: 0.5 },
+          autoPage: false,
+          margin: 4,
+        });
+      }
+    }
+  }
+}
+
+async function composeMultiBlockSlideContent(
+  slide: PptxGenJS.Slide,
+  s: Slide,
+  opts: ComposeOptions
+): Promise<void> {
+  const contentH = opts.template === 'op2' ? OP2_CONTENT_BOTTOM - CONTENT_TOP : CONTENT_H;
+  const showMarkers = s.show_bullet_markers ?? opts.showBulletMarkers ?? true;
+  const primary = s.primaryBlocks || [];
+  const secondary = s.secondaryBlocks || [];
+
+  if ((s.layout === 'split_2col' || secondary.length > 0) && secondary.length > 0) {
+    const gap = 0.28;
+    const leftW = (CONTENT_W - gap) * 0.46;
+    const rightW = CONTENT_W - gap - leftW;
+    await composeBlockListInBox(
+      slide,
+      primary,
+      { x: MARGIN_X, y: CONTENT_TOP, w: leftW, h: contentH },
+      opts,
+      showMarkers
+    );
+    await composeBlockListInBox(
+      slide,
+      secondary,
+      { x: MARGIN_X + leftW + gap, y: CONTENT_TOP, w: rightW, h: contentH },
+      opts,
+      showMarkers
+    );
+    return;
+  }
+
+  await composeBlockListInBox(
+    slide,
+    [...primary, ...secondary],
+    { x: MARGIN_X, y: CONTENT_TOP, w: CONTENT_W, h: contentH },
+    opts,
+    showMarkers
+  );
+}
+
 /**
  * Vloží obsah jednoho snímku. Nadpis a patičku řeší volající,
  * tady se skládá výhradně obsahová část.
@@ -327,6 +707,14 @@ export async function composeSlideContent(
   s: Slide,
   opts: ComposeOptions
 ): Promise<void> {
+  if (
+    (Array.isArray(s.primaryBlocks) && s.primaryBlocks.length > 0) ||
+    (Array.isArray(s.secondaryBlocks) && s.secondaryBlocks.length > 0)
+  ) {
+    await composeMultiBlockSlideContent(slide, s, opts);
+    return;
+  }
+
   const { theme } = opts;
   const font = opts.fontFace || 'Segoe UI';
   const mono = opts.monoFace || 'Consolas';

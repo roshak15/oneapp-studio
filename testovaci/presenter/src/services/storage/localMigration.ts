@@ -103,7 +103,10 @@ function extractLegacyProjectPayload(raw: unknown, fallbackId: string): LegacyPr
   };
 }
 
-async function performLocalMigration(storage: StorageClient): Promise<MigrationReport> {
+async function performLocalMigration(
+  storage: StorageClient,
+  force = false
+): Promise<MigrationReport> {
   const report: MigrationReport = {
     aiMigrated: false,
     projectsMigratedCount: 0,
@@ -124,50 +127,68 @@ async function performLocalMigration(storage: StorageClient): Promise<MigrationR
 
   let settingsChanged = false;
 
-  if (!settings.migratedLegacyFlags.aiUnifiedV2) {
+  if (!settings.migratedLegacyFlags.aiUnifiedV2 || force) {
     const legacyGemini = asRecord(safeParseJson(readStorage(STORAGE_KEYS.gemini)));
     const legacyByok = asRecord(safeParseJson(readStorage(BYOK_STORAGE_KEY)));
     const legacyByokKeys = asRecord(legacyByok?.keys);
     const legacyByokModels = asRecord(legacyByok?.models);
 
     const geminiKey =
+      settings.ai.providers.gemini.apiKey ||
       nonEmptyString(legacyByokKeys?.gemini) ||
       nonEmptyString(legacyGemini?.apiKey) ||
-      settings.ai.providers.gemini.apiKey;
+      '';
     const geminiModel =
-      nonEmptyString(legacyByokModels?.gemini) ||
-      nonEmptyString(legacyGemini?.model) ||
+      (!settings.migratedLegacyFlags.aiUnifiedV2
+        ? nonEmptyString(legacyByokModels?.gemini) || nonEmptyString(legacyGemini?.model)
+        : undefined) ||
       settings.ai.providers.gemini.model;
 
-    const openaiKey = nonEmptyString(legacyByokKeys?.openai) || settings.ai.providers.openai.apiKey;
-    const openaiModel = nonEmptyString(legacyByokModels?.openai) || settings.ai.providers.openai.model;
+    const openaiKey =
+      settings.ai.providers.openai.apiKey ||
+      nonEmptyString(legacyByokKeys?.openai) ||
+      '';
+    const openaiModel =
+      (!settings.migratedLegacyFlags.aiUnifiedV2 ? nonEmptyString(legacyByokModels?.openai) : undefined) ||
+      settings.ai.providers.openai.model;
 
-    const claudeKey = nonEmptyString(legacyByokKeys?.claude) || settings.ai.providers.claude.apiKey;
-    const claudeModel = nonEmptyString(legacyByokModels?.claude) || settings.ai.providers.claude.model;
+    const claudeKey =
+      settings.ai.providers.claude.apiKey ||
+      nonEmptyString(legacyByokKeys?.claude) ||
+      '';
+    const claudeModel =
+      (!settings.migratedLegacyFlags.aiUnifiedV2 ? nonEmptyString(legacyByokModels?.claude) : undefined) ||
+      settings.ai.providers.claude.model;
 
     const ollamaBaseUrl =
-      nonEmptyString(legacyByok?.ollamaBaseUrl) || settings.ai.providers.ollama.baseUrl;
-    const ollamaModel = nonEmptyString(legacyByokModels?.ollama) || settings.ai.providers.ollama.model;
+      (!settings.migratedLegacyFlags.aiUnifiedV2 ? nonEmptyString(legacyByok?.ollamaBaseUrl) : undefined) ||
+      settings.ai.providers.ollama.baseUrl;
+    const ollamaModel =
+      (!settings.migratedLegacyFlags.aiUnifiedV2 ? nonEmptyString(legacyByokModels?.ollama) : undefined) ||
+      settings.ai.providers.ollama.model;
 
-    const activeProvider = isValidProviderId(legacyByok?.activeProvider)
-      ? legacyByok.activeProvider
-      : settings.ai.activeProvider;
+    const activeProvider =
+      !settings.migratedLegacyFlags.aiUnifiedV2 && isValidProviderId(legacyByok?.activeProvider)
+        ? legacyByok.activeProvider
+        : settings.ai.activeProvider;
 
     const savedColorScheme = readStorage(STORAGE_KEYS.colorScheme);
     const colorScheme =
-      savedColorScheme === 'dark' || savedColorScheme === 'light'
+      !settings.migratedLegacyFlags.aiUnifiedV2 &&
+      (savedColorScheme === 'dark' || savedColorScheme === 'light')
         ? savedColorScheme
         : settings.colorScheme;
 
     const savedSubjectTheme = readStorage(STORAGE_KEYS.subjectTheme);
-    const defaultSubjectTheme = isSubjectTheme(savedSubjectTheme)
-      ? savedSubjectTheme
-      : settings.defaultSubjectTheme;
+    const defaultSubjectTheme =
+      !settings.migratedLegacyFlags.aiUnifiedV2 && isSubjectTheme(savedSubjectTheme)
+        ? savedSubjectTheme
+        : settings.defaultSubjectTheme;
 
     const legacyPat =
+      settings.publish.personalPat ||
       nonEmptyString(readStorage('GITHUB_PAT')) ||
-      nonEmptyString(readStorage('spse_github_pat')) ||
-      settings.publish.personalPat;
+      nonEmptyString(readStorage('spse_github_pat'));
 
     settings = {
       ...settings,
@@ -195,7 +216,10 @@ async function performLocalMigration(storage: StorageClient): Promise<MigrationR
     report.aiMigrated = true;
   }
 
-  if (!settings.migratedLegacyFlags.localProjectsV2) {
+  if (!settings.migratedLegacyFlags.localProjectsV2 || force) {
+    const existingIds = force
+      ? new Set((await storage.listWorkspaces()).map((w) => w.id))
+      : new Set<string>();
     const collectedSlots: LegacyProjectSlotPayload[] = [];
     const seenIds = new Set<string>();
 
@@ -230,6 +254,7 @@ async function performLocalMigration(storage: StorageClient): Promise<MigrationR
     for (const slot of collectedSlots) {
       try {
         const workspaceId = `migrated-slot-${slot.id}`;
+        if (existingIds.has(workspaceId)) continue;
         const bundle = legacyBundleToCanonical({
           id: workspaceId,
           title: slot.name,
@@ -279,12 +304,29 @@ async function performLocalMigration(storage: StorageClient): Promise<MigrationR
 
 let migrationPromise: Promise<MigrationReport> | null = null;
 
-export function runLocalMigration(customStorage?: StorageClient): Promise<MigrationReport> {
+function isStorageClientArg(
+  arg: StorageClient | { storage?: StorageClient; force?: boolean } | undefined
+): arg is StorageClient {
+  return Boolean(arg && 'saveWorkspaceBundle' in arg);
+}
+
+export function runLocalMigration(
+  options?: StorageClient | { storage?: StorageClient; force?: boolean }
+): Promise<MigrationReport> {
+  if (isStorageClientArg(options)) {
+    return performLocalMigration(options, false);
+  }
+  const customStorage = options?.storage;
+  const force = Boolean(options?.force);
   if (customStorage) {
-    return performLocalMigration(customStorage);
+    return performLocalMigration(customStorage, force);
+  }
+  if (force) {
+    migrationPromise = getStorageClient().then((client) => performLocalMigration(client, true));
+    return migrationPromise;
   }
   if (!migrationPromise) {
-    migrationPromise = getStorageClient().then((client) => performLocalMigration(client));
+    migrationPromise = getStorageClient().then((client) => performLocalMigration(client, false));
   }
   return migrationPromise;
 }

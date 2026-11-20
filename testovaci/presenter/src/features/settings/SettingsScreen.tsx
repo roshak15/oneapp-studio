@@ -32,6 +32,7 @@ export const SettingsScreen: React.FC = () => {
   const notifications = useNotifications();
 
   const settings = useSettingsStore((s) => s.settings);
+  const isHydrated = useSettingsStore((s) => s.isHydrated);
   const updateTeacherProfile = useSettingsStore((s) => s.updateTeacherProfile);
   const setActiveAiProvider = useSettingsStore((s) => s.setActiveAiProvider);
   const updateAiProviderConfig = useSettingsStore((s) => s.updateAiProviderConfig);
@@ -73,6 +74,7 @@ export const SettingsScreen: React.FC = () => {
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isHydrated) return;
     await updateTeacherProfile({
       displayName: displayName.trim(),
       email: email.trim(),
@@ -85,6 +87,7 @@ export const SettingsScreen: React.FC = () => {
   };
 
   const handleSaveAndVerifyPat = async () => {
+    if (!isHydrated) return;
     const cleanPat = patInput.trim();
     await updatePublishConfig({
       githubOwner: githubOwner.trim() || 'filiphanel-art',
@@ -118,6 +121,7 @@ export const SettingsScreen: React.FC = () => {
   };
 
   const handleRemovePat = async () => {
+    if (!isHydrated) return;
     setPatDraft(null);
     await updatePublishConfig({ personalPat: undefined });
     clearLegacyGitHubPatKeys();
@@ -128,7 +132,7 @@ export const SettingsScreen: React.FC = () => {
   const handleMigrationRecheck = async () => {
     setIsCheckingMigration(true);
     try {
-      const report = await runLocalMigration();
+      const report = await runLocalMigration({ force: true });
       await hydrateSettings();
       await loadLibrary();
       setDisplayNameDraft(null);
@@ -232,7 +236,11 @@ export const SettingsScreen: React.FC = () => {
             />
           </div>
 
-          <button type="submit" className="btn-primary px-4 py-2 text-xs font-bold cursor-pointer">
+          <button
+            type="submit"
+            disabled={!isHydrated}
+            className="btn-primary px-4 py-2 text-xs font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          >
             Uložit profil
           </button>
         </form>
@@ -592,7 +600,7 @@ export const SettingsScreen: React.FC = () => {
             <button
               type="button"
               onClick={() => void handleSaveAndVerifyPat()}
-              disabled={isVerifyingPat}
+              disabled={!isHydrated || isVerifyingPat}
               className="btn-primary px-4 py-2 text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
               <ShieldCheck className="w-4 h-4" />
@@ -602,7 +610,8 @@ export const SettingsScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={() => void handleRemovePat()}
-                className="btn-ghost px-3 py-2 text-xs text-red-500 cursor-pointer"
+                disabled={!isHydrated}
+                className="btn-ghost px-3 py-2 text-xs text-red-500 cursor-pointer disabled:opacity-50"
               >
                 Odstranit PAT
               </button>

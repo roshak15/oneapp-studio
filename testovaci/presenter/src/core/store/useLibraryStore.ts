@@ -35,6 +35,7 @@ interface LibraryState {
     teacherName?: string;
     curriculumRefs?: CurriculumRef[];
   }) => Promise<WorkspaceBundle>;
+  createWorkspaceFromCanonicalBundle: (bundle: WorkspaceBundle) => Promise<WorkspaceBundle>;
   cloneFromSample: (sampleId: string, teacherName?: string) => Promise<WorkspaceBundle>;
   duplicateLesson: (id: string) => Promise<WorkspaceBundle | null>;
   deleteLesson: (id: string) => Promise<void>;
@@ -62,8 +63,9 @@ function summaryFromBundle(bundle: WorkspaceBundle): WorkspaceSummary {
     tags: [...bundle.workspace.tags],
     curriculumRefs: [...bundle.workspace.curriculumRefs],
     slidesCount:
-      legacySlides ??
-      bundle.decks.reduce((sum, d) => sum + d.slides.length, 0),
+      bundle.decks.length > 0
+        ? bundle.decks.reduce((sum, d) => sum + d.slides.length, 0)
+        : (legacySlides ?? 0),
     sectionsCount: legacySections ?? bundle.document.sections.length,
     questionsCount: legacyQuestions ?? bundle.quizBank?.questions.length ?? 0,
     sync: { ...bundle.workspace.sync },
@@ -148,6 +150,12 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
       localRevision: 1,
     });
 
+    await saveWorkspaceBundle(bundle);
+    get().upsertSummaryFromBundle(bundle);
+    return bundle;
+  },
+
+  createWorkspaceFromCanonicalBundle: async (bundle) => {
     await saveWorkspaceBundle(bundle);
     get().upsertSummaryFromBundle(bundle);
     return bundle;

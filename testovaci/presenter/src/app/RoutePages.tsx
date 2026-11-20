@@ -5,8 +5,10 @@ import {
   useLocation,
   useNavigate,
   useParams,
+  useSearchParams,
 } from 'react-router-dom';
 import type { MaterialState } from '../core/state/materialReducer';
+import type { WorkspaceBundle } from '../core/types/workspace';
 import { useLibraryStore } from '../core/store/useLibraryStore';
 import { useWorkspaceStore } from '../core/store/useWorkspaceStore';
 import { useSettingsStore } from '../core/store/useSettingsStore';
@@ -56,6 +58,11 @@ const StudentQuizRunner = lazy(() =>
 );
 const CmdLabWorkspace = lazy(() =>
   import('../features/cmdlab/CmdLabWorkspace').then((m) => ({ default: m.CmdLabWorkspace }))
+);
+const DocxPlanImportPanel = lazy(() =>
+  import('../features/curriculum/DocxPlanImportPanel').then((m) => ({
+    default: m.DocxPlanImportPanel,
+  }))
 );
 
 function RouteLoader({ label = 'Načítání...' }: { label?: string }) {
@@ -108,11 +115,14 @@ export function CreateWorkspacePage() {
   const navigate = useNavigate();
   const notifications = useNotifications();
   const createWorkspaceFromImport = useLibraryStore((s) => s.createWorkspaceFromImport);
+  const createWorkspaceFromCanonicalBundle = useLibraryStore(
+    (s) => s.createWorkspaceFromCanonicalBundle
+  );
   const cloneFromSample = useLibraryStore((s) => s.cloneFromSample);
   const openWorkspace = useWorkspaceStore((s) => s.openWorkspace);
   const teacherName = useSettingsStore((s) => s.settings.teacherProfile.displayName || '');
 
-  const [tab, setTab] = useState<'markdown' | 'ai' | 'json'>('markdown');
+  const [tab, setTab] = useState<'markdown' | 'docx' | 'ai' | 'json'>('markdown');
   const [isGeneratorOpen, setIsGeneratorOpen] = useState(false);
 
   const handlePersistNewWorkspace = async (material: MaterialState) => {
@@ -124,6 +134,22 @@ export function CreateWorkspacePage() {
     });
     await openWorkspace(bundle.workspace.id);
     navigate(`/lessons/${bundle.workspace.id}/edit`);
+  };
+
+  const handlePersistCanonicalBundle = async (bundle: WorkspaceBundle) => {
+    const withAuthor: WorkspaceBundle =
+      teacherName && !bundle.workspace.authors.includes(teacherName)
+        ? {
+            ...bundle,
+            workspace: {
+              ...bundle.workspace,
+              authors: [teacherName, ...bundle.workspace.authors.filter(Boolean)],
+            },
+          }
+        : bundle;
+    await createWorkspaceFromCanonicalBundle(withAuthor);
+    await openWorkspace(withAuthor.workspace.id);
+    navigate(`/lessons/${withAuthor.workspace.id}/edit`);
   };
 
   return (
@@ -141,6 +167,17 @@ export function CreateWorkspacePage() {
               }`}
             >
               Markdown / AI Chat
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab('docx')}
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
+                tab === 'docx'
+                  ? 'bg-[#1674bb] text-white'
+                  : 'bg-[var(--bg-surface-2)] text-[var(--text-secondary)]'
+              }`}
+            >
+              Tematický plán .docx
             </button>
             <button
               type="button"
@@ -176,7 +213,18 @@ export function CreateWorkspacePage() {
           <UniversalIngestHub
             defaultEmpty={true}
             onCreateWorkspace={handlePersistNewWorkspace}
+            onCreateCanonicalWorkspace={handlePersistCanonicalBundle}
             onMaterialsCreated={() => {}}
+          />
+        </Suspense>
+      )}
+
+      {tab === 'docx' && (
+        <Suspense fallback={<RouteLoader label="Načítání importu .docx plánů..." />}>
+          <DocxPlanImportPanel
+            onCommitted={() => {
+              navigate('/curriculum');
+            }}
           />
         </Suspense>
       )}
@@ -298,8 +346,36 @@ function useLoadedLessonForRoute() {
 
 export function LessonPresentPage() {
   const { deck, isReady, isMissing } = useLoadedLessonForRoute();
-  const [activeSlideIndex, setActiveSlideIndex] = useState(0);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const decks = useWorkspaceStore((s) => s.decks);
+  const activeDeckId = useWorkspaceStore((s) => s.activeDeckId);
+  const selectActiveDeck = useWorkspaceStore((s) => s.selectActiveDeck);
+  const activeWorkspaceId = useWorkspaceStore((s) => s.activeWorkspaceId);
+  const [slideState, setSlideState] = useState<{ deckId: string | null; index: number }>({
+    deckId: activeDeckId,
+    index: 0,
+  });
+  const activeSlideIndex = slideState.deckId === activeDeckId ? slideState.index : 0;
+  const setActiveSlideIndex = (index: number) =>
+    setSlideState({ deckId: activeDeckId, index });
   const [isFullscreen, setIsFullscreen] = useState(false);
+
+  const requestedDeckId = searchParams.get('deckId');
+  useEffect(() => {
+    if (
+      requestedDeckId &&
+      requestedDeckId !== activeDeckId &&
+      decks.some((d) => d.id === requestedDeckId)
+    ) {
+      selectActiveDeck(requestedDeckId);
+    }
+  }, [requestedDeckId, activeDeckId, decks, selectActiveDeck]);
+
+  const handleSelectDeck = (deckId: string) => {
+    selectActiveDeck(deckId);
+    setSlideState({ deckId, index: 0 });
+    setSearchParams({ deckId }, { replace: true });
+  };
 
   if (isMissing) {
     return (
@@ -321,13 +397,38 @@ export function LessonPresentPage() {
 
   return (
     <div className="flex-1 flex flex-col p-4 max-w-[1600px] w-full mx-auto">
-      <div className="flex items-center justify-between mb-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
         <Link
-          to={`/lessons/${useWorkspaceStore.getState().activeWorkspaceId || 'current'}/edit`}
+          to={`/lessons/${activeWorkspaceId || 'current'}/edit`}
           className="text-xs font-bold text-[#1674bb] hover:underline"
         >
           ← Zpět do editoru
         </Link>
+
+        {decks.length > 1 && (
+          <div className="flex items-center gap-1.5 overflow-x-auto" role="tablist" aria-label="Části lekce">
+            {decks.map((d, idx) => {
+              const selected = d.id === activeDeckId;
+              return (
+                <button
+                  key={d.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => handleSelectDeck(d.id)}
+                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold shrink-0 transition-colors ${
+                    selected
+                      ? 'bg-[#1674bb] text-white'
+                      : 'bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:bg-slate-700'
+                  }`}
+                >
+                  Hodina {d.lessonPartIndex || idx + 1}/{d.lessonPartTotal || decks.length}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         <span className="text-xs font-semibold text-[var(--text-secondary)]">{deck.title}</span>
       </div>
       <div className="flex-1 min-h-[600px]">

@@ -96,6 +96,7 @@ export interface StorageClient {
   saveWorkspaceMeta(meta: WorkspaceMeta): Promise<void>;
   listPlans(): Promise<CurriculumPlan[]>;
   savePlan(plan: CurriculumPlan): Promise<void>;
+  deletePlan(planId: string): Promise<void>;
   listOutbox(): Promise<SyncOutboxItem[]>;
   enqueueOutbox(item: SyncOutboxItem): Promise<void>;
   removeOutbox(id: string): Promise<void>;
@@ -119,8 +120,9 @@ function buildWorkspaceSummary(
   const legacyQuestions = workspace.legacySnapshot?.document.quiz_bank?.length;
 
   const slidesCount =
-    legacySlides ??
-    (decks || []).reduce((sum, deck) => sum + deck.slides.length, 0);
+    decks && decks.length > 0
+      ? decks.reduce((sum, deck) => sum + deck.slides.length, 0)
+      : (legacySlides ?? 0);
   const sectionsCount = legacySections ?? doc?.sections.length ?? 0;
   const questionsCount = legacyQuestions ?? quizBank?.questions.length ?? 0;
 
@@ -327,6 +329,10 @@ class IndexedDbStorageDriver implements StorageClient {
     await this.db.put('plans', cloneData(plan));
   }
 
+  async deletePlan(planId: string): Promise<void> {
+    await this.db.delete('plans', planId);
+  }
+
   async listOutbox(): Promise<SyncOutboxItem[]> {
     return this.db.getAllFromIndex('syncOutbox', 'by-createdAt');
   }
@@ -493,6 +499,10 @@ export function createInMemoryStorageDriver(): StorageClient {
       plans.set(plan.id, cloneData(plan));
     },
 
+    async deletePlan(planId: string): Promise<void> {
+      plans.delete(planId);
+    },
+
     async listOutbox(): Promise<SyncOutboxItem[]> {
       return cloneData(
         Array.from(outbox.values()).sort((a, b) => a.createdAt.localeCompare(b.createdAt))
@@ -640,4 +650,19 @@ export async function getWorkspaceMeta(): Promise<WorkspaceMeta | null> {
 export async function saveWorkspaceMeta(meta: WorkspaceMeta): Promise<void> {
   const client = await getStorageClient();
   await client.saveWorkspaceMeta(meta);
+}
+
+export async function listCurriculumPlans(): Promise<CurriculumPlan[]> {
+  const client = await getStorageClient();
+  return client.listPlans();
+}
+
+export async function saveCurriculumPlan(plan: CurriculumPlan): Promise<void> {
+  const client = await getStorageClient();
+  await client.savePlan(plan);
+}
+
+export async function deleteCurriculumPlan(planId: string): Promise<void> {
+  const client = await getStorageClient();
+  await client.deletePlan(planId);
 }

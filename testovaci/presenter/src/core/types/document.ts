@@ -1,4 +1,5 @@
 import { CodeBlock, TerminalBlock, TableBlock, EmbedBlock } from './presentation';
+import type { ContentBlock, QuizBank, SourceCitation } from './content';
 
 /** Sdílený typ vloženého obsahu – definice je v presentation.ts, tady jen re-export. */
 export type { EmbedBlock };
@@ -66,6 +67,10 @@ export interface DocumentSection {
   table?: TableBlock;
   embed?: EmbedBlock;
   subsections?: DocumentSection[];
+  /** Optional Phase 2 unlimited multi-block list & lesson split metadata */
+  blocks?: ContentBlock[];
+  lessonPartIndex?: number;
+  sourceHash?: string;
 }
 
 export interface StudyDocument {
@@ -83,8 +88,11 @@ export interface StudyDocument {
   sections: DocumentSection[];
   review_questions: ReviewQuestion[];
   quiz_bank?: QuizQuestion[];
+  quiz_settings?: QuizBank['settings'];
   /** Seznam použitých zdrojů (z NotebookLM nebo doplněný ručně). */
   sources?: DocumentSource[];
+  /** Strukturované citace z AST parseru. */
+  citations?: SourceCitation[];
   /** Číslo maturitního okruhu, ke kterému materiál patří (1–25). */
   maturitaTopic?: number;
   /** Volitelné propojení na konkrétní CmdLab praktický balíček. */
