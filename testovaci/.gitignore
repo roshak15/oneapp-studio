@@ -1,0 +1,25 @@
+# Závislosti
+node_modules/
+npm-debug.log*
+
+# Firebase lokální cache
+.firebase/
+.firebaserc.local
+
+# OS soubory
+.DS_Store
+Thumbs.db
+
+# Env / secrets (nikdy do gitu!)
+.env
+.env.local
+*.env
+
+# Editory
+.vscode/
+.idea/
+*.swp
+
+# Build artefakty
+dist/
+build/

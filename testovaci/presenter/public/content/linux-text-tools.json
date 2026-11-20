@@ -1,0 +1,648 @@
+{
+  "$schema": "../../schema/pack.schema.json",
+  "packId": "linux-text-tools",
+  "title": "Textové příkazy Linuxu",
+  "subtitle": "cat, grep, sort, uniq, cut, awk, sed, tr, wc",
+  "lang": "cs",
+  "author": "Filip Hanel",
+  "version": "1.0.0",
+  "estimatedMinutes": 10,
+  "tags": ["linux", "cli", "text", "coreutils"],
+  "datasets": {
+    "access.log": {
+      "type": "text",
+      "lines": [
+        "10.0.0.5 - - [12/Sep/2026:09:14:02] \"GET /index.html\" 200 512",
+        "10.0.0.8 - - [12/Sep/2026:09:14:05] \"GET /admin\" 404 199",
+        "10.0.0.5 - - [12/Sep/2026:09:14:09] \"GET /kurz\" 404 199",
+        "10.0.0.12 - - [12/Sep/2026:09:15:10] \"POST /login\" 500 320",
+        "10.0.0.8 - - [12/Sep/2026:09:15:22] \"GET /favicon.ico\" 200 1200"
+      ]
+    },
+    "users.txt": {
+      "type": "text",
+      "lines": [
+        "root:x:0:0:root:/root:/bin/bash",
+        "student:x:1000:1000:Student:/home/student:/bin/bash",
+        "adam:x:1001:1001:Adam:/home/adam:/bin/sh",
+        "eva:x:1002:1002:Eva:/home/eva:/bin/bash",
+        "guest:x:1003:1003:Guest:/home/guest:/usr/sbin/nologin"
+      ]
+    },
+    "numbers.txt": {
+      "type": "text",
+      "lines": ["10", "2", "35", "1", "100", "5"]
+    }
+  },
+  "tasks": [
+    {
+      "id": "txt-01",
+      "mode": "builder",
+      "difficulty": 1,
+      "title": "Výpis celého souboru",
+      "brief": "Vypište celý obsah souboru users.txt na obrazovku.",
+      "concept": "Příkaz cat čte soubory sekvenčně a vypisuje je na standardní výstup.",
+      "dataset": "users.txt",
+      "blocks": [
+        { "id": "b1", "text": "cat", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "users.txt", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "dog", "type": "cmd", "role": "distractor", "misconception": "Příkaz dog v Linuxu neexistuje, pro výpis se používá cat." },
+        { "id": "b4", "text": "access.log", "type": "arg", "role": "distractor", "misconception": "Zadání požaduje vypsat users.txt, ne access.log." },
+        { "id": "b5", "text": ">", "type": "op", "role": "distractor" }
+      ],
+      "solutions": ["cat users.txt"],
+      "hints": [
+        "Příkaz se skládá ze 2 bloků.",
+        "První blok je název základní čtecí utility cat.",
+        "Syntaktický tvar je: cat SOUBOR."
+      ],
+      "explanation": "cat users.txt otevře soubor users.txt a pošle jeho obsah na standardní výstup (terminál).",
+      "errorRules": [
+        { "when": "usesBlock:dog", "message": "Příkaz 'dog' neexistuje. Použijte 'cat'." },
+        { "when": "usesBlock:>", "message": "Přesměrování > slouží k zápisu do souboru, my chceme obsah vypsat." },
+        { "when": "missing:users.txt", "message": "Nezapomeňte uvést soubor users.txt." }
+      ],
+      "safety": "safe"
+    },
+    {
+      "id": "txt-02",
+      "mode": "builder",
+      "difficulty": 1,
+      "title": "Vyhledání uživatele root",
+      "brief": "Najděte v souboru users.txt řádek s uživatelem root.",
+      "concept": "grep filtruje řádky obsahující zadaný řetězec nebo regulární výraz.",
+      "dataset": "users.txt",
+      "blocks": [
+        { "id": "b1", "text": "grep", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "root", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "users.txt", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "cat", "type": "cmd", "role": "optional" },
+        { "id": "b5", "text": "|", "type": "op", "role": "optional" },
+        { "id": "b6", "text": "find", "type": "cmd", "role": "distractor", "misconception": "Příkaz find hledá soubory na disku podle názvu, ne text uvnitř souboru." },
+        { "id": "b7", "text": "-v", "type": "flag", "role": "distractor", "misconception": "Přepínač -v vypisuje řádky bez shody." },
+        { "id": "b8", "text": "locate", "type": "cmd", "role": "distractor", "misconception": "Příkaz locate hledá cesty v indexu, ne řádky v souboru." }
+      ],
+      "solutions": [
+        "grep root users.txt",
+        "cat users.txt | grep root"
+      ],
+      "hints": [
+        "Můžete použít přímo 'grep VZOR SOUBOR' (3 bloky) nebo rouru s cat (5 bloků).",
+        "Příkaz pro hledání textu v souborech je grep.",
+        "Argumenty jsou hledaný řetězec 'root' a cíl 'users.txt'."
+      ],
+      "explanation": "grep projde users.txt a vrátí jen řádky obsahující slovo root. Roura není nutná, ale je také platná.",
+      "errorRules": [
+        { "when": "usesBlock:find", "message": "Příkaz 'find' slouží k hledání souborů v adresářích, nikoli obsahu řádků." },
+        { "when": "usesBlock:-v", "message": "Přepínač -v by vypsal všechny uživatele KROMĚ root." }
+      ],
+      "safety": "safe"
+    },
+    {
+      "id": "txt-03",
+      "mode": "builder",
+      "difficulty": 2,
+      "title": "Vyloučení řádků (inverzní grep)",
+      "brief": "Vypište všechny řádky z users.txt, které NEOBSAHUJÍ shell /bin/bash.",
+      "concept": "Přepínač grep -v (invert-match) vypíše pouze řádky neodpovídající zadanému vzoru.",
+      "dataset": "users.txt",
+      "blocks": [
+        { "id": "b1", "text": "grep", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "-v", "type": "flag", "role": "required" },
+        { "id": "b3", "text": "/bin/bash", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "users.txt", "type": "arg", "role": "required" },
+        { "id": "b5", "text": "-i", "type": "flag", "role": "distractor", "misconception": "-i ignoruje velikost písmen, nevylučuje řádky." },
+        { "id": "b6", "text": "sed", "type": "cmd", "role": "distractor" }
+      ],
+      "solutions": ["grep -v /bin/bash users.txt"],
+      "hints": [
+        "Řešení má 4 bloky.",
+        "Potřebujete přepínač pro inverzní shodu (-v).",
+        "Tvar je: grep -v VZOR SOUBOR."
+      ],
+      "explanation": "grep -v invertuje výsledek filtru a zobrazí jen uživatele s jiným shellem než /bin/bash.",
+      "errorRules": [
+        { "when": "missing:-v", "message": "Chybí přepínač -v pro invertování shody." }
+      ],
+      "safety": "safe"
+    },
+    {
+      "id": "txt-04",
+      "mode": "builder",
+      "difficulty": 2,
+      "title": "Hledání bez ohledu na velikost písmen",
+      "brief": "Najděte v users.txt studenta 'student' bez ohledu na velikost písmen (např. Student).",
+      "concept": "Přepínač -i (ignore-case) způsobí, že grep nerozlišuje malá a velká písmena.",
+      "dataset": "users.txt",
+      "blocks": [
+        { "id": "b1", "text": "grep", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "-i", "type": "flag", "role": "required" },
+        { "id": "b3", "text": "student", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "users.txt", "type": "arg", "role": "required" },
+        { "id": "b5", "text": "-c", "type": "flag", "role": "distractor", "misconception": "-c pouze spočítá počet řádků." },
+        { "id": "b6", "text": "-n", "type": "flag", "role": "distractor" }
+      ],
+      "solutions": ["grep -i student users.txt"],
+      "hints": [
+        "Řešení má 4 bloky.",
+        "Přepínač pro case-insensitive porovnání je -i.",
+        "grep -i student users.txt"
+      ],
+      "explanation": "Přepínač -i zajistí zachycení jak 'student', tak 'Student' nebo 'STUDENT'.",
+      "errorRules": [
+        { "when": "missing:-i", "message": "Pro ignorování velikosti písmen je nutný přepínač -i." }
+      ],
+      "safety": "safe"
+    },
+    {
+      "id": "txt-05",
+      "mode": "builder",
+      "difficulty": 2,
+      "title": "Prvních 5 řádků",
+      "brief": "Zobrazte prvních 5 řádků ze souboru access.log.",
+      "concept": "Příkaz head vypisuje začátek souboru. Přepínač -n 5 (nebo -5) omezí počet řádků na 5.",
+      "dataset": "access.log",
+      "blocks": [
+        { "id": "b1", "text": "head", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "-n", "type": "flag", "role": "optional" },
+        { "id": "b3", "text": "5", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "access.log", "type": "arg", "role": "required" },
+        { "id": "b5", "text": "tail", "type": "cmd", "role": "distractor", "misconception": "Příkaz tail vypisuje konec souboru, ne začátek." },
+        { "id": "b6", "text": "-c", "type": "flag", "role": "distractor" }
+      ],
+      "solutions": [
+        "head -n 5 access.log",
+        "head -5 access.log"
+      ],
+      "hints": [
+        "Pro začátek souboru se používá head.",
+        "Počet řádků se zadává parametrem -n 5.",
+        "head -n 5 access.log"
+      ],
+      "explanation": "head -n 5 vypíše prvních 5 řádků a poté čtení ukončí.",
+      "errorRules": [
+        { "when": "usesBlock:tail", "message": "Příkaz 'tail' vypisuje konec souboru. Vy potřebujete 'head'." }
+      ],
+      "safety": "safe"
+    },
+    {
+      "id": "txt-06",
+      "mode": "builder",
+      "difficulty": 2,
+      "title": "Poslední 2 řádky",
+      "brief": "Zobrazte poslední 2 řádky souboru users.txt.",
+      "concept": "Příkaz tail vypisuje konec souboru (ve výchozím stavu 10 řádků, -n určuje počet).",
+      "dataset": "users.txt",
+      "blocks": [
+        { "id": "b1", "text": "tail", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "-n", "type": "flag", "role": "optional" },
+        { "id": "b3", "text": "2", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "users.txt", "type": "arg", "role": "required" },
+        { "id": "b5", "text": "head", "type": "cmd", "role": "distractor", "misconception": "head vypisuje začátek souboru." },
+        { "id": "b6", "text": "-r", "type": "flag", "role": "distractor" }
+      ],
+      "solutions": [
+        "tail -n 2 users.txt",
+        "tail -2 users.txt"
+      ],
+      "hints": [
+        "Pro konec souboru slouží tail.",
+        "Zadejte přepínač -n a číslo 2.",
+        "tail -n 2 users.txt"
+      ],
+      "explanation": "tail -n 2 přečte soubor a vrátí pouze poslední 2 řádky.",
+      "errorRules": [
+        { "when": "usesBlock:head", "message": "Použijte 'tail' pro zobrazení konce souboru." }
+      ],
+      "safety": "safe"
+    },
+    {
+      "id": "txt-07",
+      "mode": "builder",
+      "difficulty": 2,
+      "title": "Abecední řazení řádků",
+      "brief": "Seřaďte řádky v users.txt abecedně vzestupně.",
+      "concept": "Příkaz sort seřadí řádky textu podle ASCII hodnot.",
+      "dataset": "users.txt",
+      "blocks": [
+        { "id": "b1", "text": "sort", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "users.txt", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "-r", "type": "flag", "role": "distractor", "misconception": "-r řadí sestupně (od Z do A)." },
+        { "id": "b4", "text": "order", "type": "cmd", "role": "distractor", "misconception": "Příkaz order v Linuxu neexistuje, používá se sort." },
+        { "id": "b5", "text": "uniq", "type": "cmd", "role": "distractor" }
+      ],
+      "solutions": ["sort users.txt"],
+      "hints": [
+        "Jednoduchý příkaz ze 2 bloků.",
+        "sort SOUBOR seřadí řádky od A do Z.",
+        "sort users.txt"
+      ],
+      "explanation": "sort users.txt vypíše všechny řádky seřazené lexikograficky.",
+      "errorRules": [
+        { "when": "usesBlock:-r", "message": "Přepínač -r řadí v obráceném pořadí (sestupně)." },
+        { "when": "usesBlock:order", "message": "Příkaz 'order' v Linuxu neexistuje, použijte 'sort'." }
+      ],
+      "safety": "safe"
+    },
+    {
+      "id": "txt-08",
+      "mode": "builder",
+      "difficulty": 2,
+      "title": "Sestupné číselné řazení",
+      "brief": "Seřaďte čísla v souboru numbers.txt od největšího k nejmenšímu.",
+      "concept": "sort -n řadí číselně (ne jako text kde 100 < 2). Přepínač -r otočí pořadí na sestupné.",
+      "dataset": "numbers.txt",
+      "blocks": [
+        { "id": "b1", "text": "sort", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "-n", "type": "flag", "role": "required" },
+        { "id": "b3", "text": "-r", "type": "flag", "role": "required" },
+        { "id": "b4", "text": "numbers.txt", "type": "arg", "role": "required" },
+        { "id": "b5", "text": "-u", "type": "flag", "role": "distractor" },
+        { "id": "b6", "text": "cat", "type": "cmd", "role": "distractor" }
+      ],
+      "solutions": [
+        "sort -n -r numbers.txt",
+        "sort -r -n numbers.txt",
+        "sort -rn numbers.txt",
+        "sort -nr numbers.txt"
+      ],
+      "hints": [
+        "Potřebujete příkaz sort se dvěma přepínači.",
+        "-n pro numerické řazení, -r pro reverse (sestupně).",
+        "sort -n -r numbers.txt"
+      ],
+      "explanation": "Bez -n by číslo 100 bylo před číslem 2 (abecední řazení). -r zajistí pořadí od nejvyššího.",
+      "errorRules": [
+        { "when": "missing:-n", "message": "Pro řazení čísel je nutný přepínač -n (numerické řazení)." },
+        { "when": "missing:-r", "message": "Pro sestupné pořadí (od největšího) je nutný přepínač -r." }
+      ],
+      "safety": "safe"
+    },
+    {
+      "id": "txt-09",
+      "mode": "builder",
+      "difficulty": 3,
+      "title": "Odstranění duplicit s uniq",
+      "brief": "Vypište unikátní řádky souboru access.log tak, aby se žádný neopakoval.",
+      "concept": "uniq odstraňuje pouze sousední duplicitní řádky, proto data VŽDY musíme nejdříve seřadit (sort | uniq).",
+      "dataset": "access.log",
+      "blocks": [
+        { "id": "b1", "text": "sort", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "access.log", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "|", "type": "op", "role": "required" },
+        { "id": "b4", "text": "uniq", "type": "cmd", "role": "required" },
+        { "id": "b5", "text": "clean", "type": "cmd", "role": "distractor" },
+        { "id": "b6", "text": "-d", "type": "flag", "role": "distractor", "misconception": "-d vypisuje pouze řádky, které mají duplicitu." }
+      ],
+      "solutions": [
+        "sort access.log | uniq",
+        "sort -u access.log"
+      ],
+      "hints": [
+        "Klasická kombinace: nejprve soubor seřadit, pak poslat rourou do uniq.",
+        "Příkaz sort seřadí stejné řádky vedle sebe.",
+        "sort access.log | uniq"
+      ],
+      "explanation": "uniq porovnává pouze bezprostředně po sobě jdoucí řádky. Bez předchozího sortu by duplicity nerozpoznal.",
+      "errorRules": [
+        { "when": "order:uniq<sort", "message": "Příkaz uniq musí být až ZA příkazem sort. uniq vyžaduje seřazený vstup!" },
+        { "when": "missing:sort", "message": "Příkaz uniq funguje spolehlivě pouze na seřazených datech. Přidejte sort." }
+      ],
+      "safety": "safe"
+    },
+    {
+      "id": "txt-10",
+      "mode": "builder",
+      "difficulty": 3,
+      "title": "Četnost výskytů s uniq -c",
+      "brief": "Spočítejte, kolikrát se který řádek v access.log vyskytuje.",
+      "concept": "Přepínač uniq -c (count) přidá na začátek každého řádku počet jeho výskytů.",
+      "dataset": "access.log",
+      "blocks": [
+        { "id": "b1", "text": "sort", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "access.log", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "|", "type": "op", "role": "required" },
+        { "id": "b4", "text": "uniq", "type": "cmd", "role": "required" },
+        { "id": "b5", "text": "-c", "type": "flag", "role": "required" },
+        { "id": "b6", "text": "wc -l", "type": "cmd", "role": "distractor", "misconception": "wc -l spočítá celkový počet řádků, ne četnost jednotlivých záznamů." },
+        { "id": "b7", "text": "-u", "type": "flag", "role": "distractor", "misconception": "-u vypíše jen unikátní řádky bez počtu." },
+        { "id": "b8", "text": "count", "type": "cmd", "role": "distractor" }
+      ],
+      "solutions": ["sort access.log | uniq -c"],
+      "hints": [
+        "Začněte seřazením souboru: sort access.log",
+        "Propojte rourou | s příkazem uniq s přepínačem pro počítání.",
+        "sort access.log | uniq -c"
+      ],
+      "explanation": "uniq -c spočítá počet sousedních identických řádků a vypíše formát: [počet] [řádek].",
+      "errorRules": [
+        { "when": "missing:-c", "message": "Chybí přepínač -c u příkazu uniq pro výpočet četnosti." }
+      ],
+      "safety": "safe"
+    },
+    {
+      "id": "txt-11",
+      "mode": "builder",
+      "difficulty": 3,
+      "title": "Extrakce uživatelských jmen (cut)",
+      "brief": "Z users.txt vypište pouze 1. sloupec (uživatelská jména) oddělená dvojtečkou.",
+      "concept": "Příkaz cut s -d':' (delimiter) a -f1 (field 1) rozseká řádek a vybere první sloupec.",
+      "dataset": "users.txt",
+      "blocks": [
+        { "id": "b1", "text": "cut", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "-d:", "type": "flag", "role": "required" },
+        { "id": "b3", "text": "-f1", "type": "flag", "role": "required" },
+        { "id": "b4", "text": "users.txt", "type": "arg", "role": "required" },
+        { "id": "b5", "text": "-f2", "type": "flag", "role": "distractor", "misconception": "-f2 vybere druhý sloupec (heslo 'x'), ne jméno." },
+        { "id": "b6", "text": "awk", "type": "cmd", "role": "distractor" }
+      ],
+      "solutions": [
+        "cut -d: -f1 users.txt",
+        "cut -f1 -d: users.txt"
+      ],
+      "hints": [
+        "Použijte cut s definovaným oddělovačem a číslem pole.",
+        "-d: určuje dvojtečku jako oddělovač, -f1 první sloupec.",
+        "cut -d: -f1 users.txt"
+      ],
+      "explanation": "cut projde každý řádek, rozdělí jej podle ':' a vrátí první prvek před první dvojtečkou.",
+      "errorRules": [
+        { "when": "usesBlock:-f2", "message": "Přepínač -f2 vybere 2. sloupec. Zadání požaduje 1. sloupec (-f1)." },
+        { "when": "missing:-d:", "message": "Musíte specifikovat oddělovač -d: pro rozdělení podle dvojtečky." }
+      ],
+      "safety": "safe"
+    },
+    {
+      "id": "txt-12",
+      "mode": "builder",
+      "difficulty": 3,
+      "title": "Extrakce IP adresy (awk)",
+      "brief": "Pomocí awk vypište první sloupec (IP adresu) ze souboru access.log.",
+      "concept": "awk standardně dělí řádky podle bílých znaků a $1 označuje první sloupec.",
+      "dataset": "access.log",
+      "blocks": [
+        { "id": "b1", "text": "awk", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "'{print $1}'", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "access.log", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "'{print $2}'", "type": "arg", "role": "distractor", "misconception": "$2 vypíše druhý sloupec (-), ne IP adresu." },
+        { "id": "b5", "text": "print", "type": "cmd", "role": "distractor" }
+      ],
+      "solutions": [
+        "awk '{print $1}' access.log",
+        "cat access.log | awk '{print $1}'"
+      ],
+      "hints": [
+        "Příkaz awk vyžaduje blok programu v uvozovkách a soubor.",
+        "První sloupec se tiskne pomocí '{print $1}'.",
+        "awk '{print $1}' access.log"
+      ],
+      "explanation": "awk automaticky rozdělí řádky logu mezerami a '{print $1}' vypíše IP adresu.",
+      "errorRules": [
+        { "when": "usesBlock:'{print $2}'", "message": "$2 je 2. sloupec. IP adresa je v 1. sloupci ($1)." }
+      ],
+      "safety": "safe"
+    },
+    {
+      "id": "txt-13",
+      "mode": "builder",
+      "difficulty": 3,
+      "title": "Převod malých písmen na velká (tr)",
+      "brief": "Převeďte text souboru users.txt kompletně na VELKÁ PÍSMENA.",
+      "concept": "tr (translate) přijímá data ze standardního vstupu a převádí znaky ze sady 1 do sady 2.",
+      "dataset": "users.txt",
+      "blocks": [
+        { "id": "b1", "text": "cat", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "users.txt", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "|", "type": "op", "role": "required" },
+        { "id": "b4", "text": "tr", "type": "cmd", "role": "required" },
+        { "id": "b5", "text": "a-z", "type": "arg", "role": "required" },
+        { "id": "b6", "text": "A-Z", "type": "arg", "role": "required" },
+        { "id": "b7", "text": "sed", "type": "cmd", "role": "distractor" },
+        { "id": "b8", "text": "upper", "type": "cmd", "role": "distractor" },
+        { "id": "b9", "text": ">", "type": "op", "role": "distractor" }
+      ],
+      "solutions": [
+        "cat users.txt | tr a-z A-Z",
+        "tr a-z A-Z < users.txt"
+      ],
+      "hints": [
+        "tr nebere název souboru jako přímý argument, musíte poslat data rourou přes cat.",
+        "Syntaxe pro tr je: tr a-z A-Z",
+        "cat users.txt | tr a-z A-Z"
+      ],
+      "explanation": "tr načte proud bajtů a každý znak v rozsahu a-z nahradí odpovídajícím velkým písmenem z A-Z.",
+      "errorRules": [
+        { "when": "order:A-Z<a-z", "message": "První sada určuje co nahrazujeme (a-z), druhá čím (A-Z)." }
+      ],
+      "safety": "safe"
+    },
+    {
+      "id": "txt-14",
+      "mode": "builder",
+      "difficulty": 3,
+      "title": "Nahrazení textu pomocí sed",
+      "brief": "V souboru users.txt nahraďte všechny výskyty /bin/bash za /bin/zsh.",
+      "concept": "sed 's/původní/nový/g' provede substituci v celém streamu.",
+      "dataset": "users.txt",
+      "blocks": [
+        { "id": "b1", "text": "sed", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "'s|/bin/bash|/bin/zsh|g'", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "users.txt", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "replace", "type": "cmd", "role": "distractor" },
+        { "id": "b5", "text": "-i", "type": "flag", "role": "distractor", "misconception": "V našem trenažéru nevkládejte -i, chceme výsledek vypsat na výstup." }
+      ],
+      "solutions": ["sed 's|/bin/bash|/bin/zsh|g' users.txt"],
+      "hints": [
+        "sed provádí substituci příkazem s/co/čím/g.",
+        "sed 's|/bin/bash|/bin/zsh|g' users.txt"
+      ],
+      "explanation": "sed načte každý řádek a nahradí řetězec /bin/bash řetězcem /bin/zsh.",
+      "errorRules": [
+        { "when": "usesBlock:replace", "message": "Příkaz 'replace' nepatří do standardních Linux utilit, použijte 'sed'." }
+      ],
+      "safety": "safe"
+    },
+    {
+      "id": "txt-15",
+      "mode": "builder",
+      "difficulty": 2,
+      "title": "Počet řádků v souboru (wc -l)",
+      "brief": "Spočítejte celkový počet řádků v souboru access.log.",
+      "concept": "Příkaz wc (word count) s přepínačem -l (lines) vrátí počet řádků.",
+      "dataset": "access.log",
+      "blocks": [
+        { "id": "b1", "text": "wc", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "-l", "type": "flag", "role": "required" },
+        { "id": "b3", "text": "access.log", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "-w", "type": "flag", "role": "distractor", "misconception": "-w počítá slova (words), ne řádky." },
+        { "id": "b5", "text": "-c", "type": "flag", "role": "distractor", "misconception": "-c počítá bajty (characters)." }
+      ],
+      "solutions": [
+        "wc -l access.log",
+        "cat access.log | wc -l"
+      ],
+      "hints": [
+        "Příkaz pro počítání je wc.",
+        "Přepínač pro řádky je -l (jako lines).",
+        "wc -l access.log"
+      ],
+      "explanation": "wc -l projde access.log a vypíše číslo odpovídající počtu znaků nového řádku.",
+      "errorRules": [
+        { "when": "usesBlock:-w", "message": "Přepínač -w počítá slova, zadání žádá počet řádků (-l)." }
+      ],
+      "safety": "safe"
+    },
+    {
+      "id": "txt-16",
+      "mode": "builder",
+      "difficulty": 3,
+      "title": "Uložení a výpis současně (tee)",
+      "brief": "Vyfiltrujte 404 z access.log a pošlete výstup na obrazovku i do souboru errors.txt.",
+      "concept": "Příkaz tee rozdvojí výstup jako T-kus: zapíše do souboru a současně pošle dál na standardní výstup.",
+      "dataset": "access.log",
+      "blocks": [
+        { "id": "b1", "text": "grep", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "404", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "access.log", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "|", "type": "op", "role": "required" },
+        { "id": "b5", "text": "tee", "type": "cmd", "role": "required" },
+        { "id": "b6", "text": "errors.txt", "type": "arg", "role": "required" },
+        { "id": "b7", "text": ">", "type": "op", "role": "distractor", "misconception": "Samotné > by výstup skrylo a neposlalo na obrazovku." },
+        { "id": "b8", "text": "write", "type": "cmd", "role": "distractor" },
+        { "id": "b9", "text": "-a", "type": "flag", "role": "distractor" }
+      ],
+      "solutions": ["grep 404 access.log | tee errors.txt"],
+      "hints": [
+        "grep 404 access.log najde chybové řádky.",
+        "Pomocí roury | a příkazu tee pošlete výstup do souboru i na obrazovku.",
+        "grep 404 access.log | tee errors.txt"
+      ],
+      "explanation": "tee errors.txt uloží data do souboru errors.txt a zároveň je nechá proudit dál do terminálu.",
+      "errorRules": [
+        { "when": "usesBlock:>", "message": "Přesměrování > neponechá výstup na obrazovce. Použijte příkaz 'tee'." }
+      ],
+      "safety": "safe"
+    },
+    {
+      "id": "txt-17",
+      "mode": "builder",
+      "difficulty": 3,
+      "title": "Přesměrování výstupu (>)",
+      "brief": "Uložte řádky s chybou 500 z access.log do nového souboru server_error.txt.",
+      "concept": "> přesměruje standardní výstup do souboru a přepíše existující obsah.",
+      "dataset": "access.log",
+      "blocks": [
+        { "id": "b1", "text": "grep", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "500", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "access.log", "type": "arg", "role": "required" },
+        { "id": "b4", "text": ">", "type": "op", "role": "required" },
+        { "id": "b5", "text": "server_error.txt", "type": "arg", "role": "required" },
+        { "id": "b6", "text": ">>", "type": "op", "role": "distractor", "misconception": ">> připojuje na konec souboru, pro nový soubor použijte >." },
+        { "id": "b7", "text": "save", "type": "cmd", "role": "distractor" },
+        { "id": "b8", "text": "|", "type": "op", "role": "distractor" }
+      ],
+      "solutions": ["grep 500 access.log > server_error.txt"],
+      "hints": [
+        "grep 500 access.log najde chyby 500.",
+        "Operátor > přesměruje výstup do souboru.",
+        "grep 500 access.log > server_error.txt"
+      ],
+      "explanation": "Výstup příkazu grep se nezobrazí na terminálu, ale zapíše se do souboru server_error.txt.",
+      "errorRules": [
+        { "when": "usesBlock:>>", "message": "Operátor >> připojuje na konec. Pro vytvoření/přepsání použijte >." }
+      ],
+      "safety": "safe"
+    },
+    {
+      "id": "txt-18",
+      "mode": "builder",
+      "difficulty": 3,
+      "title": "Připojení na konec souboru (>>)",
+      "brief": "Připojte řádek s uživatelem 'guest' z users.txt na konec existujícího souboru audit.log.",
+      "concept": ">> připojí data na konec souboru, aniž by smazal původní obsah.",
+      "dataset": "users.txt",
+      "blocks": [
+        { "id": "b1", "text": "grep", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "guest", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "users.txt", "type": "arg", "role": "required" },
+        { "id": "b4", "text": ">>", "type": "op", "role": "required" },
+        { "id": "b5", "text": "audit.log", "type": "arg", "role": "required" },
+        { "id": "b6", "text": ">", "type": "op", "role": "distractor", "misconception": "Pozor! Jednoduché > by smazalo a přepsalo celý existující audit.log." },
+        { "id": "b7", "text": "append", "type": "cmd", "role": "distractor" },
+        { "id": "b8", "text": "|", "type": "op", "role": "distractor" }
+      ],
+      "solutions": ["grep guest users.txt >> audit.log"],
+      "hints": [
+        "Pro připojení na konec (append) použijte dvojitou šipku >>.",
+        "grep guest users.txt >> audit.log"
+      ],
+      "explanation": "Operátor >> otevře soubor v režimu append a přidá nový řádek na konec.",
+      "errorRules": [
+        { "when": "usesBlock:>", "message": "Pozor! Samotné > by přepsalo původní obsah audit.log. Použijte >> pro připojení." }
+      ],
+      "safety": "safe"
+    },
+    {
+      "id": "txt-19",
+      "mode": "builder",
+      "difficulty": 4,
+      "title": "Přesměrování chybového výstupu (2>&1)",
+      "brief": "Přesměrujte standardní výstup do log.txt a současně chybový výstup (stderr) na stejné místo.",
+      "concept": "2>&1 sloučí chybový výstup (kanál 2) se standardním výstupem (kanál 1).",
+      "dataset": "access.log",
+      "blocks": [
+        { "id": "b1", "text": "cat", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "access.log", "type": "arg", "role": "required" },
+        { "id": "b3", "text": ">", "type": "op", "role": "required" },
+        { "id": "b4", "text": "log.txt", "type": "arg", "role": "required" },
+        { "id": "b5", "text": "2>&1", "type": "op", "role": "required" },
+        { "id": "b6", "text": "1>&2", "type": "op", "role": "distractor", "misconception": "1>&2 přesměrovává stdout na stderr, vy potřebujete 2>&1." },
+        { "id": "b7", "text": "&>", "type": "op", "role": "distractor" },
+        { "id": "b8", "text": "2>", "type": "op", "role": "distractor" }
+      ],
+      "solutions": ["cat access.log > log.txt 2>&1"],
+      "hints": [
+        "Nejprve přesměrujte stdout: > log.txt",
+        "Pak připojte konstrukci pro sloučení chybového kanálu: 2>&1",
+        "cat access.log > log.txt 2>&1"
+      ],
+      "explanation": "Tato osvědčená konstrukce zajistí, že v souboru log.txt skončí jak běžný výstup programu, tak případná chybová hlášení.",
+      "errorRules": [
+        { "when": "usesBlock:1>&2", "message": "1>&2 posílá stdout do stderr. Vy potřebujete 2>&1 pro přesměrování chyb do souboru." }
+      ],
+      "safety": "safe"
+    },
+    {
+      "id": "txt-20",
+      "mode": "builder",
+      "difficulty": 4,
+      "title": "Kompletní analytická pipeline",
+      "brief": "Z access.log vyberte chyby 404, seřaďte je, spočítejte unikátní výskyty a seřaďte sestupně.",
+      "concept": "Kombinace grep -> sort -> uniq -c -> sort -rn tvoří základ analýzy logů v Linuxu.",
+      "dataset": "access.log",
+      "blocks": [
+        { "id": "b1", "text": "grep", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "404", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "access.log", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "|", "type": "op", "role": "required" },
+        { "id": "b5", "text": "sort", "type": "cmd", "role": "required" },
+        { "id": "b6", "text": "uniq -c", "type": "cmd", "role": "required" },
+        { "id": "b7", "text": "sort -rn", "type": "cmd", "role": "required" },
+        { "id": "b8", "text": "cut -f1", "type": "cmd", "role": "distractor" },
+        { "id": "b9", "text": "uniq", "type": "cmd", "role": "distractor" },
+        { "id": "b10", "text": "head -5", "type": "cmd", "role": "distractor" }
+      ],
+      "solutions": ["grep 404 access.log | sort | uniq -c | sort -rn"],
+      "hints": [
+        "Začněte filtrem: grep 404 access.log",
+        "Před uniq musí být sort: | sort | uniq -c",
+        "Na konci seřaďte počty sestupně: | sort -rn"
+      ],
+      "explanation": "Tato pipeline provede filtrování, seřazení pro uniq, agregaci počtů a finální řazení od nejčastější chyby.",
+      "errorRules": [
+        { "when": "order:uniq -c<sort", "message": "uniq vyžaduje předchozí sort! Pořadí musí být: sort | uniq -c" }
+      ],
+      "safety": "safe"
+    }
+  ]
+}

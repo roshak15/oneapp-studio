@@ -1,0 +1,597 @@
+import React, { useState, useMemo, useRef } from 'react';
+import {
+  Upload,
+  Sparkles,
+  FileText,
+  Presentation,
+  HelpCircle,
+  CheckCircle2,
+  Layers,
+  ArrowRight,
+  ShieldCheck,
+  FileCode,
+  Terminal,
+} from 'lucide-react';
+import { markdownToBundle } from '../utils/markdownImport';
+import { extractJsonValue } from '../utils/jsonExtract';
+import { prepareMaterialImport } from '../state/prepareMaterialImport';
+import { useMaterialActions } from '../state/materialContext';
+import { fireConfetti } from '../utils/confetti';
+import { useNotifications } from './notifications';
+
+// Ukázková data z Perplexity a Antigravity pro okamžité otestování jedním klikem
+const SAMPLE_PERPLEXITY = `# Počítačové sítě: IP Adresace a VLSM
+Předmět: Počítačové sítě (2.Op)
+Autor: Mgr. Filip Hanel
+
+Úvod do principů IP adresace verze 4, privátních rozsahů dle RFC 1918 [1] a metodiky podsíťování s proměnnou délkou masky (VLSM) [2].
+
+## Základy IPv4 Adresy
+- IPv4 adresa se skládá ze 32 bitů rozdělených do čtyř 8bitových oktetů [1].
+- Zápis probíhá v dekadickém tvaru s tečkami (např. 192.168.1.1) [2][3].
+- Síťová maska určuje hranici mezi identifikátorem sítě (Network ID) a identifikátorem hostitele (Host ID) [1].
+- Speciální adresy: adresa sítě (všechny host bity 0) a broadcast adresa (všechny host bity 1) [3].
+
+## Ověření konfigurace v terminálu
+Zde je příkaz pro zobrazení IP adres a masek v operačním systému Linux:
+\`\`\`bash
+ip -c -br addr show
+\`\`\`
+
+## Topologie sítě a směrování
+Následující diagram znázorňuje zapojení podsítí přes směrovač:
+\`\`\`mermaid
+flowchart TD
+    Router[MikroTik RouterOS] -->|VLAN 10| SubnetA[Podsíť A: 192.168.10.0/24]
+    Router -->|VLAN 20| SubnetB[Podsíť B: 192.168.20.0/24]
+    Router -->|WAN / NAT| Internet((Internet / ISP))
+\`\`\`
+
+## Privátní a veřejné adresy (RFC 1918)
+| Třída | Rozsah adres | Počet adres | Typické použití |
+|---|---|---|---|
+| A | 10.0.0.0 – 10.255.255.255 | 16 777 216 | Velké korporátní sítě |
+| B | 172.16.0.0 – 172.31.255.255 | 1 048 576 | Střední podniky a kampusy |
+| C | 192.168.0.0 – 192.168.255.255 | 65 536 | SOHO routery a domácnosti |
+
+> [!TIP]
+> Při návrhu podsítí pomocí VLSM vždy začínejte od podsítě s největším požadavkem na počet hostitelů!
+
+## Testové otázky k ověření znalostí
+1. Jaká je síťová adresa pro uzel s IP 192.168.1.75/26?
+   - [ ] 192.168.1.0
+   - [x] 192.168.1.64
+   - [ ] 192.168.1.32
+   - [ ] 192.168.1.127
+   *Vysvětlení: Maska /26 má krok 64. Adresa 75 spadá do bloku 64 až 127.*
+
+2. Které z následujících adres patří mezi privátní rozsahy dle RFC 1918?
+   - [x] 10.50.1.1
+   - [x] 172.20.0.1
+   - [ ] 8.8.8.8
+   - [x] 192.168.100.254
+
+3. Adresa 127.0.0.1 je určena pro loopback (zpětnou smyčku).
+   - [x] Pravda
+   - [ ] Nepravda
+`;
+
+const SAMPLE_ANTIGRAVITY = `# Klientské OS: Linux vs. Windows v enterprise sféře
+Předmět: Operační systémy (3.Op)
+Autor: Mgr. Filip Hanel
+
+Srovnávací analýza architektur moderních operačních systémů, správy uživatelských účtů a oprávnění souborového systému.
+
+## Srovnání architektur jader
+- **Windows:** Hybridní jádro (NT Kernel), vrstva HAL (Hardware Abstraction Layer), grafický subsystém částečně v kernel space.
+- **Linux:** Monolitické jádro s dynamicky načítatelnými moduly (Kernel Modules - LKM).
+- **Souborové systémy:** Windows primárně NTFS (volitelně ReFS), Linux ext4, Btrfs nebo XFS.
+- **Identifikátory:** Windows používá GUID a SID uživatelů, Linux používá číselná UID a GID.
+
+## Správa přístupových práv v terminálu
+Základní příkazy pro změnu vlastníka a přístupových práv v Linuxu:
+\`\`\`bash
+chmod 750 /var/www/projekt
+chown -R www-data:www-data /var/www/projekt
+ls -ld /var/www/projekt
+\`\`\`
+
+## Oprávnění k souborům v Linuxu
+| Číselný zápis | Symbolický zápis | Práva vlastníka | Práva skupiny | Ostatní |
+|---|---|---|---|---|
+| 755 | rwxr-xr-x | Čtení, zápis, spuštění | Čtení, spuštění | Čtení, spuštění |
+| 700 | rwx------ | Úplný přístup | Žádný | Žádný |
+| 644 | rw-r--r-- | Čtení a zápis | Pouze čtení | Pouze čtení |
+
+> [!WARNING]
+> Nikdy nenastavujte práva 777 na produkčních serverech! Každý proces i lokální uživatel by mohl modifikovat skripty.
+
+## Kontrolní otázky
+1. Který příkaz slouží v Linuxu ke změně vlastníka souboru?
+   - [ ] chmod
+   - [x] chown
+   - [ ] usermod
+   - [ ] chgrp
+   *Vysvětlení: Příkaz chown (change owner) nastavuje vlastníka a volitelně i skupinu.*
+
+2. Oprávnění 750 znamená:
+   - [x] Vlastník rwx, skupina r-x, ostatní žádná práva
+   - [ ] Všichni mají plná práva
+   - [ ] Vlastník rw-, skupina r--, ostatní r--
+   - [ ] Pouze práva pro čtení
+
+3. Oprávnění v souborovém systému NTFS ve Windows se řídí seznamy ACL (Access Control Lists).
+   - [x] Pravda
+   - [ ] Nepravda
+`;
+
+const SAMPLE_4KY_ZEROTRUST = `# Kybernetická bezpečnost: Zero Trust Architektura a OWASP Top 10
+Předmět: Kybernetická bezpečnost (4.Ky)
+Autor: Ing. Zbyněk Suchý
+
+## Souhrn
+Komplexní výukový modul pro 4. ročník oboru Kybernetická bezpečnost zaměřený na moderní architekturu Zero Trust (NIST SP 800-207) a žebříček zranitelností OWASP Top 10.
+
+## Vzdělávací cíle
+- Pochopit přechod od perimetrové obrany k Zero Trust modelu (Never Trust, Always Verify).
+- Definovat komponenty Policy Engine (PE), Policy Administrator (PA) a Policy Enforcement Point (PEP).
+- Analyzovat rizika OWASP Top 10 (Broken Access Control, Cryptographic Failures, SQL Injection).
+- Aplikovat bezpečné vývojové vzorce a parametrizované dotazy.
+
+## Schéma řízení přístupu Zero Trust
+\`\`\`mermaid
+flowchart TD
+    Subject[Subjekt: Uživatel / Zařízení] --> PEP[Policy Enforcement Point - PEP]
+    PEP -.->|Ověření identity a kontextu| PDP[Policy Decision Point - PDP]
+    PDP -.->|Povolení / Zamítnutí relace| PEP
+    PEP -->|Šifrovaný mTLS kanál| Resource[Chráněný podnikový zdroj]
+\`\`\`
+
+## OWASP Top 10: Kritická rizika webových aplikací
+| Kód OWASP | Kategorie zranitelnosti | Typický dopad (CVSS) | Primární mechanismus mitigace |
+|---|---|---|---|
+| A01:2021 | Broken Access Control | Kritický (8.5 - 10.0) | Striktní RBAC/ABAC na straně serveru |
+| A02:2021 | Cryptographic Failures | Vysoký (7.5 - 8.9) | Silné algoritmy (AES-256, Argon2id, TLS 1.3) |
+| A03:2021 | Injection (SQLi) | Kritický (9.0 - 10.0) | Parametrizované dotazy (Prepared Statements) |
+
+## Praktická ukázka mitigace SQL Injection v Node.js
+\`\`\`typescript
+const query = 'SELECT id, username FROM users WHERE username = $1 AND is_active = true';
+const result = await pool.query(query, [username]);
+\`\`\`
+
+> [!WARNING]
+> Validace vstupů na straně klienta nepředstavuje bezpečnostní bariéru! Sanitizace a autorizace musí probíhat na serveru.
+
+## Testové otázky k ověření znalostí
+1. Který princip je základním axiomem Zero Trust architektury dle NIST SP 800-207?
+   - [ ] Spoléhání se na ochranu perimetru pomocí firewallu
+   - [x] Never Trust, Always Verify (Nikdy nedůvěřuj, vždy prověřuj)
+   - [ ] Povolení přístupu všem zařízením v interní LAN
+   *Vysvětlení: Zero Trust vyžaduje neustálé ověřování identity a kontextu pro každý přístup.*
+
+2. Které zranitelnosti patří mezi nejkritičtější hrozby OWASP Top 10?
+   - [x] Broken Access Control
+   - [x] Cryptographic Failures
+   - [x] Injection (např. SQL Injection)
+   - [ ] DHCP Snooping
+
+3. Pro ochranu před útokem SQL Injection je nejúčinnější obranou použití parametrizovaných dotazů (Prepared Statements).
+   - [x] Pravda
+   - [ ] Nepravda
+
+4. Jak se nazývá zranitelnost, kdy útočník donutí webový server odeslat HTTP požadavek na interní zdroj?
+Správně 4: Server-Side Request Forgery
+
+5. Vysvětlete rozdíl mezi řídicí rovinou (Control Plane) a datovou rovinou (Data Plane) v kontextu PDP a PEP.
+`;
+
+interface UniversalIngestHubProps {
+  onMaterialsCreated: () => void;
+}
+
+export const UniversalIngestHub: React.FC<UniversalIngestHubProps> = ({ onMaterialsCreated }) => {
+  const [inputText, setInputText] = useState(SAMPLE_PERPLEXITY);
+  const [isDragging, setIsDragging] = useState(false);
+  const [activePreset, setActivePreset] = useState<'perplexity' | 'antigravity' | 'zerotrust' | 'custom'>('perplexity');
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const notifications = useNotifications();
+  const { replaceMaterial } = useMaterialActions();
+
+  // Živá analýza rozpoznaných položek
+  const analysis = useMemo(() => {
+    if (!inputText.trim()) return null;
+
+    try {
+      // 1. Zkouška, zda nejde o čistý nebo opravený JSON (fallback)
+      const rawTrimmed = inputText.trim();
+      if (rawTrimmed.startsWith('{') || rawTrimmed.startsWith('[')) {
+        const extracted = extractJsonValue(inputText);
+        if (extracted) {
+          const parsed = JSON.parse(extracted);
+          const prepared = prepareMaterialImport(parsed);
+          if (prepared.ok) {
+            return {
+              isJson: true,
+              slidesCount: prepared.material.deck.slides.length,
+              sectionsCount: prepared.material.document.sections.length,
+              questionsCount: prepared.material.document.quiz_bank?.length || 0,
+              hasTerminal: prepared.material.deck.slides.some((s) => s.type === 'terminal_output'),
+              hasMermaid: prepared.material.deck.slides.some((s) => s.type === 'network_topology'),
+              citationsCleaned: 0,
+            };
+          }
+        }
+      }
+
+      // 2. Standardní GFM Markdown parsing z Perplexity / Antigravity
+      const res = markdownToBundle(inputText, {
+        subject: 'Informační technologie SPŠE',
+        author: 'Učitel SPŠE',
+      });
+
+      // Detekce citačních indexů
+      const citationsMatch = inputText.match(/\[\d+(?:\s*[,–-]\s*\d+)*\]/g) || [];
+
+      const slides = (res.bundle.slides as Array<{ type?: string }>) || [];
+      const doc = (res.bundle.document as { sections?: unknown[] }) || {};
+      const questions = (res.bundle.quiz_bank as unknown[]) || [];
+
+      return {
+        isJson: false,
+        slidesCount: slides.length,
+        sectionsCount: doc.sections?.length || 0,
+        questionsCount: questions.length,
+        hasTerminal: slides.some((s) => s.type === 'terminal_output'),
+        hasMermaid: slides.some((s) => s.type === 'network_topology'),
+        citationsCleaned: citationsMatch.length,
+      };
+    } catch {
+      return null;
+    }
+  }, [inputText]);
+
+  // Převod a spuštění materiálů
+  const handleCreateMaterials = () => {
+    if (!inputText.trim()) {
+      notifications.error('Vložte prosím text z Perplexity nebo Antigravity.');
+      return;
+    }
+
+    try {
+      // 1. JSON Fallback
+      const rawTrimmed = inputText.trim();
+      if (rawTrimmed.startsWith('{') || rawTrimmed.startsWith('[')) {
+        const extracted = extractJsonValue(inputText);
+        if (extracted) {
+          const parsed = JSON.parse(extracted);
+          const prepared = prepareMaterialImport(parsed);
+          if (!prepared.ok) {
+            throw new Error(prepared.error);
+          }
+          replaceMaterial(prepared.material);
+          fireConfetti();
+          notifications.success('Materiály byly úspěšně vytvořeny z JSON vstupu!');
+          onMaterialsCreated();
+          return;
+        }
+      }
+
+      // 2. Markdown Transformace
+      const res = markdownToBundle(inputText, {
+        subject: 'Informační technologie SPŠE',
+        author: 'Učitel SPŠE',
+      });
+
+      const prepared = prepareMaterialImport(res.bundle);
+      if (!prepared.ok) {
+        throw new Error(prepared.error);
+      }
+      replaceMaterial(prepared.material);
+      fireConfetti();
+      notifications.success(
+        `Vytvořeno: ${prepared.material.deck.slides.length} snímků, ${prepared.material.document.sections.length} kapitol, ${prepared.material.document.quiz_bank?.length || 0} otázek!`
+      );
+      onMaterialsCreated();
+    } catch (err) {
+      notifications.error(`Chyba při zpracování textu: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  };
+
+  // Drag & drop obsluha
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = () => {
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) {
+      readUploadedFile(file);
+    }
+  };
+
+  const handleFileInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      readUploadedFile(file);
+    }
+  };
+
+  const readUploadedFile = (file: File) => {
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const content = event.target?.result;
+      if (typeof content === 'string') {
+        setInputText(content);
+        setActivePreset('custom');
+        notifications.success(`Soubor ${file.name} načten!`);
+      }
+    };
+    reader.readAsText(file, 'utf-8');
+  };
+
+  return (
+    <div className="max-w-6xl mx-auto px-6 py-8 space-y-6">
+      {/* Title & Introduction */}
+      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-[var(--border-subtle)] pb-6">
+        <div>
+          <div className="flex items-center gap-2 mb-1.5">
+            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#1674bb]/10 text-[#1674bb] border border-[#1674bb]/20">
+              R3: Zero-JSON Ingest Engine
+            </span>
+            <span className="text-xs text-[var(--text-muted)]">SPŠE Františka Křižíka</span>
+          </div>
+          <h2 className="text-2xl font-bold tracking-tight text-[var(--text-primary)]">
+            Vstup materiálů z Perplexity & Antigravity
+          </h2>
+          <p className="text-sm text-[var(--text-secondary)] mt-1">
+            Už žádné ruční psaní ani opravování JSONu. Zkopírujte Markdown odpověď z AI chatu a my z ní okamžitě
+            vytvoříme snímky, skripta i interaktivní test.
+          </p>
+        </div>
+
+        <button
+          onClick={handleCreateMaterials}
+          disabled={!inputText.trim()}
+          className="btn-primary px-6 py-3 text-sm font-bold flex items-center gap-2.5 shadow-lg shadow-[#1674bb]/20 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          <Sparkles className="w-5 h-5" />
+          <span>Vytvořit výukové materiály</span>
+          <ArrowRight className="w-4 h-4 ml-1" />
+        </button>
+      </div>
+
+      {/* Preset Selector */}
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-[var(--bg-surface-2)] p-3 rounded-xl border border-[var(--border-default)]">
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-bold text-[var(--text-secondary)] mr-1">Rychlý vzor:</span>
+          <button
+            onClick={() => {
+              setInputText(SAMPLE_PERPLEXITY);
+              setActivePreset('perplexity');
+            }}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+              activePreset === 'perplexity'
+                ? 'bg-[#1674bb] text-white shadow-sm'
+                : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            Vzor 2.Op (Perplexity Sítě)
+          </button>
+          <button
+            onClick={() => {
+              setInputText(SAMPLE_ANTIGRAVITY);
+              setActivePreset('antigravity');
+            }}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+              activePreset === 'antigravity'
+                ? 'bg-[#1674bb] text-white shadow-sm'
+                : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            Vzor 3.Op (Antigravity Linux)
+          </button>
+          <button
+            onClick={() => {
+              setInputText(SAMPLE_4KY_ZEROTRUST);
+              setActivePreset('zerotrust');
+            }}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+              activePreset === 'zerotrust'
+                ? 'bg-[#1674bb] text-white shadow-sm'
+                : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            Vzor 4.Ky (Antigravity Zero Trust)
+          </button>
+          <button
+            onClick={() => {
+              setInputText('');
+              setActivePreset('custom');
+            }}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+              activePreset === 'custom' && !inputText
+                ? 'bg-[var(--bg-inset)] text-[var(--text-primary)]'
+                : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            Vyčistit pole
+          </button>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <input
+            type="file"
+            ref={fileInputRef}
+            onChange={handleFileInputChange}
+            accept=".md,.txt,.markdown"
+            className="hidden"
+          />
+          <button
+            onClick={() => fileInputRef.current?.click()}
+            className="btn-secondary px-3 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer"
+          >
+            <Upload className="w-3.5 h-3.5" />
+            <span>Nahrát soubor (.md, .txt)</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Main Grid: Input & Live Analysis */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Left 2 Cols: Textarea with Drag & Drop */}
+        <div
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
+          className={`lg:col-span-2 relative flex flex-col rounded-2xl border transition-all ${
+            isDragging
+              ? 'border-[#1674bb] ring-4 ring-[#1674bb]/10 bg-[#1674bb]/5'
+              : 'border-[var(--border-default)] bg-[var(--bg-surface)]'
+          }`}
+        >
+          <div className="px-4 py-2.5 border-b border-[var(--border-subtle)] flex items-center justify-between text-xs text-[var(--text-muted)] bg-[var(--bg-surface-2)] rounded-t-2xl">
+            <span className="font-mono flex items-center gap-2">
+              <FileText className="w-4 h-4 text-[#1674bb]" />
+              Markdown / Textový editor (Ctrl+V)
+            </span>
+            <span>{inputText.length} znaků</span>
+          </div>
+
+          <textarea
+            value={inputText}
+            onChange={(e) => {
+              setInputText(e.target.value);
+              setActivePreset('custom');
+            }}
+            placeholder="Zde vložte zkopírovaný text z chatu Perplexity nebo výstup z Antigravity (obsahující nadpisy #, odrážky, bloky kódu a otázky)..."
+            className="w-full h-[450px] p-4 text-xs font-mono bg-transparent text-[var(--text-primary)] resize-none focus:outline-none focus:ring-0 leading-relaxed"
+          />
+
+          {isDragging && (
+            <div className="absolute inset-0 bg-[#1674bb]/20 backdrop-blur-xs rounded-2xl flex flex-col items-center justify-center pointer-events-none text-[#1674bb]">
+              <Upload className="w-10 h-10 mb-2 animate-bounce" />
+              <p className="font-bold text-sm">Sem přetáhněte soubor .md nebo .txt</p>
+            </div>
+          )}
+        </div>
+
+        {/* Right 1 Col: Live Parser Recognition */}
+        <div className="space-y-4">
+          <div className="p-5 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] space-y-4 shadow-sm">
+            <h3 className="text-sm font-bold text-[var(--text-primary)] flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-[#1674bb]" />
+              Automatické rozpoznání obsahu
+            </h3>
+
+            {analysis ? (
+              <div className="space-y-3">
+                <div className="p-3 rounded-xl bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <div className="p-2 rounded-lg bg-[#1674bb]/10 text-[#1674bb]">
+                      <Presentation className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <div className="text-xs font-bold text-[var(--text-primary)]">Snímky prezentace</div>
+                      <div className="text-[11px] text-[var(--text-muted)]">Vytvořeno z nadpisů ## a ###</div>
+                    </div>
+                  </div>
+                  <span className="text-sm font-bold text-[#1674bb]">{analysis.slidesCount}</span>
+                </div>
+
+                <div className="p-3 rounded-xl bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-500">
+                      <FileText className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <div className="text-xs font-bold text-[var(--text-primary)]">Kapitoly výpisků</div>
+                      <div className="text-[11px] text-[var(--text-muted)]">Pro tisk skript na A4</div>
+                    </div>
+                  </div>
+                  <span className="text-sm font-bold text-emerald-500">{analysis.sectionsCount}</span>
+                </div>
+
+                <div className="p-3 rounded-xl bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <div className="p-2 rounded-lg bg-purple-500/10 text-purple-500">
+                      <HelpCircle className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <div className="text-xs font-bold text-[var(--text-primary)]">Banka otázek</div>
+                      <div className="text-[11px] text-[var(--text-muted)]">Checklisty [- x] a varianty</div>
+                    </div>
+                  </div>
+                  <span className="text-sm font-bold text-purple-500">{analysis.questionsCount}</span>
+                </div>
+
+                {/* Detected Features Badges */}
+                <div className="pt-2 border-t border-[var(--border-subtle)] space-y-2">
+                  <div className="text-[11px] font-semibold text-[var(--text-muted)] uppercase tracking-wider">
+                    Detekované technologie:
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {analysis.hasTerminal && (
+                      <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-amber-500/10 text-amber-500 border border-amber-500/20 flex items-center gap-1">
+                        <Terminal className="w-3 h-3" /> Bash Terminál
+                      </span>
+                    )}
+                    {analysis.hasMermaid && (
+                      <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-blue-500/10 text-blue-500 border border-blue-500/20 flex items-center gap-1">
+                        <Layers className="w-3 h-3" /> Mermaid Schéma
+                      </span>
+                    )}
+                    {analysis.citationsCleaned > 0 && (
+                      <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 flex items-center gap-1">
+                        <ShieldCheck className="w-3 h-3" /> {analysis.citationsCleaned} citací Perplexity vyčištěno
+                      </span>
+                    )}
+                    {analysis.isJson && (
+                      <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-indigo-500/10 text-indigo-500 border border-indigo-500/20 flex items-center gap-1">
+                        <FileCode className="w-3 h-3" /> JSON Fallback
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="p-6 text-center text-xs text-[var(--text-muted)] italic">
+                Zatím nebyl vložen žádný text pro analýzu.
+              </div>
+            )}
+          </div>
+
+          {/* Quick Guidance Box */}
+          <div className="p-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-xs text-[var(--text-secondary)] space-y-2">
+            <h4 className="font-bold text-[var(--text-primary)] flex items-center gap-1.5">
+              <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+              Podporovaný formát z Perplexity:
+            </h4>
+            <ul className="space-y-1 text-[11px] list-disc list-inside text-[var(--text-muted)]">
+              <li>
+                Nadpisy <code>#</code> pro téma, <code>##</code> pro jednotlivé slajdy.
+              </li>
+              <li>
+                Kvízové otázky zapsané jako <code>- [x] správná</code> a <code>- [ ] chybná</code>.
+              </li>
+              <li>
+                Diagramy v blocích <code>```mermaid</code>.
+              </li>
+              <li>
+                Terminálové příkazy v <code>```bash</code>.
+              </li>
+              <li>Automatické vyčištění citačních značek jako [1], [2] atd.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

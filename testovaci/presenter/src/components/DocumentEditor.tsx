@@ -1,0 +1,764 @@
+import React, { useState } from 'react';
+import { 
+  Plus, 
+  Trash2, 
+  Code, 
+  Terminal, 
+  FileText, 
+  GraduationCap, 
+  BarChart3, 
+  HelpCircle, 
+  Layers, 
+  ArrowUp, 
+  ArrowDown, 
+  RefreshCw,
+  Info,
+  Table,
+  Sliders,
+  Braces,
+  Sparkles
+} from 'lucide-react';
+import { StudyDocument, DocumentSection, ReviewQuestion, CalloutBox } from '../types/document';
+import { generateWithGemini, loadGeminiSettings, GEMINI_MODELS } from '../utils/geminiBridge';
+import { EditorHeader, EditorNote } from './EditorChrome';
+import { JsonWorkbench } from './JsonWorkbench';
+import {
+  buildDocumentPrompt,
+  buildQuestionsPrompt,
+  normalizeDocument,
+  normalizeReviewQuestions,
+  normalizeQuestions,
+  reviewToQuiz,
+  JsonKind,
+} from '../utils/jsonSchema';
+import { fireConfetti } from '../utils/confetti';
+import { createId } from '../utils/ids';
+import { useNotifications } from './notifications';
+
+interface DocumentEditorProps {
+  document: StudyDocument;
+  onUpdateDocument: (doc: StudyDocument) => void;
+  onSyncFromDeck?: () => void;
+}
+
+export const DocumentEditor: React.FC<DocumentEditorProps> = ({
+  document: doc,
+  onUpdateDocument,
+  onSyncFromDeck
+}) => {
+  const notifications = useNotifications();
+  const [activeSectionIndex, setActiveSectionIndex] = useState(0);
+  const [editorMode, setEditorMode] = useState<'visual' | 'json' | 'questions'>('visual');
+  const [jsonString, setJsonString] = useState(() => JSON.stringify(doc, null, 2));
+  const [isSmartFilling, setIsSmartFilling] = useState(false);
+  const [prevDoc, setPrevDoc] = useState(doc);
+
+  if (doc !== prevDoc) {
+    setPrevDoc(doc);
+    if (editorMode !== 'json') {
+      setJsonString(JSON.stringify(doc, null, 2));
+    }
+  }
+
+  const handleAiSmartFill = async () => {
+    setIsSmartFilling(true);
+    try {
+      const { apiKey } = loadGeminiSettings();
+      // Pro Smart-Fill začínáme nejvyšším modelem (gemini-2.5-flash) s automatickým fallbackem
+      const highestModel = GEMINI_MODELS[0]?.id || 'gemini-2.5-flash';
+      if (!apiKey) {
+        notifications.error('Chybí API klíč k modelu Gemini. Nastav si ho v konfiguraci.');
+        return;
+      }
+
+      const prompt = `Jsi pedagogický asistent. Tvým úkolem je k následujícím kapitolám studijních výpisků vytvořit relevantní informační boxy (callouty), pokud dávají smysl. Nepiš boxy nutně ke všem, ale vyber ty, kde by se hodil "Varování / Pozor na chybu" (warning), "Tip z praxe" (tip) nebo "Doplňující informace" (info).
+      VŮBEC NEPOUŽÍVEJ typ "Maturitní otázka" (exam), tento typ se přidává pouze ručně po výslovném schválení.
+      
+      Vrať POLE objektů (JSON pole). Každý objekt musí mít formát:
+      {"section_id": "ID příslušné kapitoly", "callout": {"type": "tip" | "warning" | "info", "title": "Krátký výstižný nadpis", "content": "Smysluplný stručný text boxu"}}
+      Pokud se pro danou kapitolu žádný box nehodí, nezařazuj ji do výstupu.
+
+      Tady jsou kapitoly ke zhodnocení:
+      ${doc.sections.map(s => `ID: ${s.id}\nNÁZEV: ${s.title}\nOBSAH: ${s.content}`).join('\n\n')}
+      `;
+
+      const result = await generateWithGemini({
+        apiKey,
+        model: highestModel,
+        prompt,
+        kind: 'markdown', // Záměrně volně, vyčteme JSON ručně
+      });
+
+      if (!result.ok || !result.text) {
+        throw new Error(result.error || 'Generování selhalo');
+      }
+
+      const jsonMatch = result.text.match(/```json\s*(\[[\s\S]*?\])\s*```/) || result.text.match(/(\[[\s\S]*?\])/);
+      if (!jsonMatch) {
+        throw new Error('AI nevrátila JSON ve správném formátu.');
+      }
+
+      const updates: { section_id: string; callout: CalloutBox }[] = JSON.parse(jsonMatch[1]);
+      
+      if (!updates || updates.length === 0) {
+        notifications.success('AI neuznala za nutné doplnit žádný box.');
+        return;
+      }
+
+      let appliedCount = 0;
+      const validTypes = new Set(['tip', 'warning', 'info']);
+      const newSections = doc.sections.map(sec => {
+        const update = updates.find(u => u.section_id === sec.id);
+        if (update?.callout && typeof update.callout === 'object' && validTypes.has(update.callout.type)) {
+          appliedCount++;
+          return {
+            ...sec,
+            callout: {
+              type: update.callout.type as 'tip' | 'warning' | 'info',
+              title: String(update.callout.title || 'Poznámka'),
+              content: String(update.callout.content || ''),
+            }
+          };
+        }
+        return sec;
+      });
+
+      if (appliedCount > 0) {
+        const newDoc = { ...doc, sections: newSections };
+        onUpdateDocument(newDoc);
+        notifications.success(`AI automaticky doplnila ${appliedCount} boxů.`);
+      } else {
+        notifications.info('AI nenalezla žádné shodné kapitoly pro doplnění.');
+      }
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Chyba při komunikaci s AI.';
+      notifications.error(msg);
+    } finally {
+      setIsSmartFilling(false);
+    }
+  };
+
+  const safeSectionIndex = doc.sections.length > 0
+    ? Math.min(activeSectionIndex, doc.sections.length - 1)
+    : 0;
+  const activeSection = doc.sections[safeSectionIndex] || doc.sections[0];
+
+  const updateActiveSection = (updatedFields: Partial<DocumentSection>) => {
+    const newSections = [...doc.sections];
+    if (newSections[safeSectionIndex]) {
+      newSections[safeSectionIndex] = {
+        ...newSections[safeSectionIndex],
+        ...updatedFields
+      };
+      const newDoc = { ...doc, sections: newSections };
+      onUpdateDocument(newDoc);
+    }
+  };
+
+  const handleAddSection = () => {
+    const newSection: DocumentSection = {
+      id: createId('sec'),
+      title: `${doc.sections.length + 1}. Nová kapitola výpisků`,
+      level: 1,
+      content: 'Zde zadejte podrobný výkladový text probírané látky...',
+      bullet_points: ['První klíčový bod k zapamatování.', 'Druhý technický detail.'],
+      callout: {
+        type: 'tip',
+        title: 'Praktická poznámka',
+        content: 'Doplňující kontext nebo doporučení k výuce.'
+      }
+    };
+
+    const newDoc = { ...doc, sections: [...doc.sections, newSection] };
+    onUpdateDocument(newDoc);
+    setActiveSectionIndex(doc.sections.length);
+    setJsonString(JSON.stringify(newDoc, null, 2));
+    fireConfetti({ particleCount: 30, spread: 40, origin: { y: 0.7 } });
+  };
+
+  const handleDeleteSection = (index: number) => {
+    if (doc.sections.length <= 1) {
+      notifications.error('Dokument musí obsahovat alespoň jednu kapitolu.');
+      return;
+    }
+    const newSections = doc.sections.filter((_, i) => i !== index);
+    const newDoc = { ...doc, sections: newSections };
+    onUpdateDocument(newDoc);
+    setActiveSectionIndex(Math.max(0, index - 1));
+    setJsonString(JSON.stringify(newDoc, null, 2));
+  };
+
+  const handleMoveSection = (index: number, direction: 'up' | 'down') => {
+    const targetIndex = direction === 'up' ? index - 1 : index + 1;
+    if (targetIndex < 0 || targetIndex >= doc.sections.length) return;
+
+    const newSections = [...doc.sections];
+    const temp = newSections[index];
+    newSections[index] = newSections[targetIndex];
+    newSections[targetIndex] = temp;
+
+    const newDoc = { ...doc, sections: newSections };
+    onUpdateDocument(newDoc);
+    setActiveSectionIndex(targetIndex);
+    setJsonString(JSON.stringify(newDoc, null, 2));
+  };
+
+  const applyDocumentJson = (parsed: unknown, kind: JsonKind, merge = false) => {
+    if (kind === 'deck') {
+      return {
+        ok: false,
+        message:
+          'Tohle je JSON prezentace — patří do záložky „Prezentace“. Odtud pak použij „Načíst ze snímků“.',
+      };
+    }
+    if (kind === 'questions') {
+      const rq = normalizeReviewQuestions(parsed);
+      const qb = normalizeQuestions(parsed);
+      if (rq.length === 0 && qb.length === 0) {
+        return { ok: false, message: 'V JSONu jsem nenašel žádné otázky.' };
+      }
+      const newDoc = {
+        ...doc,
+        review_questions: rq.length ? rq : doc.review_questions,
+        quiz_bank: qb.length ? qb : doc.quiz_bank,
+      };
+      onUpdateDocument(newDoc);
+      setJsonString(JSON.stringify(newDoc, null, 2));
+      return {
+        ok: true,
+        message: `Načteno ${rq.length} kontrolních otázek a ${qb.length} testových úloh.`,
+      };
+    }
+    if (kind !== 'document' && kind !== 'bundle') {
+      return { ok: false, message: 'Chybí pole "sections" — nepoznávám strukturu výpisků.' };
+    }
+    const parsedDoc = normalizeDocument(parsed, doc);
+    const newDoc = merge
+      ? { ...doc, sections: [...doc.sections, ...parsedDoc.sections] }
+      : parsedDoc;
+    onUpdateDocument(newDoc);
+    setJsonString(JSON.stringify(newDoc, null, 2));
+    fireConfetti({ particleCount: 40, spread: 60, origin: { y: 0.7 } });
+    return {
+      ok: true,
+      message: merge
+        ? `Přidáno ${parsedDoc.sections.length} kapitol — dokument jich má nyní ${newDoc.sections.length}.`
+        : `Načteno ${newDoc.sections.length} kapitol výpisků.`,
+    };
+  };
+
+  const handleSendReviewToQuizBank = () => {
+    const rq = doc.review_questions || [];
+    if (rq.length === 0) {
+      notifications.error('Nejsou žádné kontrolní otázky k převodu.');
+      return;
+    }
+    const currentBank = doc.quiz_bank || [];
+    const existingTexts = new Set(currentBank.map(q => q.text.trim().toLowerCase()));
+    const converted = reviewToQuiz(rq);
+    const newItems = converted.filter(q => !existingTexts.has(q.text.trim().toLowerCase()));
+    if (newItems.length === 0) {
+      notifications.info('Všechny kontrolní otázky již v Bance úloh existují.');
+      return;
+    }
+    const newDoc = {
+      ...doc,
+      quiz_bank: [...currentBank, ...newItems],
+    };
+    onUpdateDocument(newDoc);
+    notifications.success(
+      `Do Banky úloh přidáno ${newItems.length} nových otázek.`
+    );
+  };
+
+  const docSlug = (doc.title || 'vypisky')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 40);
+
+  return (
+    <div className="h-full flex flex-col panel overflow-hidden">
+      <EditorHeader
+        icon={<FileText className="w-4 h-4" />}
+        title="Editor výpisků a skript"
+        meta={`${doc.sections.length} kapitol`}
+        modes={[
+          { key: 'visual', label: 'Vizuální', icon: <Sliders className="w-3.5 h-3.5" /> },
+          {
+            key: 'questions',
+            label: `Kontrolní otázky (${doc.review_questions?.length || 0})`,
+            icon: <HelpCircle className="w-3.5 h-3.5" />,
+          },
+          { key: 'json', label: 'JSON', icon: <Braces className="w-3.5 h-3.5" /> },
+        ]}
+        activeMode={editorMode}
+        onModeChange={(k) => {
+          setEditorMode(k as 'visual' | 'json' | 'questions');
+          if (k === 'json') setJsonString(JSON.stringify(doc, null, 2));
+        }}
+        actions={
+          <div className="flex items-center gap-2">
+            <button
+              onClick={handleAiSmartFill}
+              disabled={isSmartFilling}
+              className="btn-outline flex items-center gap-1.5 px-2.5 py-1 text-xs"
+              title="Automaticky doplní chybějící boxy/tipy do kapitol z kontextu."
+            >
+              <Sparkles className="w-3 h-3 text-[var(--accent-cyan)]" />
+              {isSmartFilling ? 'AI pracuje...' : 'AI Smart-Fill Boxy'}
+            </button>
+            {onSyncFromDeck && (
+              <button
+                onClick={onSyncFromDeck}
+                className="btn-secondary flex items-center gap-1.5 px-2.5 py-1 text-xs"
+                title="Převést aktuální snímky prezentace na výpisky"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                Načíst ze snímků
+              </button>
+            )}
+          </div>
+        }
+      />
+
+      {/* Editor Body */}
+      {editorMode === 'visual' ? (
+        <div className="flex-1 flex overflow-hidden">
+          {/* Section List Left Bar (220px) */}
+          <div className="w-56 shrink-0 border-r p-3 overflow-y-auto space-y-2">
+            <div className="flex items-center justify-between mb-1">
+              <span className="text-[11px] font-bold uppercase tracking-wider">
+                Kapitoly ({doc.sections.length})
+              </span>
+              <button
+                onClick={handleAddSection}
+                className="btn-primary p-1"
+                title="Přidat novou kapitolu"
+              >
+                <Plus className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            <div className="space-y-1.5">
+              {doc.sections.map((sec, idx) => (
+                <div
+                  key={sec.id || idx}
+                  onClick={() => setActiveSectionIndex(idx)}
+                  className={`p-2 rounded-lg border text-left cursor-pointer transition-all ${
+                    idx === activeSectionIndex
+                      ? 'bg-[var(--primary)] border-[var(--primary)] text-[var(--primary-text-on)]'
+                      : 'card-hover'
+                  }`}
+                >
+                  <div className="flex items-center justify-between text-[11px] font-semibold truncate">
+                    <span className="truncate">{sec.title}</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 mt-1 text-[10px]">
+                    {sec.code && <Code className="w-3 h-3 text-cyan-400" />}
+                    {sec.terminal && <Terminal className="w-3 h-3 text-emerald-400" />}
+                    {sec.chart && <BarChart3 className="w-3 h-3 text-amber-400" />}
+                    {sec.callout && <Info className="w-3 h-3 text-purple-400" />}
+                    {sec.table && <Table className="w-3 h-3 text-blue-400" />}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Section Form Details (Right Side) */}
+          <div className="flex-1 p-4 overflow-y-auto space-y-4">
+            {activeSection ? (
+              <>
+                {/* Section Controls Toolbar */}
+                <div className="flex flex-wrap items-center justify-between gap-2 panel p-2">
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      onClick={() => handleMoveSection(activeSectionIndex, 'up')}
+                      disabled={activeSectionIndex === 0}
+                      className="btn-secondary p-1.5 disabled:opacity-30"
+                      title="Posunout nahoru"
+                    >
+                      <ArrowUp className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      onClick={() => handleMoveSection(activeSectionIndex, 'down')}
+                      disabled={activeSectionIndex === doc.sections.length - 1}
+                      className="btn-secondary p-1.5 disabled:opacity-30"
+                      title="Posunout dolů"
+                    >
+                      <ArrowDown className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+
+                  <button
+                    onClick={() => handleDeleteSection(activeSectionIndex)}
+                    className="flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold transition-all bg-[var(--error-highlight)] text-[var(--error)]"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    Smazat kapitolu
+                  </button>
+                </div>
+
+                {/* Title Input */}
+                <div>
+                  <label className="block text-xs font-semibold mb-1">
+                    Název kapitoly / podtématu
+                  </label>
+                  <input
+                    type="text"
+                    value={activeSection.title}
+                    onChange={(e) => updateActiveSection({ title: e.target.value })}
+                    className="input-field w-full px-3.5 py-2 text-xs"
+                  />
+                </div>
+
+                {/* Content Paragraph */}
+                <div>
+                  <label className="block text-xs font-semibold mb-1">
+                    Výkladový text (odstavec)
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={activeSection.content}
+                    onChange={(e) => updateActiveSection({ content: e.target.value })}
+                    className="input-field w-full p-3 text-xs font-mono leading-relaxed"
+                  />
+                </div>
+
+                {/* Bullet Points */}
+                <div>
+                  <label className="block text-xs font-semibold mb-1">
+                    Klíčové odrážky (jedna na řádek)
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={(activeSection.bullet_points || []).join('\n')}
+                    onChange={(e) =>
+                      updateActiveSection({
+                        bullet_points: e.target.value.split('\n').filter(b => b.trim().length > 0)
+                      })
+                    }
+                    placeholder="Bod 1\nBod 2"
+                    className="input-field w-full p-3 text-xs font-mono"
+                  />
+                </div>
+
+                {/* Callout Box Section */}
+                <div className="p-3 rounded-xl panel space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold flex items-center gap-1.5">
+                      <GraduationCap className="w-4 h-4" />
+                      Informační box (Callout)
+                    </span>
+                    <select
+                      value={activeSection.callout?.type || 'none'}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (val === 'none') {
+                          updateActiveSection({ callout: undefined });
+                        } else if (val === 'exam' || val === 'warning' || val === 'tip' || val === 'info' || val === 'success') {
+                          updateActiveSection({
+                            callout: {
+                              type: val,
+                              title: activeSection.callout?.title || 'Poznámka k výuce',
+                              content: activeSection.callout?.content || 'Text poznámky...'
+                            }
+                          });
+                        }
+                      }}
+                      className="input-field text-xs px-2 py-1"
+                    >
+                      <option value="none">Žádný box</option>
+                      <option value="exam">🎓 Maturitní otázka (Exam)</option>
+                      <option value="warning">⚠️ Varování / Pozor na chybu</option>
+                      <option value="tip">💡 Tip z praxe</option>
+                      <option value="info">ℹ️ Doplňující informace</option>
+                    </select>
+                  </div>
+
+                  {activeSection.callout && (
+                    <div className="space-y-2 pt-2">
+                      <input
+                        type="text"
+                        value={activeSection.callout.title}
+                        onChange={(e) =>
+                          updateActiveSection({
+                            callout: { ...activeSection.callout!, title: e.target.value }
+                          })
+                        }
+                        placeholder="Nadpis boxu..."
+                        className="input-field w-full px-2.5 py-1.5 text-xs"
+                      />
+                      <textarea
+                        rows={2}
+                        value={activeSection.callout.content}
+                        onChange={(e) =>
+                          updateActiveSection({
+                            callout: { ...activeSection.callout!, content: e.target.value }
+                          })
+                        }
+                        placeholder="Obsah poznámky..."
+                        className="input-field w-full p-2 text-xs"
+                      />
+                    </div>
+                  )}
+                </div>
+
+                {/* Code Block Section */}
+                <div className="p-3 rounded-xl panel space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold flex items-center gap-1.5">
+                      <Code className="w-4 h-4" />
+                      Kódová ukázka
+                    </span>
+                    <button
+                      onClick={() => {
+                        if (activeSection.code) {
+                          updateActiveSection({ code: undefined });
+                        } else {
+                          updateActiveSection({
+                            code: {
+                              language: 'c',
+                              snippet: '// Ukázkový kód v C\nint main() {\n    return 0;\n}'
+                            }
+                          });
+                        }
+                      }}
+                      className="btn-ghost text-xs px-2 py-1"
+                    >
+                      {activeSection.code ? 'Odstranit kód' : '+ Přidat kód'}
+                    </button>
+                  </div>
+
+                  {activeSection.code && (
+                    <div className="space-y-2 pt-2">
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          value={activeSection.code.language}
+                          onChange={(e) =>
+                            updateActiveSection({
+                              code: { ...activeSection.code!, language: e.target.value }
+                            })
+                          }
+                          placeholder="Jazyk (c, bash, python)"
+                          className="input-field w-32 px-2.5 py-1 text-xs"
+                        />
+                        <input
+                          type="text"
+                          value={activeSection.code.highlight_lines || ''}
+                          onChange={(e) =>
+                            updateActiveSection({
+                              code: { ...activeSection.code!, highlight_lines: e.target.value }
+                            })
+                          }
+                          placeholder="Zvýrazněné řádky (např. 2,4-6)"
+                          className="input-field flex-1 px-2.5 py-1 text-xs"
+                        />
+                      </div>
+                      <textarea
+                        rows={5}
+                        value={activeSection.code.snippet}
+                        onChange={(e) =>
+                          updateActiveSection({
+                            code: { ...activeSection.code!, snippet: e.target.value }
+                          })
+                        }
+                        className="input-field w-full p-2.5 text-xs font-mono leading-relaxed"
+                      />
+                    </div>
+                  )}
+                </div>
+
+                {/* Mermaid / Topology Section */}
+                <div className="p-3 rounded-xl panel space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold flex items-center gap-1.5">
+                      <Layers className="w-4 h-4" />
+                      Mermaid Diagram / Topologie
+                    </span>
+                    <button
+                      onClick={() => {
+                        if (activeSection.mermaid_diagram) {
+                          updateActiveSection({ mermaid_diagram: undefined });
+                        } else {
+                          updateActiveSection({
+                            mermaid_diagram: 'graph TD\n  A[Klient] -->|TCP 8080| B[Server]'
+                          });
+                        }
+                      }}
+                      className="btn-ghost text-xs px-2 py-1"
+                    >
+                      {activeSection.mermaid_diagram ? 'Odstranit diagram' : '+ Přidat diagram'}
+                    </button>
+                  </div>
+
+                  {activeSection.mermaid_diagram && (
+                    <div className="pt-2">
+                      <textarea
+                        rows={4}
+                        value={activeSection.mermaid_diagram}
+                        onChange={(e) => updateActiveSection({ mermaid_diagram: e.target.value })}
+                        className="input-field w-full p-2.5 text-xs font-mono"
+                      />
+                    </div>
+                  )}
+                </div>
+              </>
+            ) : (
+              <div className="text-center text-xs py-8">
+                Vyberte nebo přidejte kapitolu.
+              </div>
+            )}
+          </div>
+        </div>
+      ) : editorMode === 'questions' ? (
+        /* Questions Editor Mode */
+        <div className="flex-1 min-h-0 overflow-y-auto">
+          <EditorNote icon={<HelpCircle className="w-3.5 h-3.5" />}>
+            <strong>Kontrolní otázky</strong> se tisknou na konci výpisků pro samostudium — mají jen
+            znění, vzorovou odpověď a obtížnost. Bodované testové úlohy (ABCD, více správných,
+            pravda/nepravda) patří do <strong>Banky úloh</strong> v Návrháři testů. Tlačítkem níže je
+            tam můžeš jedním klikem přenést.
+          </EditorNote>
+          <div className="p-6 pt-4 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-bold">
+                Kontrolní a maturitní otázky
+              </h3>
+              <p className="text-xs text-[var(--text-muted)]">
+                Otázky zobrazené na konci výpisků pro samostudium.
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+            <button
+              onClick={handleSendReviewToQuizBank}
+              className="btn-secondary flex items-center gap-1 px-3 py-1.5 text-xs"
+              title="Zkopíruje kontrolní otázky do Banky úloh v Návrháři testů"
+            >
+              <GraduationCap className="w-3.5 h-3.5" />
+              Odeslat do Banky úloh
+            </button>
+            <button
+              onClick={() => {
+                const newQ: ReviewQuestion = {
+                  id: createId('q'),
+                  question: 'Nová kontrolní otázka k tématu...',
+                  answer: 'Vzorová odpověď pro studenty...',
+                  difficulty: 'medium',
+                  category: 'teorie'
+                };
+                onUpdateDocument({
+                  ...doc,
+                  review_questions: [...(doc.review_questions || []), newQ]
+                });
+              }}
+              className="btn-primary flex items-center gap-1 px-3 py-1.5 text-xs"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              Přidat otázku
+            </button>
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            {(doc.review_questions || []).map((q, idx) => (
+              <div key={q.id || idx} className="p-3.5 rounded-xl panel space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-[var(--warning)]">Otázka {idx + 1}</span>
+                  <div className="flex items-center gap-2">
+                    <select
+                      value={q.difficulty}
+                      onChange={(e) => {
+                        const difficulty = e.target.value;
+                        if (difficulty !== 'easy' && difficulty !== 'medium' && difficulty !== 'hard') return;
+                        const newQuestions = [...doc.review_questions];
+                        newQuestions[idx].difficulty = difficulty;
+                        onUpdateDocument({ ...doc, review_questions: newQuestions });
+                      }}
+                      className="input-field text-[11px] px-2 py-0.5"
+                    >
+                      <option value="easy">Easy (Snadná)</option>
+                      <option value="medium">Medium (Střední)</option>
+                      <option value="hard">Hard (Pokročilá)</option>
+                    </select>
+                    <button
+                      onClick={() => {
+                        const newQuestions = doc.review_questions.filter((_, i) => i !== idx);
+                        onUpdateDocument({ ...doc, review_questions: newQuestions });
+                      }}
+                      className="btn-ghost p-1"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+                <input
+                  type="text"
+                  value={q.question}
+                  onChange={(e) => {
+                    const newQuestions = [...doc.review_questions];
+                    newQuestions[idx].question = e.target.value;
+                    onUpdateDocument({ ...doc, review_questions: newQuestions });
+                  }}
+                  className="input-field w-full px-3 py-1.5 text-xs"
+                  placeholder="Znění otázky..."
+                />
+                <textarea
+                  rows={2}
+                  value={q.answer || ''}
+                  onChange={(e) => {
+                    const newQuestions = [...doc.review_questions];
+                    newQuestions[idx].answer = e.target.value;
+                    onUpdateDocument({ ...doc, review_questions: newQuestions });
+                  }}
+                  className="input-field w-full p-2.5 text-xs font-mono"
+                  placeholder="Vzorová odpověď..."
+                />
+              </div>
+            ))}
+          </div>
+          </div>
+        </div>
+      ) : (
+        <JsonWorkbench
+          title="JSON výpisků"
+          hint="Vlož strukturu výpisků z NotebookLM / Gemini, nebo si zde uprav aktuální dokument."
+          value={jsonString}
+          onChange={setJsonString}
+          onApply={(parsed, kind) => applyDocumentJson(parsed, kind, false)}
+          applyLabel="Aplikovat JSON"
+          onMerge={(parsed, kind) => applyDocumentJson(parsed, kind, true)}
+          mergeLabel="Přidat kapitoly"
+          promptText={buildDocumentPrompt(doc.title, doc.subject)}
+          promptLabel="Kopírovat prompt pro výpisky"
+          downloadName={`vypisky-${docSlug}.json`}
+          acceptedKinds={['document', 'bundle', 'questions']}
+          placeholder={'{\n  "title": "...",\n  "sections": [ ... ],\n  "review_questions": [ ... ]\n}'}
+          extraActions={
+            <button
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(
+                    buildQuestionsPrompt(doc.title, doc.subject)
+                  );
+                  notifications.success('Prompt pro generování testových otázek zkopírován.');
+                } catch {
+                  notifications.error('Kopírování promptu se nezdařilo.');
+                }
+              }}
+              className="btn-ghost px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap"
+              title="Prompt pro banku úloh (Návrhář testů)"
+            >
+              Prompt pro otázky
+            </button>
+          }
+        />
+      )}
+    </div>
+  );
+};

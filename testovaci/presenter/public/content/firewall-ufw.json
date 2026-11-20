@@ -1,0 +1,427 @@
+{
+  "$schema": "../../schema/pack.schema.json",
+  "packId": "firewall-ufw",
+  "title": "Firewall — UFW (Ubuntu/Debian)",
+  "subtitle": "ufw status, default deny, allow/deny portů a sítí, mazání pravidel, NAT přes before.rules",
+  "lang": "cs",
+  "author": "Filip Hanel",
+  "version": "1.0.0",
+  "estimatedMinutes": 10,
+  "tags": ["linux", "firewall", "ufw", "security", "network"],
+  "datasets": {},
+  "tasks": [
+    {
+      "id": "ufw-01",
+      "mode": "builder",
+      "difficulty": 1,
+      "title": "Stav firewallu a pravidla",
+      "brief": "Zobrazte stav UFW včetně výchozích politik a všech pravidel (podrobný výpis).",
+      "concept": "ufw status ukáže, zda firewall běží; verbose přidá výchozí politiky (incoming/outgoing/routed) a logování.",
+      "blocks": [
+        { "id": "b1", "text": "sudo", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "ufw", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "status", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "verbose", "type": "arg", "role": "required" },
+        { "id": "b5", "text": "show", "type": "arg", "role": "distractor", "misconception": "ufw nemá podpříkaz show. Stav zobrazíte přes ufw status." },
+        { "id": "b6", "text": "--list-all", "type": "flag", "role": "distractor", "misconception": "--list-all patří k firewall-cmd (firewalld), ne k ufw." },
+        { "id": "b7", "text": "iptables", "type": "arg", "role": "distractor" }
+      ],
+      "solutions": ["sudo ufw status verbose"],
+      "hints": [
+        "Podpříkaz pro stav je status.",
+        "Podrobnější výpis zapne slovo verbose za status.",
+        "sudo ufw status verbose"
+      ],
+      "expectedOutput": [
+        "Status: active",
+        "Logging: on (low)",
+        "Default: deny (incoming), allow (outgoing), deny (routed)",
+        "New profiles: skip",
+        "",
+        "To                         Action      From",
+        "--                         ------      ----",
+        "22/tcp                     ALLOW IN    Anywhere"
+      ],
+      "explanation": "ufw status verbose je první příkaz každé ukázky: vidíte, jestli firewall běží a jaké má výchozí politiky.",
+      "safety": "safe"
+    },
+    {
+      "id": "ufw-02",
+      "mode": "builder",
+      "difficulty": 1,
+      "title": "Nejdřív povol SSH!",
+      "brief": "Jste připojeni na vzdálený server přes SSH. Než zapnete firewall, povolte službu ssh podle jména (z /etc/services).",
+      "concept": "UFW zná jména služeb z /etc/services – ssh = 22/tcp. Bez tohoto pravidla se po zapnutí firewallu odříznete.",
+      "blocks": [
+        { "id": "b1", "text": "sudo", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "ufw", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "allow", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "ssh", "type": "arg", "role": "required" },
+        { "id": "b5", "text": "deny", "type": "arg", "role": "distractor", "misconception": "deny ssh by vás naopak od serveru odřízl!" },
+        { "id": "b6", "text": "--add-service=ssh", "type": "flag", "role": "distractor", "misconception": "--add-service= je syntaxe firewalld (firewall-cmd), ufw používá ufw allow ssh." },
+        { "id": "b7", "text": "enable", "type": "arg", "role": "distractor" }
+      ],
+      "solutions": ["sudo ufw allow ssh"],
+      "hints": [
+        "Povolení = allow.",
+        "Službu stačí zadat jménem: ssh.",
+        "sudo ufw allow ssh"
+      ],
+      "expectedOutput": ["Rules updated", "Rules updated (v6)"],
+      "explanation": "ufw allow ssh přidá pravidlo ALLOW pro 22/tcp (IPv4 i IPv6). Na vzdáleném serveru vždy jako první krok!",
+      "safety": "safe"
+    },
+    {
+      "id": "ufw-03",
+      "mode": "builder",
+      "difficulty": 1,
+      "title": "Zapnutí firewallu",
+      "brief": "SSH je povolené. Zapněte UFW tak, aby se aktivoval i po restartu systému.",
+      "concept": "ufw enable firewall aktivuje okamžitě a nastaví ho ke spuštění po startu. ufw disable ho vypne.",
+      "blocks": [
+        { "id": "b1", "text": "sudo", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "ufw", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "enable", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "start", "type": "arg", "role": "distractor", "misconception": "ufw start neexistuje. Firewall se zapíná příkazem ufw enable." },
+        { "id": "b5", "text": "on", "type": "arg", "role": "distractor" },
+        { "id": "b6", "text": "disable", "type": "arg", "role": "distractor", "misconception": "disable firewall naopak vypne." }
+      ],
+      "solutions": ["sudo ufw enable"],
+      "hints": [
+        "Hledáte opak slova disable.",
+        "sudo ufw enable"
+      ],
+      "expectedOutput": [
+        "Command may disrupt existing ssh connections. Proceed with operation (y|n)? y",
+        "Firewall is active and enabled on system startup"
+      ],
+      "explanation": "UFW se před zapnutím zeptá, protože může přerušit SSH spojení. Proto vždy nejdřív ufw allow ssh.",
+      "safety": "destructive",
+      "safetyQuiz": {
+        "question": "Jste na vzdáleném serveru přes SSH. Co musí platit, než spustíte ufw enable?",
+        "options": [
+          "Musí existovat pravidlo ufw allow ssh (nebo 22/tcp), jinak se odříznu",
+          "Nic, ufw enable nikdy neblokuje existující spojení",
+          "Musím nejdřív spustit ufw default allow incoming"
+        ],
+        "correctIndex": 0
+      }
+    },
+    {
+      "id": "ufw-04",
+      "mode": "builder",
+      "difficulty": 2,
+      "title": "Výchozí politika: vše příchozí zakázat",
+      "brief": "Nastavte výchozí politiku tak, aby veškerý příchozí provoz byl zamítnut (DENY), pokud ho nepovolí konkrétní pravidlo.",
+      "concept": "Princip „deny by default“: zakázat vše a povolovat jen to, co je potřeba.",
+      "blocks": [
+        { "id": "b1", "text": "sudo", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "ufw", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "default", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "deny", "type": "arg", "role": "required" },
+        { "id": "b5", "text": "incoming", "type": "arg", "role": "required" },
+        { "id": "b6", "text": "outgoing", "type": "arg", "role": "distractor", "misconception": "outgoing je odchozí provoz. Zadání chce zakázat příchozí (incoming)." },
+        { "id": "b7", "text": "allow", "type": "arg", "role": "distractor" },
+        { "id": "b8", "text": "block", "type": "arg", "role": "distractor", "misconception": "UFW nezná akci block. Použijte deny (tiše zahodí) nebo reject (odmítne s odpovědí)." }
+      ],
+      "solutions": ["sudo ufw default deny incoming"],
+      "hints": [
+        "Výchozí politika se mění podpříkazem default.",
+        "Pořadí: default AKCE SMĚR.",
+        "sudo ufw default deny incoming"
+      ],
+      "expectedOutput": [
+        "Default incoming policy changed to 'deny'",
+        "(be sure to update your rules accordingly)"
+      ],
+      "explanation": "ufw default deny incoming – vše příchozí, co nepovolíte pravidlem, bude zahozeno.",
+      "safety": "safe"
+    },
+    {
+      "id": "ufw-05",
+      "mode": "builder",
+      "difficulty": 2,
+      "title": "Výchozí politika: odchozí povolit",
+      "brief": "Povolte výchozí politikou veškerý odchozí provoz (aby fungovaly aktualizace, DNS a web).",
+      "concept": "Typická konfigurace: deny incoming + allow outgoing.",
+      "blocks": [
+        { "id": "b1", "text": "sudo", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "ufw", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "default", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "allow", "type": "arg", "role": "required" },
+        { "id": "b5", "text": "outgoing", "type": "arg", "role": "required" },
+        { "id": "b6", "text": "incoming", "type": "arg", "role": "distractor", "misconception": "allow incoming by otevřel server celému světu!" },
+        { "id": "b7", "text": "deny", "type": "arg", "role": "distractor" },
+        { "id": "b8", "text": "permit", "type": "arg", "role": "distractor" }
+      ],
+      "solutions": ["sudo ufw default allow outgoing"],
+      "hints": [
+        "Stejná struktura jako u incoming: default AKCE SMĚR.",
+        "sudo ufw default allow outgoing"
+      ],
+      "expectedOutput": [
+        "Default outgoing policy changed to 'allow'",
+        "(be sure to update your rules accordingly)"
+      ],
+      "explanation": "Odchozí provoz zůstává povolen, server se tedy může připojovat ven, ale zvenku se k němu nikdo nedostane bez pravidla.",
+      "safety": "safe"
+    },
+    {
+      "id": "ufw-06",
+      "mode": "builder",
+      "difficulty": 3,
+      "title": "Zakázat přesměrovaný provoz",
+      "brief": "Zakažte výchozí politikou i přesměrovaný (forwarded) provoz, který jen prochází přes server do jiné sítě.",
+      "concept": "UFW označuje forwardovaný provoz slovem routed.",
+      "blocks": [
+        { "id": "b1", "text": "sudo", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "ufw", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "default", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "deny", "type": "arg", "role": "required" },
+        { "id": "b5", "text": "routed", "type": "arg", "role": "required" },
+        { "id": "b6", "text": "forward", "type": "arg", "role": "distractor", "misconception": "UFW nezná směr forward – forwardovaný provoz se v ufw jmenuje routed." },
+        { "id": "b7", "text": "nat", "type": "arg", "role": "distractor" },
+        { "id": "b8", "text": "allow", "type": "arg", "role": "distractor" }
+      ],
+      "solutions": ["sudo ufw default deny routed"],
+      "hints": [
+        "Třetí směr vedle incoming a outgoing.",
+        "V UFW se jmenuje routed.",
+        "sudo ufw default deny routed"
+      ],
+      "expectedOutput": [
+        "Default routed policy changed to 'deny'",
+        "(be sure to update your rules accordingly)"
+      ],
+      "explanation": "routed = pakety, které server přeposílá mezi rozhraními (router). Na běžném serveru je zakážeme.",
+      "safety": "safe"
+    },
+    {
+      "id": "ufw-07",
+      "mode": "builder",
+      "difficulty": 2,
+      "title": "Povolit webový server (port 80)",
+      "brief": "Povolte příchozí HTTP provoz zadáním konkrétního portu 80 a protokolu TCP.",
+      "concept": "Zápis PORT/PROTOKOL, např. 80/tcp. Bez protokolu by se povolilo TCP i UDP.",
+      "blocks": [
+        { "id": "b1", "text": "sudo", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "ufw", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "allow", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "80/tcp", "type": "arg", "role": "required" },
+        { "id": "b5", "text": "80/udp", "type": "arg", "role": "distractor", "misconception": "HTTP běží přes TCP, ne UDP." },
+        { "id": "b6", "text": "8080/tcp", "type": "arg", "role": "distractor", "misconception": "8080 je alternativní port. Standardní HTTP je 80." },
+        { "id": "b7", "text": "open", "type": "arg", "role": "distractor" }
+      ],
+      "solutions": ["sudo ufw allow 80/tcp"],
+      "hints": [
+        "allow + PORT/PROTOKOL.",
+        "sudo ufw allow 80/tcp"
+      ],
+      "expectedOutput": ["Rules updated", "Rules updated (v6)"],
+      "explanation": "ufw allow 80/tcp otevře port 80 pro TCP. Pro HTTPS byste přidali 443/tcp.",
+      "safety": "safe"
+    },
+    {
+      "id": "ufw-08",
+      "mode": "builder",
+      "difficulty": 2,
+      "title": "Zablokovat Telnet",
+      "brief": "Telnet posílá hesla nešifrovaně. Zablokujte příchozí TCP port 23.",
+      "concept": "deny zahodí pakety tiše, reject pošle odesílateli odmítnutí.",
+      "blocks": [
+        { "id": "b1", "text": "sudo", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "ufw", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "deny", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "23/tcp", "type": "arg", "role": "required" },
+        { "id": "b5", "text": "22/tcp", "type": "arg", "role": "distractor", "misconception": "22 je SSH! Zablokovali byste si vzdálenou správu. Telnet je port 23." },
+        { "id": "b6", "text": "allow", "type": "arg", "role": "distractor" },
+        { "id": "b7", "text": "block", "type": "arg", "role": "distractor", "misconception": "UFW nezná akci block, použijte deny." }
+      ],
+      "solutions": ["sudo ufw deny 23/tcp"],
+      "hints": [
+        "Zakázání = deny.",
+        "sudo ufw deny 23/tcp"
+      ],
+      "expectedOutput": ["Rules updated", "Rules updated (v6)"],
+      "explanation": "ufw deny 23/tcp – i když je výchozí politika deny, explicitní pravidlo dokumentuje záměr a přežije změnu politiky.",
+      "safety": "safe"
+    },
+    {
+      "id": "ufw-09",
+      "mode": "builder",
+      "difficulty": 3,
+      "title": "Zablokovat celou síť",
+      "brief": "Zablokujte veškerý provoz přicházející z privátní sítě 10.0.0.0 s maskou /8.",
+      "concept": "Zápis from ADRESA/MASKA (CIDR). /8 = celý rozsah 10.x.x.x.",
+      "blocks": [
+        { "id": "b1", "text": "sudo", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "ufw", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "deny", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "from", "type": "arg", "role": "required" },
+        { "id": "b5", "text": "10.0.0.0/8", "type": "arg", "role": "required" },
+        { "id": "b6", "text": "10.0.0.0/24", "type": "arg", "role": "distractor", "misconception": "/24 pokryje jen 256 adres 10.0.0.x, ne celou síť 10.x.x.x (/8)." },
+        { "id": "b7", "text": "--source", "type": "flag", "role": "distractor" },
+        { "id": "b8", "text": "to", "type": "arg", "role": "distractor", "misconception": "to určuje cíl. Zdrojovou síť zadáte pomocí from." }
+      ],
+      "solutions": ["sudo ufw deny from 10.0.0.0/8"],
+      "hints": [
+        "Zdroj se zadává klíčovým slovem from.",
+        "Maska /8 znamená celý rozsah 10.x.x.x.",
+        "sudo ufw deny from 10.0.0.0/8"
+      ],
+      "expectedOutput": ["Rule added"],
+      "explanation": "ufw deny from 10.0.0.0/8 zablokuje přes 16 milionů adres jedním pravidlem.",
+      "safety": "safe"
+    },
+    {
+      "id": "ufw-10",
+      "mode": "builder",
+      "difficulty": 4,
+      "title": "Podrobné pravidlo: jedna IP, jeden port",
+      "brief": "Zakažte počítači 192.168.1.50 posílat poštu (SMTP, port 25, TCP) na tento server. Použijte plnou syntaxi from … to any port … proto ….",
+      "concept": "Rozšířená syntaxe: ufw AKCE from ZDROJ to CÍL port PORT proto PROTOKOL.",
+      "blocks": [
+        { "id": "b1", "text": "sudo", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "ufw", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "deny", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "from", "type": "arg", "role": "required" },
+        { "id": "b5", "text": "192.168.1.50", "type": "arg", "role": "required" },
+        { "id": "b6", "text": "to", "type": "arg", "role": "required" },
+        { "id": "b7", "text": "any", "type": "arg", "role": "required" },
+        { "id": "b8", "text": "port", "type": "arg", "role": "required" },
+        { "id": "b9", "text": "25", "type": "arg", "role": "required" },
+        { "id": "b10", "text": "proto", "type": "arg", "role": "required" },
+        { "id": "b11", "text": "tcp", "type": "arg", "role": "required" },
+        { "id": "b12", "text": "udp", "type": "arg", "role": "distractor", "misconception": "SMTP používá TCP." },
+        { "id": "b13", "text": "587", "type": "arg", "role": "distractor", "misconception": "587 je submission port. Zadání chce klasické SMTP na portu 25." },
+        { "id": "b14", "text": "--dport", "type": "flag", "role": "distractor", "misconception": "--dport je syntaxe iptables, ufw používá slovo port." },
+        { "id": "b15", "text": "allow", "type": "arg", "role": "distractor" },
+        { "id": "b16", "text": "out", "type": "arg", "role": "distractor" }
+      ],
+      "solutions": ["sudo ufw deny from 192.168.1.50 to any port 25 proto tcp"],
+      "hints": [
+        "Kostra: ufw deny from ZDROJ to CÍL port PORT proto PROTOKOL.",
+        "Cíl je tento server – libovolná jeho adresa: any.",
+        "sudo ufw deny from 192.168.1.50 to any port 25 proto tcp"
+      ],
+      "expectedOutput": ["Rule added"],
+      "explanation": "Plná syntaxe umožní kombinovat zdroj, cíl, port i protokol v jednom pravidle – čte se skoro jako věta.",
+      "safety": "safe"
+    },
+    {
+      "id": "ufw-11",
+      "mode": "builder",
+      "difficulty": 2,
+      "title": "Pravidla s čísly",
+      "brief": "Vypište pravidla UFW očíslovaná, abyste je mohli mazat podle čísla.",
+      "concept": "ufw status numbered → [ 1] [ 2] … → ufw delete 3.",
+      "blocks": [
+        { "id": "b1", "text": "sudo", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "ufw", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "status", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "numbered", "type": "arg", "role": "required" },
+        { "id": "b5", "text": "verbose", "type": "arg", "role": "distractor", "misconception": "verbose ukáže výchozí politiky, ale pravidla neočísluje." },
+        { "id": "b6", "text": "list", "type": "arg", "role": "distractor" },
+        { "id": "b7", "text": "-n", "type": "flag", "role": "distractor" }
+      ],
+      "solutions": ["sudo ufw status numbered"],
+      "hints": [
+        "Za status přidejte slovo pro „očíslované“.",
+        "sudo ufw status numbered"
+      ],
+      "expectedOutput": [
+        "Status: active",
+        "",
+        "     To                         Action      From",
+        "     --                         ------      ----",
+        "[ 1] 22/tcp                     ALLOW IN    Anywhere",
+        "[ 2] 80/tcp                     ALLOW IN    Anywhere",
+        "[ 3] 23/tcp                     DENY IN     Anywhere"
+      ],
+      "explanation": "Čísla pravidel se po každém smazání přečíslují – před dalším delete znovu vypište status numbered.",
+      "safety": "safe"
+    },
+    {
+      "id": "ufw-12",
+      "mode": "builder",
+      "difficulty": 2,
+      "title": "Odebrání pravidla podle znění",
+      "brief": "Odeberte pravidlo blokující Telnet tak, že zopakujete jeho znění (ne podle čísla).",
+      "concept": "ufw delete PRAVIDLO – napíšete totéž, co při přidání, jen s delete na začátku.",
+      "blocks": [
+        { "id": "b1", "text": "sudo", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "ufw", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "delete", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "deny", "type": "arg", "role": "required" },
+        { "id": "b5", "text": "23/tcp", "type": "arg", "role": "required" },
+        { "id": "b6", "text": "remove", "type": "arg", "role": "distractor", "misconception": "ufw nezná remove, správně je delete." },
+        { "id": "b7", "text": "allow", "type": "arg", "role": "distractor", "misconception": "Mazané pravidlo bylo deny 23/tcp – znění musí přesně odpovídat." },
+        { "id": "b8", "text": "3", "type": "arg", "role": "distractor", "misconception": "Mazání podle čísla (ufw delete 3) funguje taky, ale zadání chce smazat pravidlo podle jeho znění." }
+      ],
+      "solutions": ["sudo ufw delete deny 23/tcp"],
+      "hints": [
+        "Původní pravidlo bylo: ufw deny 23/tcp.",
+        "Vložte delete mezi ufw a deny.",
+        "sudo ufw delete deny 23/tcp"
+      ],
+      "expectedOutput": ["Rule deleted", "Rule deleted (v6)"],
+      "explanation": "Mazání podle znění je odolné vůči přečíslování; mazání podle čísla je rychlejší při interaktivní práci.",
+      "safety": "safe"
+    },
+    {
+      "id": "ufw-13",
+      "mode": "builder",
+      "difficulty": 4,
+      "title": "NAT v UFW: zapnout IP forwarding",
+      "brief": "UFW nemá příkaz pro NAT. Prvním krokem je zapnout v jádře přeposílání paketů – nastavte za běhu net.ipv4.ip_forward=1 pomocí sysctl.",
+      "concept": "Bez ip_forward=1 jádro pakety mezi rozhraními nepřeposílá, NAT by nefungoval.",
+      "blocks": [
+        { "id": "b1", "text": "sudo", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "sysctl", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "-w", "type": "flag", "role": "required" },
+        { "id": "b4", "text": "net.ipv4.ip_forward=1", "type": "arg", "role": "required" },
+        { "id": "b5", "text": "net.ipv4.ip_forward=0", "type": "arg", "role": "distractor", "misconception": "0 přeposílání vypíná." },
+        { "id": "b6", "text": "ufw", "type": "arg", "role": "distractor", "misconception": "ufw tento parametr jádra nenastavuje – použijte sysctl." },
+        { "id": "b7", "text": "nat", "type": "arg", "role": "distractor" }
+      ],
+      "solutions": ["sudo sysctl -w net.ipv4.ip_forward=1"],
+      "hints": [
+        "Parametry jádra mění nástroj sysctl.",
+        "Zápis za běhu: -w KLÍČ=HODNOTA.",
+        "sudo sysctl -w net.ipv4.ip_forward=1"
+      ],
+      "expectedOutput": ["net.ipv4.ip_forward = 1"],
+      "explanation": "Trvale se nastaví v /etc/sysctl.conf. Dále je potřeba DEFAULT_FORWARD_POLICY=\"ACCEPT\" v /etc/default/ufw a sekce *nat v before.rules.",
+      "safety": "safe"
+    },
+    {
+      "id": "ufw-14",
+      "mode": "builder",
+      "difficulty": 4,
+      "title": "NAT v UFW: MASQUERADE v before.rules",
+      "brief": "Otevřete v editoru nano soubor, do kterého se v UFW ručně píše sekce *nat s pravidlem MASQUERADE.",
+      "concept": "UFW na NAT nestačí jedním příkazem – pravidla nat tabulky se píší do /etc/ufw/before.rules.",
+      "blocks": [
+        { "id": "b1", "text": "sudo", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "nano", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "/etc/ufw/before.rules", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "/etc/default/ufw", "type": "arg", "role": "distractor", "misconception": "V /etc/default/ufw se nastavuje DEFAULT_FORWARD_POLICY, ale sekce *nat s MASQUERADE patří do /etc/ufw/before.rules." },
+        { "id": "b5", "text": "/etc/services", "type": "arg", "role": "distractor" },
+        { "id": "b6", "text": "ufw", "type": "arg", "role": "distractor" }
+      ],
+      "solutions": ["sudo nano /etc/ufw/before.rules"],
+      "hints": [
+        "Soubor se načítá před pravidly uživatele (before).",
+        "sudo nano /etc/ufw/before.rules"
+      ],
+      "expectedOutput": [
+        "*nat",
+        ":POSTROUTING ACCEPT [0:0]",
+        "-A POSTROUTING -s 10.0.0.0/24 -o eth0 -j MASQUERADE",
+        "COMMIT"
+      ],
+      "explanation": "Po úpravě before.rules spusťte sudo ufw reload. Na NAT je pohodlnější firewalld: firewall-cmd --add-masquerade.",
+      "safety": "safe"
+    }
+  ]
+}

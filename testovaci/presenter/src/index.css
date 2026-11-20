@@ -1,0 +1,533 @@
+@import "tailwindcss";
+
+/* ============================================================
+   SPŠE Deck & Notes Studio — Varianta 3
+   "Výrazný / barevný edukační styl"
+   Světlý režim, sytější barvy (modrá / korálová / zelená),
+   hravější akcenty vhodné pro studenty.
+   Cabinet Grotesk (nadpisy) + Plus Jakarta Sans (tělo).
+   ============================================================ */
+
+:root {
+  /* Surfaces — teplá papírová béžová a čistá bílá */
+  --bg-main: #fbf7f1;
+  --header-bg: rgba(251, 247, 241, 0.85);
+  --bg-surface: #ffffff;
+  --bg-surface-2: #f6f1e8;
+  --bg-surface-hover: #efe7d8;
+  --bg-inset: #ffffff;
+
+  /* Borders — jemné béžové linky */
+  --border-subtle: #ece3d1;
+  --border-default: #d9ccb0;
+  --border-strong: #b9a780;
+
+  /* Text — sytá tmavě modrá pro maximum kontrastu na papíru */
+  --text-primary: #1a2544;
+  --text-secondary: #5a6784;
+  --text-muted: #8a94a8;
+  --text-inverse: #ffffff;
+
+  /* Primary accent — Sytá modrá (CTA, aktivní stavy, primární akcent) */
+  --primary: #3a5bff;
+  --primary-hover: #2646ea;
+  --primary-active: #1c39cf;
+  --primary-highlight: #eaeeff;
+  --primary-text-on: #ffffff;
+
+  /* Secondary accent — Korálová (druhotný akcent, hravé zvýraznění) */
+  --accent-cyan: #ff7a4d;
+  --accent-cyan-highlight: #ffece2;
+
+  /* Semantic — Živé, čitelné na světlém pozadí */
+  --success: #22a06b;
+  --success-highlight: #dcf6e8;
+  --warning: #d68908;
+  --warning-highlight: #fbf1d7;
+  --error: #dc3d4f;
+  --error-highlight: #fde3e6;
+
+  /* Subject badges */
+  --subject-os: #3a5bff;
+  --subject-os-bg: #eaeeff;
+  --subject-net: #22a06b;
+  --subject-net-bg: #dcf6e8;
+  --subject-cyber: #7c3aed;
+  --subject-cyber-bg: #f5f3ff;
+
+  /* Radius — kulatější, hravější */
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.5rem;
+  --radius-full: 9999px;
+
+  /* Shadows — jemné, papírové */
+  --shadow-sm: 0 1px 2px rgba(26, 37, 68, 0.06);
+  --shadow-md: 0 6px 20px rgba(26, 37, 68, 0.08);
+  --shadow-lg: 0 20px 40px rgba(26, 37, 68, 0.12);
+  --shadow-primary: 0 8px 20px rgba(58, 91, 255, 0.25);
+
+  /* Transitions */
+  --transition-fast: 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-base: 220ms cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Fonts — Cabinet Grotesk (display) + Plus Jakarta Sans (body) */
+  --font-body: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  --font-display: 'Cabinet Grotesk', 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-main);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  /* Jemné hravé skvrny v pozadí — evokuje studentský sešit / plakát */
+  background-image:
+    radial-gradient(ellipse 60% 40% at 8% 12%, rgba(255, 122, 77, 0.10) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 45% at 92% 88%, rgba(58, 91, 255, 0.08) 0%, transparent 60%),
+    radial-gradient(ellipse 45% 35% at 95% 15%, rgba(34, 160, 107, 0.06) 0%, transparent 60%);
+  background-attachment: fixed;
+}
+
+h1, h2, h3, h4, .font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+  font-weight: 700;
+}
+
+code, pre, .font-mono {
+  font-family: var(--font-mono);
+}
+
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+::selection {
+  background: rgba(58, 91, 255, 0.20);
+  color: var(--text-primary);
+}
+
+/* ============================================================
+   Reusable component primitives
+   ============================================================ */
+
+.panel {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.panel-header {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.input-field {
+  background: var(--bg-inset);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.input-field:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(58, 91, 255, 0.18);
+  outline: none;
+}
+
+.input-field.has-error {
+  border-color: var(--error);
+  box-shadow: 0 0 0 3px rgba(220, 61, 79, 0.15);
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: var(--primary-text-on);
+  border-radius: var(--radius-md);
+  font-weight: 700;
+  box-shadow: var(--shadow-primary);
+  transition: background var(--transition-fast), transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+.btn-primary:hover {
+  background: var(--primary-hover);
+  transform: translateY(-1px);
+}
+.btn-primary:active {
+  background: var(--primary-active);
+  transform: scale(0.98);
+}
+.btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.btn-secondary {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  color: var(--text-primary);
+  border-radius: var(--radius-md);
+  font-weight: 600;
+  transition: background var(--transition-fast), border-color var(--transition-fast);
+}
+.btn-secondary:hover {
+  background: var(--bg-surface-hover);
+  border-color: var(--border-strong);
+}
+
+.btn-ghost {
+  color: var(--text-secondary);
+  border-radius: var(--radius-md);
+  transition: color var(--transition-fast), background var(--transition-fast);
+}
+.btn-ghost:hover {
+  color: var(--text-primary);
+  background: var(--bg-surface-2);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  padding: 0.25rem 0.75rem;
+  border-radius: var(--radius-full);
+  border: 1px solid transparent;
+  letter-spacing: 0.02em;
+}
+
+.card-hover {
+  transition: border-color var(--transition-fast), background var(--transition-fast), box-shadow var(--transition-fast), transform var(--transition-fast);
+}
+.card-hover:hover {
+  border-color: var(--primary);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-1px);
+}
+
+/* Toast / feedback */
+.toast {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  animation: toast-in 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Skeleton / loading shimmer */
+@keyframes shimmer {
+  0% { background-position: -400px 0; }
+  100% { background-position: 400px 0; }
+}
+.skeleton {
+  background: linear-gradient(90deg, var(--bg-surface-2) 25%, var(--bg-surface-hover) 37%, var(--bg-surface-2) 63%);
+  background-size: 800px 100%;
+  animation: shimmer 1.6s linear infinite;
+  border-radius: var(--radius-md);
+}
+
+/* Spinner */
+@keyframes spin-smooth {
+  to { transform: rotate(360deg); }
+}
+.spinner {
+  animation: spin-smooth 0.8s linear infinite;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-default);
+  border-radius: var(--radius-full);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--border-strong);
+}
+
+/* Terminal emulation styling — záměrně tmavý, evokuje autentickou konzoli */
+.terminal-box {
+  background: #0f1729;
+  border: 1px solid #1e293b;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  color: #e2e8f0;
+}
+
+/* Fade-in for content transitions */
+@keyframes fade-in-up {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-fade-in-up {
+  animation: fade-in-up var(--transition-base) both;
+}
+
+@keyframes pulseGlow {
+  0%, 100% { opacity: 0.85; }
+  50% { opacity: 1; }
+}
+.animate-pulse-glow {
+  animation: pulseGlow 2.2s infinite ease-in-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ============================================================
+   Dark Mode Override
+   ============================================================ */
+[data-theme="dark"] {
+  --bg-main: #0b0f19;
+  --header-bg: rgba(11, 15, 25, 0.85);
+  --bg-surface: #131a2b;
+  --bg-surface-2: #1a233a;
+  --bg-surface-hover: #222d48;
+  --bg-inset: #06090e;
+
+  --border-subtle: #1e293b;
+  --border-default: #2b3a55;
+  --border-strong: #3f5379;
+
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --text-inverse: #0f172a;
+
+  --primary: #4d6dff;
+  --primary-hover: #6b86ff;
+  --primary-active: #3a5bff;
+  --primary-highlight: rgba(77, 109, 255, 0.15);
+  --primary-text-on: #ffffff;
+
+  --accent-cyan: #ff8b66;
+  --accent-cyan-highlight: rgba(255, 139, 102, 0.15);
+
+  --success: #2ebd7f;
+  --success-highlight: rgba(46, 189, 127, 0.15);
+  --warning: #f5a623;
+  --warning-highlight: rgba(245, 166, 35, 0.15);
+  --error: #ff5c77;
+  --error-highlight: rgba(255, 92, 119, 0.15);
+
+  --subject-os: #4d6dff;
+  --subject-os-bg: rgba(77, 109, 255, 0.15);
+  --subject-net: #2ebd7f;
+  --subject-net-bg: rgba(46, 189, 127, 0.15);
+  --subject-cyber: #8b5cf6;
+  --subject-cyber-bg: rgba(139, 92, 246, 0.15);
+
+  /* Adjust shadows for dark mode */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 20px 40px rgba(0, 0, 0, 0.5);
+  --shadow-primary: 0 8px 20px rgba(77, 109, 255, 0.3);
+}
+
+[data-theme="dark"] .panel-header {
+  background: rgba(19, 26, 43, 0.85);
+}
+
+[data-theme="dark"] body {
+  background-image:
+    radial-gradient(ellipse 60% 40% at 8% 12%, rgba(255, 139, 102, 0.05) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 45% at 92% 88%, rgba(77, 109, 255, 0.04) 0%, transparent 60%),
+    radial-gradient(ellipse 45% 35% at 95% 15%, rgba(46, 189, 127, 0.03) 0%, transparent 60%);
+}
+
+/* ============================================================
+   Předmětové motivy (Operační systémy / Sítě / Kyberbezpečnost)
+   ============================================================ */
+
+/* 1. Operační systémy (OS) — Technologická modrá s korálovým akcentem */
+[data-subject-theme="os"] {
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
+  --primary-active: #1e40af;
+  --primary-highlight: #eff6ff;
+  --accent-cyan: #f97316;
+  --accent-cyan-highlight: #fff7ed;
+  --shadow-primary: 0 8px 20px rgba(37, 99, 235, 0.25);
+}
+
+[data-theme="dark"][data-subject-theme="os"],
+[data-theme="dark"] [data-subject-theme="os"] {
+  --primary: #3b82f6;
+  --primary-hover: #60a5fa;
+  --primary-active: #2563eb;
+  --primary-highlight: rgba(59, 130, 246, 0.18);
+  --accent-cyan: #fb923c;
+  --accent-cyan-highlight: rgba(251, 146, 60, 0.18);
+  --shadow-primary: 0 8px 20px rgba(59, 130, 246, 0.3);
+}
+
+/* 2. Počítačové sítě (NET) — Smaragdově zelená s tyrkysovým akcentem */
+[data-subject-theme="net"] {
+  --primary: #059669;
+  --primary-hover: #047857;
+  --primary-active: #065f46;
+  --primary-highlight: #ecfdf5;
+  --accent-cyan: #06b6d4;
+  --accent-cyan-highlight: #ecfeff;
+  --shadow-primary: 0 8px 20px rgba(5, 150, 105, 0.25);
+}
+
+[data-theme="dark"][data-subject-theme="net"],
+[data-theme="dark"] [data-subject-theme="net"] {
+  --primary: #10b981;
+  --primary-hover: #34d399;
+  --primary-active: #059669;
+  --primary-highlight: rgba(16, 185, 129, 0.18);
+  --accent-cyan: #22d3ee;
+  --accent-cyan-highlight: rgba(34, 211, 238, 0.18);
+  --shadow-primary: 0 8px 20px rgba(16, 185, 129, 0.3);
+}
+
+/* 3. Kyberbezpečnost (CYBER) — Fialovo-indigová / Matrix červeno-neonový štít */
+[data-subject-theme="cyber"] {
+  --primary: #7c3aed;
+  --primary-hover: #6d28d9;
+  --primary-active: #5b21b6;
+  --primary-highlight: #f5f3ff;
+  --accent-cyan: #e11d48;
+  --accent-cyan-highlight: #ffe4e6;
+  --shadow-primary: 0 8px 20px rgba(124, 58, 237, 0.25);
+}
+
+[data-theme="dark"][data-subject-theme="cyber"],
+[data-theme="dark"] [data-subject-theme="cyber"] {
+  --primary: #8b5cf6;
+  --primary-hover: #a78bfa;
+  --primary-active: #7c3aed;
+  --primary-highlight: rgba(139, 92, 246, 0.18);
+  --accent-cyan: #f43f5e;
+  --accent-cyan-highlight: rgba(244, 63, 94, 0.18);
+  --shadow-primary: 0 8px 20px rgba(139, 92, 246, 0.3);
+}
+
+/* ==================================================================
+   TISK
+   Jediné místo, kde se řeší, co se dostane na papír.
+   Na obrazovce je #print-area vždy skrytý; při tisku se naopak schová
+   celá aplikace a vytiskne se pouze čistý arch (A4).
+   ================================================================== */
+
+#print-area {
+  display: none;
+}
+
+/* Dlouhé zadání otázky nesmí přetéct ani v náhledu na obrazovce. */
+.test-sheet,
+.test-question,
+.test-question * {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 14mm 14mm 16mm;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+    color: #000 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    backdrop-filter: none !important;
+  }
+
+  /* Když je otevřený náhled archu, tiskne se výhradně on. */
+  html.print-only-sheet #root {
+    display: none !important;
+  }
+  html.print-only-sheet #print-area {
+    display: block !important;
+  }
+
+  #print-area {
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 10.5pt;
+    line-height: 1.4;
+    color: #000;
+  }
+
+  .test-sheet {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+    box-shadow: none !important;
+  }
+
+  /* Otázka se nikdy nerozdělí mezi dvě stránky. */
+  .test-question {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    margin-bottom: 6mm;
+  }
+
+  .test-sheet-head {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  .test-questions > * + * {
+    margin-top: 0;
+  }
+
+  .test-sources {
+    break-inside: avoid;
+  }
+
+  /* Ovládací prvky nikdy netiskneme. */
+  .no-print,
+  #print-area button {
+    display: none !important;
+  }
+}

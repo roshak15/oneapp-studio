@@ -1,0 +1,169 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://cmdlab.dev/schema/pack.schema.json",
+  "title": "CmdLabContentPack",
+  "description": "JSON Schéma pro obsahové balíky úloh aplikace CmdLab / Pipeline Forge",
+  "type": "object",
+  "required": [
+    "packId",
+    "title",
+    "lang",
+    "version",
+    "estimatedMinutes",
+    "datasets",
+    "tasks"
+  ],
+  "properties": {
+    "$schema": { "type": "string" },
+    "packId": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "title": { "type": "string" },
+    "subtitle": { "type": "string" },
+    "lang": {
+      "type": "string",
+      "enum": ["cs", "en"]
+    },
+    "author": { "type": "string" },
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "estimatedMinutes": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "tags": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "datasets": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["type", "lines"],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["text", "csv", "json", "table"]
+          },
+          "lines": {
+            "type": "array",
+            "items": { "type": "string" }
+          }
+        }
+      }
+    },
+    "tasks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/task"
+      }
+    }
+  },
+  "definitions": {
+    "block": {
+      "type": "object",
+      "required": ["id", "text", "type", "role"],
+      "properties": {
+        "id": { "type": "string" },
+        "text": { "type": "string" },
+        "type": {
+          "type": "string",
+          "enum": ["cmd", "op", "arg", "flag"]
+        },
+        "role": {
+          "type": "string",
+          "enum": ["required", "optional", "distractor", "connector"]
+        },
+        "misconception": { "type": "string" },
+        "auto": { "type": "boolean" }
+      }
+    },
+    "errorRule": {
+      "type": "object",
+      "required": ["when", "message"],
+      "properties": {
+        "when": {
+          "type": "string",
+          "pattern": "^(usesBlock|missing|order|count|regex):.+$"
+        },
+        "message": { "type": "string" }
+      }
+    },
+    "task": {
+      "type": "object",
+      "required": [
+        "id",
+        "mode",
+        "difficulty",
+        "title",
+        "brief",
+        "blocks",
+        "explanation"
+      ],
+      "properties": {
+        "id": { "type": "string" },
+        "mode": {
+          "type": "string",
+          "enum": ["builder", "logforge"]
+        },
+        "difficulty": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "title": { "type": "string" },
+        "brief": { "type": "string" },
+        "concept": { "type": "string" },
+        "dataset": { "type": "string" },
+        "blocks": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/block" }
+        },
+        "solutions": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "referenceSolution": { "type": "string" },
+        "targetPreview": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "expectedOutput": {
+          "type": ["array", "null"],
+          "items": { "type": "string" }
+        },
+        "gradeBy": {
+          "type": "string",
+          "enum": ["command", "output"]
+        },
+        "hints": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "explanation": { "type": "string" },
+        "errorRules": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/errorRule" }
+        },
+        "safety": {
+          "type": "string",
+          "enum": ["safe", "destructive"]
+        },
+        "safetyQuiz": {
+          "type": "object",
+          "properties": {
+            "question": { "type": "string" },
+            "options": {
+              "type": "array",
+              "items": { "type": "string" }
+            },
+            "correctIndex": { "type": "integer" }
+          }
+        }
+      }
+    }
+  }
+}

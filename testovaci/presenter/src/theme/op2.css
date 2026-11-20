@@ -1,0 +1,494 @@
+/* Shared by the React canvas and the self-contained Reveal export.
+   Only the slide is light; the surrounding application keeps its own theme. */
+ul[data-bullet-markers="hidden"] {
+  list-style: none !important;
+  padding-left: 0 !important;
+}
+
+ul[data-bullet-markers="hidden"] > li::marker {
+  color: transparent;
+}
+
+.presentation-preview-header {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.presentation-preview-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.presentation-preview-modes button {
+  min-height: 2rem;
+  padding: 0.25rem 0.625rem;
+  border-radius: 0.375rem;
+  font-size: 0.75rem;
+}
+
+.presentation-preview-modes button[aria-pressed="true"] {
+  background: var(--primary-highlight);
+  color: var(--primary);
+}
+
+.presentation-preview-modes button:focus-visible,
+.presentation-sources a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+.presentation-cover {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1rem;
+  height: 100%;
+}
+
+.presentation-cover p,
+.presentation-sources p {
+  margin: 0;
+}
+
+.presentation-cover h2 {
+  font-size: clamp(1.5rem, 3vw, 2.5rem);
+  line-height: 1.15;
+  font-weight: 700;
+}
+
+.presentation-sources {
+  padding-left: 1.5em;
+  list-style: decimal outside;
+  overflow-wrap: anywhere;
+}
+
+.presentation-sources li {
+  margin-bottom: 0.8em;
+}
+
+.presentation-sources a {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.presentation-sources small {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.85em;
+}
+
+.op2-stage {
+  container-type: size;
+  min-height: 0;
+}
+
+.op2-slide,
+.panel.op2-slide {
+  --op2-blue: #1674bb;
+  --op2-footer-height: 11.5%;
+  --primary: var(--op2-blue);
+  --primary-hover: #125c94;
+  --primary-highlight: #e7f2fb;
+  --accent-cyan: #125c94;
+  --bg-main: #fff;
+  --bg-surface: #fff;
+  --bg-surface-2: #edf3f8;
+  --bg-inset: #f2f6fa;
+  --border-default: #cbd5e1;
+  --border-strong: #b3c5d5;
+  --border-subtle: #dce5ed;
+  --text-primary: #203246;
+  --text-muted: #4c6277;
+  --text-faint: #536b80;
+  color-scheme: light;
+  color: var(--text-primary);
+  background: #fff;
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  /* Vertical padding percentages use the width: 11.5% of 9/16 = 6.47%. */
+  padding: 4.4% 5.25% 9% 5.25%;
+  aspect-ratio: 16 / 9;
+  container-type: inline-size;
+  flex: none;
+  width: min(100%, calc((100cqh - 3rem) * 16 / 9));
+  max-height: none;
+  isolation: isolate;
+  font-family: "Segoe UI", Calibri, sans-serif;
+}
+
+.op2-slide .op2-heading {
+  flex: none;
+  margin: 0 0 2.4cqw;
+  padding: 0;
+  border: 0;
+}
+
+.op2-slide .op2-heading h2,
+.op2-slide .presentation-cover h2 {
+  color: var(--primary);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.16;
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+
+.op2-slide .op2-heading h2 {
+  font-size: clamp(18px, 4.1cqw, 44px);
+}
+
+.op2-slide .op2-content {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 1.8cqw;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  position: relative;
+  z-index: 1;
+  font-size: clamp(12px, 2.5cqw, 26px);
+  line-height: 1.45;
+}
+
+.op2-slide .op2-content > * {
+  margin-block: 0;
+  flex-shrink: 0;
+}
+
+.op2-slide .op2-content > .flex-1 {
+  flex-shrink: 1;
+}
+
+.op2-slide .op2-content ul {
+  font-size: inherit;
+  line-height: 1.45;
+}
+
+.op2-slide .op2-content li + li {
+  margin-top: 0.45em;
+}
+
+.op2-slide .panel {
+  background: var(--bg-inset);
+  color: var(--text-primary);
+  border-color: var(--border-subtle);
+  box-shadow: none;
+  border-radius: 0.6cqw;
+}
+
+.op2-slide .op2-content pre,
+.op2-slide .op2-content code,
+.op2-slide .op2-content table {
+  font-size: clamp(12px, 1.85cqw, 20px);
+}
+
+.op2-slide .op2-content pre {
+  white-space: pre-wrap;
+}
+
+.op2-slide .op2-content img {
+  max-height: 25cqw;
+  object-fit: contain;
+}
+
+.op2-slide .op2-content svg {
+  max-width: 100%;
+  max-height: 29cqw;
+  height: auto;
+}
+
+.op2-slide .op2-content iframe {
+  background: #fff;
+}
+
+.op2-slide .text-emerald-400,
+.op2-slide .text-emerald-500,
+.op2-slide .text-blue-400,
+.op2-slide .text-amber-400 {
+  color: #125c94;
+}
+
+/* highlight.js uses dark colours independently of application variables. */
+.op2-slide .hljs {
+  color: #24384c;
+  background: #f2f6fa;
+}
+
+.op2-slide .hljs-keyword,
+.op2-slide .hljs-selector-tag,
+.op2-slide .hljs-built_in,
+.op2-slide .hljs-title {
+  color: #125c94;
+}
+
+.op2-slide .hljs-string,
+.op2-slide .hljs-attribute {
+  color: #23633b;
+}
+
+.op2-slide .hljs-number,
+.op2-slide .hljs-literal {
+  color: #8a365c;
+}
+
+.op2-slide .hljs-comment {
+  color: #52667a;
+}
+
+.op2-slide .op2-footer {
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--op2-footer-height);
+  box-sizing: border-box;
+  padding: 0 5.25%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4%;
+  color: #fff;
+  z-index: 2;
+  font-size: clamp(10px, 1.65cqw, 18px);
+}
+
+/* Rozšíření patičky přes celý přesah obrazovky v Reveal.js (letterboxing) */
+.op2-slide .op2-footer::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: -5000px;
+  left: -5000px;
+  right: -5000px;
+  background: var(--op2-blue);
+  z-index: -1;
+  pointer-events: none;
+}
+
+.op2-slide .op2-logo {
+  display: block;
+  width: 26%;
+  height: auto;
+  aspect-ratio: 594.96 / 141.75;
+  object-fit: contain;
+  flex-shrink: 0;
+  margin: 0;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+.op2-slide .op2-footer-subject {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+  text-align: right;
+}
+
+.op2-slide .op2-footer-page {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.op2-slide .presentation-cover {
+  gap: 2.4cqw;
+}
+
+.op2-slide .presentation-cover h2 {
+  font-size: clamp(24px, 5.6cqw, 62px);
+}
+
+.op2-slide .presentation-cover .cover-subject {
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.op2-slide .presentation-cover .cover-author {
+  color: var(--text-muted);
+  font-size: 0.8em;
+}
+
+/* Reveal scales this 1200 × 675 canvas as a whole. Do not pin its section. */
+.reveal .op2-slide {
+  width: 1200px;
+  height: 675px;
+  padding: 48px 63px 103px;
+  text-align: left;
+}
+
+.reveal .op2-slide .op2-content {
+  font-size: 27px;
+}
+
+.reveal .op2-slide .op2-heading h2 {
+  font-size: 44px;
+}
+
+.reveal .op2-slide .presentation-cover h2 {
+  font-size: 60px;
+}
+
+.reveal .op2-slide .presentation-cover {
+  align-items: flex-start;
+}
+
+.reveal .op2-slide .op2-content > ul {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4em;
+  padding-left: 1.5em;
+}
+
+.reveal .op2-slide .op2-content li + li {
+  margin: 0;
+}
+
+.reveal .op2-slide {
+  overflow: visible !important;
+}
+
+.reveal .op2-slide .op2-footer {
+  font-size: 18px;
+}
+
+/* Modrý barevný režim OP2 šablony */
+.op2-slide[data-op2-scheme="blue"],
+.panel.op2-slide[data-op2-scheme="blue"] {
+  background: var(--op2-blue, #1674bb) !important;
+  color: #ffffff !important;
+  --bg-main: var(--op2-blue, #1674bb);
+  --bg-surface: var(--op2-blue, #1674bb);
+  --bg-surface-2: rgba(255, 255, 255, 0.12);
+  --bg-inset: rgba(0, 0, 0, 0.22);
+  --border-default: rgba(255, 255, 255, 0.25);
+  --border-strong: rgba(255, 255, 255, 0.4);
+  --border-subtle: rgba(255, 255, 255, 0.18);
+  --text-primary: #ffffff;
+  --text-muted: #d0e6f7;
+  --text-faint: #b4d8f3;
+  color-scheme: dark;
+}
+
+.op2-slide[data-op2-scheme="blue"] .op2-heading h2,
+.op2-slide[data-op2-scheme="blue"] .presentation-cover h2,
+.op2-slide[data-op2-scheme="blue"] .presentation-cover .cover-subject {
+  color: #ffffff !important;
+}
+
+.op2-slide[data-op2-scheme="blue"] .presentation-cover .cover-author {
+  color: #d0e6f7 !important;
+}
+
+.op2-slide[data-op2-scheme="blue"] .op2-footer {
+  color: #ffffff !important;
+}
+
+.op2-slide[data-op2-scheme="blue"] .op2-footer::before {
+  background: #0d4e80 !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.op2-slide[data-op2-scheme="blue"] .panel {
+  background: rgba(0, 0, 0, 0.25) !important;
+  border-color: rgba(255, 255, 255, 0.2) !important;
+  color: #ffffff !important;
+}
+
+.op2-slide[data-op2-scheme="blue"] .slide-terminal {
+  background: #061e33 !important;
+  border-color: rgba(255, 255, 255, 0.2) !important;
+}
+
+.op2-slide[data-op2-scheme="blue"] .slide-terminal pre {
+  color: #f1f5f9 !important;
+}
+
+.op2-slide[data-op2-scheme="blue"] .terminal-command {
+  color: #67e8f9 !important;
+}
+
+.op2-slide[data-op2-scheme="blue"] .hljs {
+  color: #f1f5f9 !important;
+  background: #061e33 !important;
+}
+
+.op2-slide[data-op2-scheme="blue"] .hljs-keyword,
+.op2-slide[data-op2-scheme="blue"] .hljs-selector-tag,
+.op2-slide[data-op2-scheme="blue"] .hljs-built_in,
+.op2-slide[data-op2-scheme="blue"] .hljs-title {
+  color: #93c5fd !important;
+}
+
+.op2-slide[data-op2-scheme="blue"] .hljs-string,
+.op2-slide[data-op2-scheme="blue"] .hljs-attribute {
+  color: #86efac !important;
+}
+
+.op2-slide[data-op2-scheme="blue"] .hljs-comment {
+  color: #94a3b8 !important;
+}
+
+.op2-slide[data-op2-scheme="blue"] .text-emerald-400,
+.op2-slide[data-op2-scheme="blue"] .text-emerald-500,
+.op2-slide[data-op2-scheme="blue"] .text-blue-400,
+.op2-slide[data-op2-scheme="blue"] .text-amber-400 {
+  color: #7dd3fc !important;
+}
+
+/* Úprava Mermaid diagramů pro OP2 šablonu (jak světlou, tak modrou) */
+.op2-slide .mermaid svg {
+  overflow: visible !important;
+}
+
+.op2-slide[data-op2-scheme="blue"] .mermaid svg .node rect,
+.op2-slide[data-op2-scheme="blue"] .mermaid svg .node polygon,
+.op2-slide[data-op2-scheme="blue"] .mermaid svg .node circle,
+.op2-slide[data-op2-scheme="blue"] .mermaid svg .node path {
+  fill: #0d4e80 !important;
+  stroke: #7dd3fc !important;
+  stroke-width: 1.5px !important;
+}
+
+.op2-slide[data-op2-scheme="blue"] .mermaid svg .node .label,
+.op2-slide[data-op2-scheme="blue"] .mermaid svg .node text,
+.op2-slide[data-op2-scheme="blue"] .mermaid svg .node span {
+  color: #ffffff !important;
+  fill: #ffffff !important;
+  font-weight: 500 !important;
+}
+
+.op2-slide[data-op2-scheme="blue"] .mermaid svg .edgePath .path,
+.op2-slide[data-op2-scheme="blue"] .mermaid svg .flowchart-link {
+  stroke: #93c5fd !important;
+  stroke-width: 1.5px !important;
+}
+
+.op2-slide[data-op2-scheme="blue"] .mermaid svg .marker,
+.op2-slide[data-op2-scheme="blue"] .mermaid svg marker path {
+  fill: #93c5fd !important;
+  stroke: #93c5fd !important;
+}
+
+.op2-slide[data-op2-scheme="blue"] .mermaid svg .edgeLabel {
+  background-color: #061e33 !important;
+  color: #d0e6f7 !important;
+  fill: #d0e6f7 !important;
+}
+
+
+
+/* Vynucení viditelnosti pro letterbox bleed u transformovaných divů (vypne 3D clipping, který občas dělá Chrome) */
+.reveal .slides {
+  perspective: none !important;
+  transform-style: flat !important;
+  overflow: visible !important;
+}

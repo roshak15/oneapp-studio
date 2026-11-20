@@ -1,0 +1,293 @@
+{
+  "$schema": "../../schema/pack.schema.json",
+  "packId": "firewall-compare",
+  "title": "Firewall — Srovnání UFW × firewalld × Windows",
+  "subtitle": "Přelož pravidlo z jednoho firewallu do druhého; distraktory jsou z „cizí“ syntaxe",
+  "lang": "cs",
+  "author": "Filip Hanel",
+  "version": "1.0.0",
+  "estimatedMinutes": 10,
+  "tags": ["firewall", "ufw", "firewalld", "windows", "netsh", "powershell", "comparison"],
+  "datasets": {},
+  "tasks": [
+    {
+      "id": "cmp-01",
+      "mode": "builder",
+      "difficulty": 2,
+      "title": "UFW → firewalld: povolit HTTP",
+      "brief": "Na Ubuntu jste povolili web příkazem: sudo ufw allow 80/tcp. Udělejte totéž na Fedoře ve firewalld – přidejte službu http (jen runtime).",
+      "concept": "ufw allow ↔ firewall-cmd --add-service / --add-port.",
+      "blocks": [
+        { "id": "b1", "text": "firewall-cmd", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "--add-service=http", "type": "flag", "role": "required" },
+        { "id": "b3", "text": "allow", "type": "arg", "role": "distractor", "misconception": "allow je slovo z ufw. firewall-cmd používá přepínače --add-…" },
+        { "id": "b4", "text": "80/tcp", "type": "arg", "role": "distractor", "misconception": "firewall-cmd nebere port jako samostatný argument. Buď --add-service=http, nebo --add-port=80/tcp." },
+        { "id": "b5", "text": "ufw", "type": "cmd", "role": "distractor" }
+      ],
+      "solutions": ["firewall-cmd --add-service=http"],
+      "hints": [
+        "Ve firewalld se přidávají služby přepínačem --add-service=.",
+        "firewall-cmd --add-service=http"
+      ],
+      "expectedOutput": ["success"],
+      "explanation": "Bez --zone= se pravidlo přidá do výchozí zóny (obvykle public).",
+      "safety": "safe"
+    },
+    {
+      "id": "cmp-02",
+      "mode": "builder",
+      "difficulty": 3,
+      "title": "UFW → netsh: blokovat Telnet",
+      "brief": "Na Linuxu: sudo ufw deny 23/tcp. Ve Windows přidejte přes netsh pravidlo \"Block Telnet\" se stejným účinkem (příchozí TCP 23).",
+      "concept": "ufw deny ↔ netsh … action=block dir=in.",
+      "blocks": [
+        { "id": "b1", "text": "netsh", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "advfirewall", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "firewall", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "add", "type": "arg", "role": "required" },
+        { "id": "b5", "text": "rule", "type": "arg", "role": "required" },
+        { "id": "b6", "text": "name=\"Block Telnet\"", "type": "arg", "role": "required" },
+        { "id": "b7", "text": "protocol=TCP", "type": "arg", "role": "required" },
+        { "id": "b8", "text": "dir=in", "type": "arg", "role": "required" },
+        { "id": "b9", "text": "localport=23", "type": "arg", "role": "required" },
+        { "id": "b10", "text": "action=block", "type": "arg", "role": "required" },
+        { "id": "b11", "text": "action=deny", "type": "arg", "role": "distractor", "misconception": "deny je terminologie ufw. Windows zná action=block." },
+        { "id": "b12", "text": "23/tcp", "type": "arg", "role": "distractor", "misconception": "Zápis 23/tcp je z ufw/firewalld. netsh: localport=23 protocol=TCP." },
+        { "id": "b13", "text": "deny", "type": "arg", "role": "distractor" },
+        { "id": "b14", "text": "dir=out", "type": "arg", "role": "distractor" },
+        { "id": "b15", "text": "sudo", "type": "cmd", "role": "distractor", "misconception": "Windows nemá sudo – příkazový řádek spusťte jako správce." }
+      ],
+      "solutions": ["netsh advfirewall firewall add rule name=\"Block Telnet\" protocol=TCP dir=in localport=23 action=block"],
+      "hints": [
+        "Kostra: netsh advfirewall firewall add rule …",
+        "deny → action=block, 23/tcp → localport=23 protocol=TCP.",
+        "netsh advfirewall firewall add rule name=\"Block Telnet\" protocol=TCP dir=in localport=23 action=block"
+      ],
+      "expectedOutput": ["Ok."],
+      "explanation": "Jeden údaj „23/tcp“ se v netsh rozpadne na dva parametry: localport a protocol.",
+      "safety": "safe"
+    },
+    {
+      "id": "cmp-03",
+      "mode": "builder",
+      "difficulty": 3,
+      "title": "netsh → PowerShell: totéž moderněji",
+      "brief": "Přepište pravidlo netsh … name=\"Block 23\" protocol=TCP dir=in localport=23 action=block do PowerShellu.",
+      "concept": "name= → -DisplayName, dir=in → -Direction Inbound, localport= → -LocalPort, action=block → -Action Block.",
+      "blocks": [
+        { "id": "b1", "text": "New-NetFirewallRule", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "-DisplayName", "type": "flag", "role": "required" },
+        { "id": "b3", "text": "\"Block 23\"", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "-Direction", "type": "flag", "role": "required" },
+        { "id": "b5", "text": "Inbound", "type": "arg", "role": "required" },
+        { "id": "b6", "text": "-LocalPort", "type": "flag", "role": "required" },
+        { "id": "b7", "text": "23", "type": "arg", "role": "required" },
+        { "id": "b8", "text": "-Protocol", "type": "flag", "role": "required" },
+        { "id": "b9", "text": "TCP", "type": "arg", "role": "required" },
+        { "id": "b10", "text": "-Action", "type": "flag", "role": "required" },
+        { "id": "b11", "text": "Block", "type": "arg", "role": "required" },
+        { "id": "b12", "text": "action=block", "type": "arg", "role": "distractor", "misconception": "action=block je syntaxe netsh. PowerShell: -Action Block." },
+        { "id": "b13", "text": "localport=23", "type": "arg", "role": "distractor", "misconception": "localport= je syntaxe netsh. PowerShell: -LocalPort 23." },
+        { "id": "b14", "text": "-Port", "type": "flag", "role": "distractor" },
+        { "id": "b15", "text": "in", "type": "arg", "role": "distractor", "misconception": "PowerShell očekává hodnotu Inbound, ne in." },
+        { "id": "b16", "text": "netsh", "type": "cmd", "role": "distractor" }
+      ],
+      "solutions": ["New-NetFirewallRule -DisplayName \"Block 23\" -Direction Inbound -LocalPort 23 -Protocol TCP -Action Block"],
+      "hints": [
+        "Cmdlet: New-NetFirewallRule.",
+        "Každý klíč=hodnota z netsh je v PowerShellu -Parametr Hodnota.",
+        "New-NetFirewallRule -DisplayName \"Block 23\" -Direction Inbound -LocalPort 23 -Protocol TCP -Action Block"
+      ],
+      "expectedOutput": ["DisplayName : Block 23", "Direction   : Inbound", "Action      : Block"],
+      "explanation": "Obě varianty vytvoří totéž pravidlo – PowerShell je modernější a lépe se skriptuje.",
+      "safety": "safe"
+    },
+    {
+      "id": "cmp-04",
+      "mode": "builder",
+      "difficulty": 3,
+      "title": "UFW → Windows: výchozí deny-in",
+      "brief": "UFW: default deny incoming + default allow outgoing. Nastavte totéž ve Windows pro všechny profily jedním příkazem netsh.",
+      "concept": "ufw default ↔ netsh advfirewall set allprofiles firewallpolicy.",
+      "blocks": [
+        { "id": "b1", "text": "netsh", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "advfirewall", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "set", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "allprofiles", "type": "arg", "role": "required" },
+        { "id": "b5", "text": "firewallpolicy", "type": "arg", "role": "required" },
+        { "id": "b6", "text": "blockinbound,allowoutbound", "type": "arg", "role": "required" },
+        { "id": "b7", "text": "denyinbound,allowoutbound", "type": "arg", "role": "distractor", "misconception": "Windows nezná deny, hodnota je blockinbound." },
+        { "id": "b8", "text": "default", "type": "arg", "role": "distractor", "misconception": "default je slovo z ufw. Ve Windows se nastavuje firewallpolicy." },
+        { "id": "b9", "text": "incoming", "type": "arg", "role": "distractor" }
+      ],
+      "solutions": ["netsh advfirewall set allprofiles firewallpolicy blockinbound,allowoutbound"],
+      "hints": [
+        "netsh advfirewall set allprofiles …",
+        "Obě politiky najednou: firewallpolicy PŘÍCHOZÍ,ODCHOZÍ.",
+        "netsh advfirewall set allprofiles firewallpolicy blockinbound,allowoutbound"
+      ],
+      "expectedOutput": ["Ok."],
+      "explanation": "UFW potřebuje dva příkazy (incoming a outgoing), netsh nastaví obojí najednou.",
+      "safety": "safe"
+    },
+    {
+      "id": "cmp-05",
+      "mode": "builder",
+      "difficulty": 2,
+      "title": "UFW → firewalld: kompletní výpis",
+      "brief": "Na Ubuntu vypisujete pravidla přes ufw status verbose. Jaký je ekvivalent ve firewalld (výchozí zóna)?",
+      "concept": "ufw status verbose ↔ firewall-cmd --list-all ↔ netsh … show rule name=all.",
+      "blocks": [
+        { "id": "b1", "text": "firewall-cmd", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "--list-all", "type": "flag", "role": "required" },
+        { "id": "b3", "text": "status", "type": "arg", "role": "distractor", "misconception": "status je podpříkaz ufw. firewall-cmd --state jen řekne running." },
+        { "id": "b4", "text": "verbose", "type": "arg", "role": "distractor" },
+        { "id": "b5", "text": "name=all", "type": "arg", "role": "distractor", "misconception": "name=all je z netsh (Windows)." }
+      ],
+      "solutions": ["firewall-cmd --list-all"],
+      "hints": [
+        "Výpis všeho: --list-all.",
+        "firewall-cmd --list-all"
+      ],
+      "expectedOutput": ["public (active)", "  interfaces: eth0", "  services: dhcpv6-client http ssh"],
+      "explanation": "Bez --zone= vypíše výchozí zónu.",
+      "safety": "safe"
+    },
+    {
+      "id": "cmp-06",
+      "mode": "builder",
+      "difficulty": 3,
+      "title": "NAT: kde to jde jedním příkazem",
+      "brief": "V UFW se NAT musí ručně psát do /etc/ufw/before.rules. Zapněte NAT (masquerade) jedním příkazem ve firewalld pro zónu public.",
+      "concept": "NAT: UFW = before.rules, firewalld = --add-masquerade, Windows = RRAS/ICS.",
+      "blocks": [
+        { "id": "b1", "text": "firewall-cmd", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "--zone=public", "type": "flag", "role": "required" },
+        { "id": "b3", "text": "--add-masquerade", "type": "flag", "role": "required" },
+        { "id": "b4", "text": "MASQUERADE", "type": "arg", "role": "distractor", "misconception": "MASQUERADE (velkými) je cíl v iptables/before.rules. firewall-cmd používá --add-masquerade." },
+        { "id": "b5", "text": "nat", "type": "arg", "role": "distractor" },
+        { "id": "b6", "text": "/etc/ufw/before.rules", "type": "arg", "role": "distractor", "misconception": "before.rules je konfigurace UFW, ne firewalld." }
+      ],
+      "solutions": ["firewall-cmd --zone=public --add-masquerade"],
+      "hints": [
+        "Přepínač obsahuje slovo masquerade.",
+        "firewall-cmd --zone=public --add-masquerade"
+      ],
+      "expectedOutput": ["success"],
+      "explanation": "Na tabuli: UFW = ručně, firewalld = jeden přepínač, Windows = portproxy pro přesměrování, NAT přes RRAS/ICS.",
+      "safety": "safe"
+    },
+    {
+      "id": "cmp-07",
+      "mode": "builder",
+      "difficulty": 4,
+      "title": "firewalld → Windows: port forwarding",
+      "brief": "firewalld: --add-forward-port=port=2222:proto=tcp:toport=22:toaddr=192.168.1.10. Udělejte totéž ve Windows přes port proxy.",
+      "concept": "port= ↔ listenport=, toport= ↔ connectport=, toaddr= ↔ connectaddress=.",
+      "blocks": [
+        { "id": "b1", "text": "netsh", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "interface", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "portproxy", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "add", "type": "arg", "role": "required" },
+        { "id": "b5", "text": "v4tov4", "type": "arg", "role": "required" },
+        { "id": "b6", "text": "listenport=2222", "type": "arg", "role": "required" },
+        { "id": "b7", "text": "connectaddress=192.168.1.10", "type": "arg", "role": "required" },
+        { "id": "b8", "text": "connectport=22", "type": "arg", "role": "required" },
+        { "id": "b9", "text": "toaddr=192.168.1.10", "type": "arg", "role": "distractor", "misconception": "toaddr= je z firewalld. Ve Windows: connectaddress=." },
+        { "id": "b10", "text": "--add-forward-port", "type": "flag", "role": "distractor" },
+        { "id": "b11", "text": "listenport=22", "type": "arg", "role": "distractor", "misconception": "Poslouchá se na 2222, cílový port je 22." },
+        { "id": "b12", "text": "advfirewall", "type": "arg", "role": "distractor" }
+      ],
+      "solutions": ["netsh interface portproxy add v4tov4 listenport=2222 connectaddress=192.168.1.10 connectport=22"],
+      "hints": [
+        "netsh interface portproxy add v4tov4 …",
+        "port→listenport, toaddr→connectaddress, toport→connectport.",
+        "netsh interface portproxy add v4tov4 listenport=2222 connectaddress=192.168.1.10 connectport=22"
+      ],
+      "expectedOutput": [""],
+      "explanation": "Stejný výsledek, úplně jiná syntaxe – princip (odkud → kam) zůstává.",
+      "safety": "safe"
+    },
+    {
+      "id": "cmp-08",
+      "mode": "builder",
+      "difficulty": 3,
+      "title": "Zóna ↔ profil",
+      "brief": "Ve firewalld je zóna public pro nedůvěryhodné sítě. Ve Windows tomu odpovídá profil Public. Zapněte firewall jen pro veřejný profil.",
+      "concept": "firewalld zóny (public/home/…) ↔ Windows profily (publicprofile/privateprofile/domainprofile).",
+      "blocks": [
+        { "id": "b1", "text": "netsh", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "advfirewall", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "set", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "publicprofile", "type": "arg", "role": "required" },
+        { "id": "b5", "text": "state", "type": "arg", "role": "required" },
+        { "id": "b6", "text": "on", "type": "arg", "role": "required" },
+        { "id": "b7", "text": "allprofiles", "type": "arg", "role": "distractor", "misconception": "allprofiles zapne všechny profily, zadání chce jen veřejný." },
+        { "id": "b8", "text": "--zone=public", "type": "flag", "role": "distractor", "misconception": "--zone= je firewalld. Ve Windows se profil zadává jako publicprofile." },
+        { "id": "b9", "text": "domainprofile", "type": "arg", "role": "distractor" }
+      ],
+      "solutions": ["netsh advfirewall set publicprofile state on"],
+      "hints": [
+        "Místo allprofiles zadejte konkrétní profil.",
+        "netsh advfirewall set publicprofile state on"
+      ],
+      "expectedOutput": ["Ok."],
+      "explanation": "UFW zóny ani profily nemá – má jen jednu sadu pravidel.",
+      "safety": "safe"
+    },
+    {
+      "id": "cmp-09",
+      "mode": "builder",
+      "difficulty": 3,
+      "title": "Runtime vs. permanent",
+      "brief": "V UFW platí každé pravidlo hned i natrvalo. Ve firewalld přidejte trvale službu https a (jen při úspěchu) změnu promítněte do běžícího firewallu.",
+      "concept": "Nejčastější past firewalld: --permanent bez --reload se neprojeví.",
+      "blocks": [
+        { "id": "b1", "text": "firewall-cmd", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "--permanent", "type": "flag", "role": "required" },
+        { "id": "b3", "text": "--add-service=https", "type": "flag", "role": "required" },
+        { "id": "b4", "text": "&&", "type": "op", "role": "required" },
+        { "id": "b5", "text": "firewall-cmd", "type": "cmd", "role": "required" },
+        { "id": "b6", "text": "--reload", "type": "flag", "role": "required" },
+        { "id": "b7", "text": "|", "type": "op", "role": "distractor", "misconception": "Roura předává výstup, nespouští podmíněně. Použijte &&." },
+        { "id": "b8", "text": "reload", "type": "arg", "role": "distractor", "misconception": "reload bez pomlček je podpříkaz ufw (ufw reload). firewall-cmd chce --reload." },
+        { "id": "b9", "text": "ufw", "type": "cmd", "role": "distractor" }
+      ],
+      "solutions": ["firewall-cmd --permanent --add-service=https && firewall-cmd --reload"],
+      "hints": [
+        "Dva příkazy spojené &&.",
+        "firewall-cmd --permanent --add-service=https && firewall-cmd --reload"
+      ],
+      "errorRules": [
+        { "when": "missing:--reload", "message": "--permanent bez --reload se do běžícího firewallu nepromítne!" }
+      ],
+      "expectedOutput": ["success", "success"],
+      "explanation": "Tip na demo: ukažte firewall-cmd --list-all po prvním příkazu (https tam není!) a po --reload (už je).",
+      "safety": "safe"
+    },
+    {
+      "id": "cmp-10",
+      "mode": "builder",
+      "difficulty": 2,
+      "title": "UFW → PowerShell: smazání pravidla",
+      "brief": "V UFW mažete pravidlo příkazem ufw delete deny 23/tcp. V PowerShellu smažte pravidlo se zobrazovaným názvem \"Block 23\".",
+      "concept": "UFW maže podle znění/čísla, Windows podle názvu pravidla.",
+      "blocks": [
+        { "id": "b1", "text": "Remove-NetFirewallRule", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "-DisplayName", "type": "flag", "role": "required" },
+        { "id": "b3", "text": "\"Block 23\"", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "delete", "type": "arg", "role": "distractor", "misconception": "delete je z ufw/netsh. PowerShell používá sloveso Remove-." },
+        { "id": "b5", "text": "23/tcp", "type": "arg", "role": "distractor", "misconception": "PowerShell maže podle názvu pravidla, ne podle portu." },
+        { "id": "b6", "text": "Delete-NetFirewallRule", "type": "cmd", "role": "distractor" }
+      ],
+      "solutions": ["Remove-NetFirewallRule -DisplayName \"Block 23\""],
+      "hints": [
+        "Sloveso pro mazání v PowerShellu je Remove.",
+        "Remove-NetFirewallRule -DisplayName \"Block 23\""
+      ],
+      "expectedOutput": [""],
+      "explanation": "Proto je dobré pravidla ve Windows pojmenovávat výstižně – název je jejich identifikátor.",
+      "safety": "safe"
+    }
+  ]
+}

@@ -1,0 +1,434 @@
+{
+  "$schema": "../../schema/pack.schema.json",
+  "packId": "firewall-firewalld",
+  "title": "Firewall — firewalld (Fedora/RHEL) + zóny",
+  "subtitle": "firewall-cmd, zóny, služby a porty, runtime vs. permanent, masquerade, port forwarding",
+  "lang": "cs",
+  "author": "Filip Hanel",
+  "version": "1.0.0",
+  "estimatedMinutes": 12,
+  "tags": ["linux", "firewall", "firewalld", "zones", "nat", "security"],
+  "datasets": {},
+  "tasks": [
+    {
+      "id": "fwd-01",
+      "mode": "builder",
+      "difficulty": 1,
+      "title": "Spuštění služby firewalld",
+      "brief": "Zapněte službu firewalld po startu systému a zároveň ji hned spusťte – jedním příkazem.",
+      "concept": "systemctl enable --now = enable (po startu) + start (hned).",
+      "blocks": [
+        { "id": "b1", "text": "sudo", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "systemctl", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "enable", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "--now", "type": "flag", "role": "required" },
+        { "id": "b5", "text": "firewalld", "type": "arg", "role": "required" },
+        { "id": "b6", "text": "start", "type": "arg", "role": "distractor", "misconception": "start službu spustí jen teď, po restartu by firewall neběžel. Použijte enable --now." },
+        { "id": "b7", "text": "ufw", "type": "arg", "role": "distractor", "misconception": "ufw je jiný firewall (Ubuntu). Na Fedoře běží služba firewalld." },
+        { "id": "b8", "text": "firewall-cmd", "type": "arg", "role": "distractor" }
+      ],
+      "solutions": ["sudo systemctl enable --now firewalld"],
+      "hints": [
+        "Služby spravuje systemctl.",
+        "Přepínač --now k enable přidá okamžité spuštění.",
+        "sudo systemctl enable --now firewalld"
+      ],
+      "expectedOutput": ["Created symlink /etc/systemd/system/multi-user.target.wants/firewalld.service → /usr/lib/systemd/system/firewalld.service."],
+      "explanation": "firewalld je démon, firewall-cmd je jen klient, který s ním komunikuje.",
+      "safety": "safe"
+    },
+    {
+      "id": "fwd-02",
+      "mode": "builder",
+      "difficulty": 1,
+      "title": "Seznam všech zón",
+      "brief": "Vypište všechny zóny, které firewalld zná.",
+      "concept": "Zóna = úroveň důvěry. Každé rozhraní spadá právě do jedné zóny.",
+      "blocks": [
+        { "id": "b1", "text": "firewall-cmd", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "--get-zones", "type": "flag", "role": "required" },
+        { "id": "b3", "text": "--get-active-zones", "type": "flag", "role": "distractor", "misconception": "--get-active-zones vypíše jen zóny, které mají přiřazené rozhraní nebo zdroj, ne všechny." },
+        { "id": "b4", "text": "--list-zones", "type": "flag", "role": "distractor", "misconception": "Přepínač --list-zones neexistuje. Seznam zón dá --get-zones." },
+        { "id": "b5", "text": "ufw", "type": "cmd", "role": "distractor" }
+      ],
+      "solutions": ["firewall-cmd --get-zones"],
+      "hints": [
+        "Dotazovací přepínače začínají --get-.",
+        "firewall-cmd --get-zones"
+      ],
+      "expectedOutput": ["block dmz drop external home internal public trusted work"],
+      "explanation": "drop = vše tiše zahodí, block = zahodí s ICMP odpovědí, public = výchozí (ssh, dhcpv6-client), home/work = více služeb, trusted = povolí vše.",
+      "safety": "safe"
+    },
+    {
+      "id": "fwd-03",
+      "mode": "builder",
+      "difficulty": 1,
+      "title": "Aktivní zóny",
+      "brief": "Zjistěte, které zóny jsou právě aktivní a která rozhraní do nich patří.",
+      "concept": "Aktivní zóna = má přiřazené rozhraní (eth0…) nebo zdrojovou síť.",
+      "blocks": [
+        { "id": "b1", "text": "firewall-cmd", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "--get-active-zones", "type": "flag", "role": "required" },
+        { "id": "b3", "text": "--get-zones", "type": "flag", "role": "distractor", "misconception": "--get-zones vypíše všechny zóny, i nepoužívané. Chceme jen aktivní." },
+        { "id": "b4", "text": "--get-default-zone", "type": "flag", "role": "distractor" },
+        { "id": "b5", "text": "--active", "type": "flag", "role": "distractor" }
+      ],
+      "solutions": ["firewall-cmd --get-active-zones"],
+      "hints": [
+        "Hledáte --get-…-zones s „aktivní“ uprostřed.",
+        "firewall-cmd --get-active-zones"
+      ],
+      "expectedOutput": ["public", "  interfaces: eth0", "trusted", "  sources: 10.0.0.0/24"],
+      "explanation": "Výstup ukazuje zónu a pod ní rozhraní (interfaces) nebo zdrojové sítě (sources).",
+      "safety": "safe"
+    },
+    {
+      "id": "fwd-04",
+      "mode": "builder",
+      "difficulty": 1,
+      "title": "Výchozí zóna",
+      "brief": "Zjistěte, která zóna je výchozí (použije se pro nová rozhraní).",
+      "concept": "Rozhraní bez explicitního přiřazení spadá do výchozí zóny.",
+      "blocks": [
+        { "id": "b1", "text": "firewall-cmd", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "--get-default-zone", "type": "flag", "role": "required" },
+        { "id": "b3", "text": "--set-default-zone=public", "type": "flag", "role": "distractor", "misconception": "--set-default-zone výchozí zónu mění, nevypisuje." },
+        { "id": "b4", "text": "--default", "type": "flag", "role": "distractor" },
+        { "id": "b5", "text": "--get-zones", "type": "flag", "role": "distractor" }
+      ],
+      "solutions": ["firewall-cmd --get-default-zone"],
+      "hints": [
+        "get = zjistit, set = nastavit.",
+        "firewall-cmd --get-default-zone"
+      ],
+      "expectedOutput": ["public"],
+      "explanation": "Na většině instalací je výchozí zóna public.",
+      "safety": "safe"
+    },
+    {
+      "id": "fwd-05",
+      "mode": "builder",
+      "difficulty": 2,
+      "title": "Nastavení výchozí zóny",
+      "brief": "Nastavte jako výchozí zónu public.",
+      "concept": "--set-default-zone se ukládá rovnou natrvalo (runtime i permanent).",
+      "blocks": [
+        { "id": "b1", "text": "sudo", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "firewall-cmd", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "--set-default-zone=public", "type": "flag", "role": "required" },
+        { "id": "b4", "text": "--set-default-zone=trusted", "type": "flag", "role": "distractor", "misconception": "trusted povolí veškerý provoz – jako výchozí zóna je to bezpečnostní díra." },
+        { "id": "b5", "text": "--zone=public", "type": "flag", "role": "distractor", "misconception": "--zone= jen vybírá zónu pro jiný příkaz, výchozí zónu nemění." },
+        { "id": "b6", "text": "--get-default-zone", "type": "flag", "role": "distractor" }
+      ],
+      "solutions": ["sudo firewall-cmd --set-default-zone=public"],
+      "hints": [
+        "set = nastavit.",
+        "sudo firewall-cmd --set-default-zone=public"
+      ],
+      "expectedOutput": ["success"],
+      "explanation": "firewall-cmd odpovídá „success“ – zvykněte žáky výstup vždy číst.",
+      "safety": "safe"
+    },
+    {
+      "id": "fwd-06",
+      "mode": "builder",
+      "difficulty": 2,
+      "title": "Kompletní výpis zóny",
+      "brief": "Vypište veškerou konfiguraci zóny public (rozhraní, služby, porty, masquerade, forward porty).",
+      "concept": "--list-all je obdoba ufw status verbose.",
+      "blocks": [
+        { "id": "b1", "text": "firewall-cmd", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "--zone=public", "type": "flag", "role": "required" },
+        { "id": "b3", "text": "--list-all", "type": "flag", "role": "required" },
+        { "id": "b4", "text": "--zone=home", "type": "flag", "role": "distractor", "misconception": "Zadání chce zónu public, ne home." },
+        { "id": "b5", "text": "--show-all", "type": "flag", "role": "distractor" },
+        { "id": "b6", "text": "status", "type": "arg", "role": "distractor", "misconception": "status je podpříkaz ufw. firewall-cmd používá přepínače --list-…" }
+      ],
+      "solutions": ["firewall-cmd --zone=public --list-all"],
+      "hints": [
+        "Zónu vyberete přes --zone=JMÉNO.",
+        "Vše vypíše --list-all.",
+        "firewall-cmd --zone=public --list-all"
+      ],
+      "expectedOutput": [
+        "public (active)",
+        "  target: default",
+        "  interfaces: eth0",
+        "  sources: ",
+        "  services: dhcpv6-client ssh",
+        "  ports: ",
+        "  masquerade: no",
+        "  forward-ports: "
+      ],
+      "explanation": "Pořadí přepínačů nehraje roli: --list-all --zone=public je totéž.",
+      "safety": "safe"
+    },
+    {
+      "id": "fwd-07",
+      "mode": "builder",
+      "difficulty": 3,
+      "title": "Přesun rozhraní do jiné zóny",
+      "brief": "Přesuňte rozhraní eth0 (které už je v zóně public) do zóny home.",
+      "concept": "--change-interface přesune rozhraní z aktuální zóny do zadané.",
+      "blocks": [
+        { "id": "b1", "text": "sudo", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "firewall-cmd", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "--zone=home", "type": "flag", "role": "required" },
+        { "id": "b4", "text": "--change-interface=eth0", "type": "flag", "role": "required" },
+        { "id": "b5", "text": "--add-interface=eth0", "type": "flag", "role": "distractor", "misconception": "--add-interface selže, pokud je rozhraní už v jiné zóně. Pro přesun použijte --change-interface." },
+        { "id": "b6", "text": "--zone=drop", "type": "flag", "role": "distractor", "misconception": "drop by zahodil veškerý provoz na eth0. Zadání chce zónu home." },
+        { "id": "b7", "text": "--interface=eth0", "type": "flag", "role": "distractor" }
+      ],
+      "solutions": ["sudo firewall-cmd --zone=home --change-interface=eth0"],
+      "hints": [
+        "Cílová zóna: --zone=home.",
+        "Přesun = change.",
+        "sudo firewall-cmd --zone=home --change-interface=eth0"
+      ],
+      "expectedOutput": ["success"],
+      "explanation": "V home zóně jsou povolené další služby (např. mdns, samba-client), pro domácí síť vhodné.",
+      "safety": "safe"
+    },
+    {
+      "id": "fwd-08",
+      "mode": "builder",
+      "difficulty": 2,
+      "title": "Povolit HTTP jen za běhu (runtime)",
+      "brief": "Pro ukázku v hodině povolte v zóně public službu http jen dočasně – bez --permanent (po restartu zmizí).",
+      "concept": "Bez --permanent = runtime: platí hned, ale reload/restart změnu smaže. Ideální pro demo.",
+      "blocks": [
+        { "id": "b1", "text": "sudo", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "firewall-cmd", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "--zone=public", "type": "flag", "role": "required" },
+        { "id": "b4", "text": "--add-service=http", "type": "flag", "role": "required" },
+        { "id": "b5", "text": "--permanent", "type": "flag", "role": "distractor", "misconception": "Zadání chce jen runtime změnu. --permanent bez --reload se navíc hned neprojeví!" },
+        { "id": "b6", "text": "--add-port=http", "type": "flag", "role": "distractor", "misconception": "--add-port čeká číslo/protokol (80/tcp). Službu podle jména přidá --add-service." },
+        { "id": "b7", "text": "--zone=trusted", "type": "flag", "role": "distractor" }
+      ],
+      "solutions": ["sudo firewall-cmd --zone=public --add-service=http"],
+      "hints": [
+        "Služby se přidávají přes --add-service=.",
+        "Žádné --permanent.",
+        "sudo firewall-cmd --zone=public --add-service=http"
+      ],
+      "expectedOutput": ["success"],
+      "explanation": "Runtime změna platí okamžitě. Po firewall-cmd --reload nebo restartu zmizí – proto je ideální na zkoušení.",
+      "safety": "safe"
+    },
+    {
+      "id": "fwd-09",
+      "mode": "builder",
+      "difficulty": 3,
+      "title": "Trvalý port + reload",
+      "brief": "Otevřete trvale port 5000/tcp a hned potom (jen pokud první příkaz uspěje) načtěte konfiguraci znovu, aby se změna projevila.",
+      "concept": "--permanent zapisuje jen do konfigurace na disku. Do běžícího firewallu ji promítne až --reload.",
+      "blocks": [
+        { "id": "b1", "text": "sudo", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "firewall-cmd", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "--permanent", "type": "flag", "role": "required" },
+        { "id": "b4", "text": "--add-port=5000/tcp", "type": "flag", "role": "required" },
+        { "id": "b5", "text": "&&", "type": "op", "role": "required" },
+        { "id": "b6", "text": "sudo", "type": "cmd", "role": "required" },
+        { "id": "b7", "text": "firewall-cmd", "type": "arg", "role": "required" },
+        { "id": "b8", "text": "--reload", "type": "flag", "role": "required" },
+        { "id": "b9", "text": "|", "type": "op", "role": "distractor", "misconception": "Roura | posílá výstup do dalšího příkazu. Podmíněné spuštění „jen při úspěchu“ dělá &&." },
+        { "id": "b10", "text": "--add-port=5000", "type": "flag", "role": "distractor", "misconception": "firewalld vyžaduje port i protokol: 5000/tcp." },
+        { "id": "b11", "text": "--add-port=5000/udp", "type": "flag", "role": "distractor" },
+        { "id": "b12", "text": "--runtime-to-permanent", "type": "flag", "role": "distractor", "misconception": "--runtime-to-permanent ukládá runtime stav na disk – opačný směr, než potřebujeme." }
+      ],
+      "solutions": ["sudo firewall-cmd --permanent --add-port=5000/tcp && sudo firewall-cmd --reload"],
+      "hints": [
+        "Dva příkazy spojené operátorem „a pokud uspěje“.",
+        "První: --permanent --add-port=5000/tcp, druhý: --reload.",
+        "sudo firewall-cmd --permanent --add-port=5000/tcp && sudo firewall-cmd --reload"
+      ],
+      "errorRules": [
+        { "when": "missing:--reload", "message": "Pozor: --permanent bez --reload se do běžícího firewallu nepromítne! To je nejčastější chyba." }
+      ],
+      "expectedOutput": ["success", "success"],
+      "explanation": "Nejčastější past: přidáte pravidlo s --permanent, zkusíte se připojit a nic. Chybí --reload.",
+      "safety": "safe"
+    },
+    {
+      "id": "fwd-10",
+      "mode": "builder",
+      "difficulty": 2,
+      "title": "Odebrání služby ze zóny",
+      "brief": "Odeberte ze zóny public službu dhcpv6-client (server má statickou IPv6 adresu).",
+      "concept": "add ↔ remove: --add-service / --remove-service.",
+      "blocks": [
+        { "id": "b1", "text": "sudo", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "firewall-cmd", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "--zone=public", "type": "flag", "role": "required" },
+        { "id": "b4", "text": "--remove-service=dhcpv6-client", "type": "flag", "role": "required" },
+        { "id": "b5", "text": "--delete-service=dhcpv6-client", "type": "flag", "role": "distractor", "misconception": "--delete-service maže celou definici služby (jen s --permanent). Ze zóny ji odebere --remove-service." },
+        { "id": "b6", "text": "--add-service=dhcpv6-client", "type": "flag", "role": "distractor" },
+        { "id": "b7", "text": "--zone=home", "type": "flag", "role": "distractor" }
+      ],
+      "solutions": ["sudo firewall-cmd --zone=public --remove-service=dhcpv6-client"],
+      "hints": [
+        "Opak --add-service.",
+        "sudo firewall-cmd --zone=public --remove-service=dhcpv6-client"
+      ],
+      "expectedOutput": ["success"],
+      "explanation": "Méně povolených služeb = menší útočná plocha.",
+      "safety": "safe"
+    },
+    {
+      "id": "fwd-11",
+      "mode": "builder",
+      "difficulty": 3,
+      "title": "Uložit runtime natrvalo",
+      "brief": "Během hodiny jste ladili pravidla bez --permanent a vše funguje. Uložte aktuální běžící stav natrvalo.",
+      "concept": "--runtime-to-permanent zkopíruje runtime konfiguraci do permanentní.",
+      "blocks": [
+        { "id": "b1", "text": "sudo", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "firewall-cmd", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "--runtime-to-permanent", "type": "flag", "role": "required" },
+        { "id": "b4", "text": "--reload", "type": "flag", "role": "distractor", "misconception": "--reload naopak zahodí runtime změny a načte permanentní konfiguraci – o vaše ladění byste přišli!" },
+        { "id": "b5", "text": "--permanent", "type": "flag", "role": "distractor" },
+        { "id": "b6", "text": "--save", "type": "flag", "role": "distractor" }
+      ],
+      "solutions": ["sudo firewall-cmd --runtime-to-permanent"],
+      "hints": [
+        "Z runtime do permanent…",
+        "sudo firewall-cmd --runtime-to-permanent"
+      ],
+      "expectedOutput": ["success"],
+      "explanation": "Workflow: ladit runtime → ověřit → --runtime-to-permanent. Bezpečnější než rovnou psát --permanent.",
+      "safety": "safe"
+    },
+    {
+      "id": "fwd-12",
+      "mode": "builder",
+      "difficulty": 3,
+      "title": "NAT: zapnutí masquerade",
+      "brief": "Zapněte v zóně public NAT (masquerade), aby se interní síť dostala do internetu přes tento server.",
+      "concept": "Masquerade přepisuje zdrojovou IP interních strojů na IP serveru. Ve firewalld jeden přepínač.",
+      "blocks": [
+        { "id": "b1", "text": "sudo", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "firewall-cmd", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "--zone=public", "type": "flag", "role": "required" },
+        { "id": "b4", "text": "--add-masquerade", "type": "flag", "role": "required" },
+        { "id": "b5", "text": "--add-nat", "type": "flag", "role": "distractor", "misconception": "Přepínač --add-nat neexistuje. NAT se ve firewalld jmenuje masquerade." },
+        { "id": "b6", "text": "--masquerade", "type": "flag", "role": "distractor" },
+        { "id": "b7", "text": "--zone=trusted", "type": "flag", "role": "distractor" }
+      ],
+      "solutions": ["sudo firewall-cmd --zone=public --add-masquerade"],
+      "hints": [
+        "NAT se tu jmenuje masquerade.",
+        "sudo firewall-cmd --zone=public --add-masquerade"
+      ],
+      "expectedOutput": ["success"],
+      "explanation": "Tady firewalld vyhrává nad UFW: NAT jedním příkazem, bez editace before.rules.",
+      "safety": "safe"
+    },
+    {
+      "id": "fwd-13",
+      "mode": "builder",
+      "difficulty": 4,
+      "title": "Lokální přesměrování portu",
+      "brief": "Přesměrujte příchozí TCP port 80 na lokální port 8080 (aplikace běží na 8080).",
+      "concept": "--add-forward-port=port=Z:proto=P:toport=NA – parametry se oddělují dvojtečkou.",
+      "blocks": [
+        { "id": "b1", "text": "sudo", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "firewall-cmd", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "--add-forward-port=port=80:proto=tcp:toport=8080", "type": "flag", "role": "required" },
+        { "id": "b4", "text": "--add-forward-port=port=8080:proto=tcp:toport=80", "type": "flag", "role": "distractor", "misconception": "Obráceně! port= je příchozí port (80), toport= cílový (8080)." },
+        { "id": "b5", "text": "--add-port=8080/tcp", "type": "flag", "role": "distractor", "misconception": "Tím jen otevřete 8080, nic nepřesměrujete." },
+        { "id": "b6", "text": "--forward=80:8080", "type": "flag", "role": "distractor" }
+      ],
+      "solutions": ["sudo firewall-cmd --add-forward-port=port=80:proto=tcp:toport=8080"],
+      "hints": [
+        "port = odkud, toport = kam.",
+        "sudo firewall-cmd --add-forward-port=port=80:proto=tcp:toport=8080"
+      ],
+      "expectedOutput": ["success"],
+      "explanation": "Webová aplikace nemusí běžet jako root na portu 80 – firewall jí provoz přesměruje.",
+      "safety": "safe"
+    },
+    {
+      "id": "fwd-14",
+      "mode": "builder",
+      "difficulty": 5,
+      "title": "Port forwarding na jiný stroj",
+      "brief": "Přesměrujte příchozí TCP port 2222 na SSH (port 22) interního stroje 192.168.1.10. Masquerade už je zapnutý.",
+      "concept": "toaddr= posílá provoz na jinou IP. Funguje jen se zapnutým masquerade.",
+      "blocks": [
+        { "id": "b1", "text": "sudo", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "firewall-cmd", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "--add-forward-port=port=2222:proto=tcp:toport=22:toaddr=192.168.1.10", "type": "flag", "role": "required" },
+        { "id": "b4", "text": "--add-forward-port=port=22:proto=tcp:toport=2222:toaddr=192.168.1.10", "type": "flag", "role": "distractor", "misconception": "Obráceně: zvenku přichází 2222 (port=), na stroji poslouchá SSH 22 (toport=)." },
+        { "id": "b5", "text": "--add-forward-port=port=2222:proto=tcp:toport=22", "type": "flag", "role": "distractor", "misconception": "Bez toaddr= by se provoz přesměroval na tento server, ne na 192.168.1.10." },
+        { "id": "b6", "text": "--add-port=2222/tcp", "type": "flag", "role": "distractor" }
+      ],
+      "solutions": ["sudo firewall-cmd --add-forward-port=port=2222:proto=tcp:toport=22:toaddr=192.168.1.10"],
+      "hints": [
+        "Potřebujete port, proto, toport i toaddr.",
+        "sudo firewall-cmd --add-forward-port=port=2222:proto=tcp:toport=22:toaddr=192.168.1.10"
+      ],
+      "expectedOutput": ["success"],
+      "explanation": "ssh -p 2222 server → firewalld → 192.168.1.10:22. Bez --add-masquerade by odpovědi nenašly cestu zpět.",
+      "safety": "safe"
+    },
+    {
+      "id": "fwd-15",
+      "mode": "builder",
+      "difficulty": 3,
+      "title": "Důvěryhodná zdrojová síť",
+      "brief": "Přiřaďte celou síť 10.0.0.0/24 do zóny trusted (vše z ní bude povoleno).",
+      "concept": "Do zóny lze přiřadit nejen rozhraní, ale i zdrojovou síť (--add-source).",
+      "blocks": [
+        { "id": "b1", "text": "sudo", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "firewall-cmd", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "--zone=trusted", "type": "flag", "role": "required" },
+        { "id": "b4", "text": "--add-source=10.0.0.0/24", "type": "flag", "role": "required" },
+        { "id": "b5", "text": "--add-interface=10.0.0.0/24", "type": "flag", "role": "distractor", "misconception": "--add-interface čeká jméno rozhraní (eth0), ne síť. Síť přidá --add-source." },
+        { "id": "b6", "text": "--zone=drop", "type": "flag", "role": "distractor", "misconception": "drop by provoz z této sítě zahodil – opak důvěry." },
+        { "id": "b7", "text": "--source=10.0.0.0/24", "type": "flag", "role": "distractor" }
+      ],
+      "solutions": ["sudo firewall-cmd --zone=trusted --add-source=10.0.0.0/24"],
+      "hints": [
+        "Zóna trusted, přidání zdroje.",
+        "sudo firewall-cmd --zone=trusted --add-source=10.0.0.0/24"
+      ],
+      "expectedOutput": ["success"],
+      "explanation": "Zdrojové přiřazení má přednost před zónou rozhraní – paket z 10.0.0.0/24 půjde do trusted, i když přijde přes eth0 v public.",
+      "safety": "safe"
+    },
+    {
+      "id": "fwd-16",
+      "mode": "builder",
+      "difficulty": 3,
+      "title": "Panic mode",
+      "brief": "Server je pod útokem. Zapněte panic mode, který okamžitě zahodí veškerý příchozí i odchozí provoz.",
+      "concept": "--panic-on zahodí VŠE, včetně vašeho SSH spojení. --panic-off vrátí normální stav.",
+      "blocks": [
+        { "id": "b1", "text": "sudo", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "firewall-cmd", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "--panic-on", "type": "flag", "role": "required" },
+        { "id": "b4", "text": "--panic-off", "type": "flag", "role": "distractor", "misconception": "--panic-off panic mode vypíná." },
+        { "id": "b5", "text": "--set-default-zone=drop", "type": "flag", "role": "distractor", "misconception": "Zóna drop zahodí příchozí, ale odchozí a již navázaná spojení nechá. Panic mode utne vše." },
+        { "id": "b6", "text": "--shutdown", "type": "flag", "role": "distractor" }
+      ],
+      "solutions": ["sudo firewall-cmd --panic-on"],
+      "hints": [
+        "Hledáte přepínač „panika zapnout“.",
+        "sudo firewall-cmd --panic-on"
+      ],
+      "expectedOutput": ["success"],
+      "explanation": "Na vzdáleném serveru se po --panic-on odříznete a vypnout ho půjde jen z konzole.",
+      "safety": "destructive",
+      "safetyQuiz": {
+        "question": "Co se stane s vaším SSH spojením po firewall-cmd --panic-on na vzdáleném serveru?",
+        "options": [
+          "Spojení se přeruší, panic mode zahodí veškerý provoz včetně SSH",
+          "SSH zůstane, panic mode blokuje jen nová spojení",
+          "Nic, panic mode jen zapíše varování do logu"
+        ],
+        "correctIndex": 0
+      }
+    }
+  ]
+}

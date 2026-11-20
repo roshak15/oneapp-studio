@@ -1,0 +1,325 @@
+{
+  "$schema": "../../schema/pack.schema.json",
+  "packId": "processes-services",
+  "title": "Procesy a služby",
+  "subtitle": "ps aux, top, kill, kill -9, systemctl, journalctl",
+  "lang": "cs",
+  "author": "Filip Hanel",
+  "version": "1.0.0",
+  "estimatedMinutes": 8,
+  "tags": ["linux", "processes", "systemd", "systemctl", "journalctl"],
+  "datasets": {
+    "ps.txt": {
+      "type": "text",
+      "lines": [
+        "USER       PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND",
+        "root         1  0.0  0.2 168432 11840 ?        Ss   08:00   0:02 /sbin/init",
+        "root       450  0.1  0.5  85200 24100 ?        Ss   08:01   0:01 /usr/sbin/sshd -D",
+        "www-data   820  1.5  1.2 120400 48200 ?        S    08:05   0:15 nginx: worker process",
+        "postgres   905  0.4  3.5 350000 145000 ?       Ss   08:06   0:08 postgres: main process",
+        "student   1420 98.5  0.8  45200 32000 pts/0    R+   09:30   5:40 ./infinite_loop"
+      ]
+    }
+  },
+  "tasks": [
+    {
+      "id": "proc-01",
+      "mode": "builder",
+      "difficulty": 1,
+      "title": "Kompletní přehled běžících procesů",
+      "brief": "Zobrazte podrobný seznam všech běžících procesů všech uživatelů v systému.",
+      "concept": "Příkaz ps aux (BSD syntax bez pomlčky) vypíše procesy se spotřebou CPU a RAM.",
+      "dataset": "ps.txt",
+      "blocks": [
+        { "id": "b1", "text": "ps", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "aux", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "proc", "type": "cmd", "role": "distractor", "misconception": "Příkaz proc neexistuje, používá se ps." },
+        { "id": "b4", "text": "-l", "type": "flag", "role": "distractor" },
+        { "id": "b5", "text": "top", "type": "cmd", "role": "distractor", "misconception": "top je interaktivní monitor, zadání žádá textový výpis ps." }
+      ],
+      "solutions": [
+        "ps aux",
+        "ps -aux",
+        "ps -ef"
+      ],
+      "hints": [
+        "Základní příkaz ze dvou písmen je ps.",
+        "Tradiční přepínače jsou aux.",
+        "ps aux"
+      ],
+      "explanation": "ps aux: a = procesy všech uživatelů, u = formát s uživatelem a pamětí, x = procesy bez terminálu.",
+      "safety": "safe"
+    },
+    {
+      "id": "proc-02",
+      "mode": "builder",
+      "difficulty": 2,
+      "title": "Hledání procesu nginx",
+      "brief": "Najděte v seznamu běžících procesů všechny výskyty webového serveru nginx.",
+      "concept": "Kombinace ps aux | grep VZOR je nejběžnější způsob zjištění PID procesu.",
+      "dataset": "ps.txt",
+      "blocks": [
+        { "id": "b1", "text": "ps", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "aux", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "|", "type": "op", "role": "required" },
+        { "id": "b4", "text": "grep", "type": "cmd", "role": "required" },
+        { "id": "b5", "text": "nginx", "type": "arg", "role": "required" },
+        { "id": "b6", "text": "apache", "type": "arg", "role": "distractor" },
+        { "id": "b7", "text": "-v", "type": "flag", "role": "distractor" }
+      ],
+      "solutions": [
+        "ps aux | grep nginx",
+        "pgrep nginx"
+      ],
+      "hints": [
+        "Vypište procesy (ps aux) a pošlete je rourou do filtru.",
+        "ps aux | grep nginx"
+      ],
+      "explanation": "ps aux | grep nginx zobrazí řádky s procesy nginx včetně PID (zde 820).",
+      "safety": "safe"
+    },
+    {
+      "id": "proc-03",
+      "mode": "builder",
+      "difficulty": 2,
+      "title": "Ukončení procesu podle PID (SIGTERM)",
+      "brief": "Pošlete standardní žádost o slušné ukončení (SIGTERM) procesu s PID 1420.",
+      "concept": "kill PID pošle ve výchozím stavu signál 15 (SIGTERM), který procesu umožní uložit data.",
+      "blocks": [
+        { "id": "b1", "text": "kill", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "1420", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "-9", "type": "flag", "role": "distractor", "misconception": "Přepínač -9 je násilné ukončení (SIGKILL). Zadání žádá standardní ukončení." },
+        { "id": "b4", "text": "stop", "type": "cmd", "role": "distractor" },
+        { "id": "b5", "text": "terminate", "type": "cmd", "role": "distractor" }
+      ],
+      "solutions": ["kill 1420"],
+      "hints": [
+        "Příkaz je kill následovaný identifikačním číslem procesu (PID).",
+        "kill 1420"
+      ],
+      "explanation": "kill 1420 pošle signál SIGTERM (15). Proces má šanci provést korektní cleanup.",
+      "errorRules": [
+        { "when": "usesBlock:-9", "message": "-9 je signál SIGKILL (násilné shození). Zde stačí standardní 'kill 1420'." }
+      ],
+      "safety": "safe"
+    },
+    {
+      "id": "proc-04",
+      "mode": "builder",
+      "difficulty": 2,
+      "title": "Násilné zabití procesu (SIGKILL -9)",
+      "brief": "Nekompromisně ihned ukončete zamrzlý proces 1420 signálem SIGKILL.",
+      "concept": "kill -9 (SIGKILL) proces okamžitě ukončí zásahem jádra; proces nemůže signál ignorovat.",
+      "blocks": [
+        { "id": "b1", "text": "kill", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "-9", "type": "flag", "role": "required" },
+        { "id": "b3", "text": "1420", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "-15", "type": "flag", "role": "distractor" },
+        { "id": "b5", "text": "die", "type": "cmd", "role": "distractor" }
+      ],
+      "solutions": [
+        "kill -9 1420",
+        "kill -KILL 1420"
+      ],
+      "hints": [
+        "Pro násilné ukončení přidejte přepínač -9.",
+        "kill -9 1420"
+      ],
+      "explanation": "Signál 9 (SIGKILL) nelze zachytit ani blokovat, jádro proces ihned odstraní z tabulky.",
+      "errorRules": [
+        { "when": "missing:-9", "message": "Pro SIGKILL je nezbytný přepínač -9." }
+      ],
+      "safety": "safe"
+    },
+    {
+      "id": "proc-05",
+      "mode": "builder",
+      "difficulty": 2,
+      "title": "Zabití všech procesů podle jména (killall)",
+      "brief": "Ukončete všechny instance procesu s názvem nginx najednou.",
+      "concept": "killall NÁZEV vyhledá všechny procesy s daným jménem a pošle jim signál k ukončení.",
+      "blocks": [
+        { "id": "b1", "text": "killall", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "nginx", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "kill", "type": "cmd", "role": "distractor", "misconception": "kill bere jako argument PID, pro jméno procesu použijte killall." },
+        { "id": "b4", "text": "-a", "type": "flag", "role": "distractor" },
+        { "id": "b5", "text": "stopall", "type": "cmd", "role": "distractor" }
+      ],
+      "solutions": [
+        "killall nginx",
+        "pkill nginx"
+      ],
+      "hints": [
+        "Příkaz pro zabití všech instancí podle jména je killall.",
+        "killall nginx"
+      ],
+      "explanation": "killall nginx ukončí master proces i všechny worker procesy webového serveru.",
+      "safety": "safe"
+    },
+    {
+      "id": "proc-06",
+      "mode": "builder",
+      "difficulty": 2,
+      "title": "Stav systémové služby (systemctl status)",
+      "brief": "Zkontrolujte stav a logy systémové služby sshd pomocí systemctl.",
+      "concept": "systemctl status SLUŽBA zobrazí, zda je služba aktivní (running), načtená (enabled) a poslední záznamy.",
+      "blocks": [
+        { "id": "b1", "text": "systemctl", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "status", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "sshd", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "service", "type": "cmd", "role": "distractor" },
+        { "id": "b5", "text": "info", "type": "arg", "role": "distractor" },
+        { "id": "b6", "text": "show", "type": "arg", "role": "distractor" }
+      ],
+      "solutions": [
+        "systemctl status sshd",
+        "systemctl status ssh"
+      ],
+      "hints": [
+        "Nástroj pro správu systemd je systemctl.",
+        "Příkaz: systemctl status sshd"
+      ],
+      "explanation": "systemctl status sshd vypíše PID, stav Active: active (running) i konfigurační soubor .service.",
+      "safety": "safe"
+    },
+    {
+      "id": "proc-07",
+      "mode": "builder",
+      "difficulty": 2,
+      "title": "Spuštění služby (systemctl start)",
+      "brief": "Nastartujte službu webového serveru nginx.",
+      "concept": "systemctl start SLUŽBA spustí proces služby na pozadí.",
+      "blocks": [
+        { "id": "b1", "text": "systemctl", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "start", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "nginx", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "run", "type": "arg", "role": "distractor" },
+        { "id": "b5", "text": "init", "type": "cmd", "role": "distractor" },
+        { "id": "b6", "text": "open", "type": "cmd", "role": "distractor" }
+      ],
+      "solutions": ["systemctl start nginx"],
+      "hints": [
+        "systemctl [akce] [služba]",
+        "systemctl start nginx"
+      ],
+      "explanation": "systemctl start nginx pošle pokyn systemd k inicializaci a spuštění jednotky nginx.service.",
+      "safety": "safe"
+    },
+    {
+      "id": "proc-08",
+      "mode": "builder",
+      "difficulty": 2,
+      "title": "Zastavení služby (systemctl stop)",
+      "brief": "Zastavte běžící službu apache2.",
+      "concept": "systemctl stop SLUŽBA pošle SIGTERM a korektně ukončí službu.",
+      "blocks": [
+        { "id": "b1", "text": "systemctl", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "stop", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "apache2", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "kill", "type": "arg", "role": "distractor" },
+        { "id": "b5", "text": "pause", "type": "arg", "role": "distractor" },
+        { "id": "b6", "text": "close", "type": "cmd", "role": "distractor" }
+      ],
+      "solutions": ["systemctl stop apache2"],
+      "hints": [
+        "systemctl stop [název-služby]",
+        "systemctl stop apache2"
+      ],
+      "explanation": "systemctl stop ukončí procesy služby apache2.",
+      "safety": "safe"
+    },
+    {
+      "id": "proc-09",
+      "mode": "builder",
+      "difficulty": 2,
+      "title": "Automatický start po bootu (enable)",
+      "brief": "Aktivujte službu postgresql tak, aby se automaticky spustila při každém zapnutí počítače.",
+      "concept": "systemctl enable vytvoří symbolický odkaz v adresářích systemd pro automatické spuštění.",
+      "blocks": [
+        { "id": "b1", "text": "systemctl", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "enable", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "postgresql", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "autostart", "type": "arg", "role": "distractor" },
+        { "id": "b5", "text": "-e", "type": "flag", "role": "distractor" },
+        { "id": "b6", "text": "auto", "type": "arg", "role": "distractor" }
+      ],
+      "solutions": ["systemctl enable postgresql"],
+      "hints": [
+        "Příkaz pro povolení autostartu je 'enable'.",
+        "systemctl enable postgresql"
+      ],
+      "explanation": "systemctl enable vytvoří symlink do multi-user.target.wants.",
+      "safety": "safe"
+    },
+    {
+      "id": "proc-10",
+      "mode": "builder",
+      "difficulty": 2,
+      "title": "Restart služby (systemctl restart)",
+      "brief": "Restartujte službu sshd po změně konfigurace.",
+      "concept": "systemctl restart zastaví a znovu spustí službu s novou konfigurací.",
+      "blocks": [
+        { "id": "b1", "text": "systemctl", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "restart", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "sshd", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "reboot", "type": "arg", "role": "distractor" },
+        { "id": "b5", "text": "reset", "type": "arg", "role": "distractor" },
+        { "id": "b6", "text": "reload", "type": "arg", "role": "optional" }
+      ],
+      "solutions": [
+        "systemctl restart sshd",
+        "systemctl reload sshd"
+      ],
+      "hints": [
+        "systemctl restart sshd"
+      ],
+      "explanation": "systemctl restart sshd provede bezpečný cyklus ukončení a nového spuštění daemonu.",
+      "safety": "safe"
+    },
+    {
+      "id": "proc-11",
+      "mode": "builder",
+      "difficulty": 3,
+      "title": "Sledování logů služby (journalctl -u)",
+      "brief": "Zobrazte systémové logy konkrétní jednotky nginx pomocí journalctl.",
+      "concept": "journalctl -u JEDNOTKA filtruje centrální systemd žurnál podle zvolené služby.",
+      "blocks": [
+        { "id": "b1", "text": "journalctl", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "-u", "type": "flag", "role": "required" },
+        { "id": "b3", "text": "nginx", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "logctl", "type": "cmd", "role": "distractor" },
+        { "id": "b5", "text": "-s", "type": "flag", "role": "distractor" }
+      ],
+      "solutions": ["journalctl -u nginx"],
+      "hints": [
+        "Příkaz pro čtení systémového žurnálu je journalctl.",
+        "Přepínač pro unit/službu je -u.",
+        "journalctl -u nginx"
+      ],
+      "explanation": "journalctl -u nginx vypíše všechny logy vygenerované procesy v rámci jednotky nginx.service.",
+      "safety": "safe"
+    },
+    {
+      "id": "proc-12",
+      "mode": "builder",
+      "difficulty": 3,
+      "title": "Živé sledování logů (journalctl -f)",
+      "brief": "Sledujte přírůstky systémového žurnálu v reálném čase (jako tail -f).",
+      "concept": "journalctl -f (follow) čeká na nové záznamy a vypisuje je okamžitě na obrazovku.",
+      "blocks": [
+        { "id": "b1", "text": "journalctl", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "-f", "type": "flag", "role": "required" },
+        { "id": "b3", "text": "-n", "type": "flag", "role": "distractor" },
+        { "id": "b4", "text": "watch", "type": "cmd", "role": "distractor" },
+        { "id": "b5", "text": "live", "type": "arg", "role": "distractor" }
+      ],
+      "solutions": ["journalctl -f"],
+      "hints": [
+        "Přepínač pro průběžné sledování (follow) je -f.",
+        "journalctl -f"
+      ],
+      "explanation": "journalctl -f zůstane otevřený a zobrazuje nové události ze systému tak, jak přicházejí.",
+      "safety": "safe"
+    }
+  ]
+}

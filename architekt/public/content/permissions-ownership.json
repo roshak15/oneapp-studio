@@ -1,0 +1,315 @@
+{
+  "$schema": "../../schema/pack.schema.json",
+  "packId": "permissions-ownership",
+  "title": "Práva a vlastnictví",
+  "subtitle": "chmod číselně i symbolicky, chown, chgrp, umask, ls -l",
+  "lang": "cs",
+  "author": "Filip Hanel",
+  "version": "1.0.0",
+  "estimatedMinutes": 8,
+  "tags": ["linux", "permissions", "chmod", "chown", "umask", "security"],
+  "datasets": {
+    "ls-l.txt": {
+      "type": "text",
+      "lines": [
+        "total 24",
+        "-rw-r--r-- 1 student student 1024 Sep 12 10:00 document.txt",
+        "-rwxr-xr-x 1 root    root    4096 Sep 12 10:05 script.sh",
+        "-rw------- 1 student student  512 Sep 12 10:10 secret.key",
+        "drwxr-xr-x 2 student student 4096 Sep 12 10:15 public_html",
+        "drwx------ 2 root    root    4096 Sep 12 10:20 private_backup"
+      ]
+    }
+  },
+  "tasks": [
+    {
+      "id": "perm-01",
+      "mode": "builder",
+      "difficulty": 1,
+      "title": "Výpis přístupových práv souborů (ls -l)",
+      "brief": "Vypište obsah aktuálního adresáře v dlouhém formátu včetně práv, vlastníků a velikosti.",
+      "concept": "ls -l (long format) zobrazí řetězec práv např. -rw-r--r--, počet odkazů, vlastníka, skupinu.",
+      "dataset": "ls-l.txt",
+      "blocks": [
+        { "id": "b1", "text": "ls", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "-l", "type": "flag", "role": "required" },
+        { "id": "b3", "text": "-a", "type": "flag", "role": "distractor", "misconception": "-a zobrazí skryté soubory, ale ne podrobný dlouhý formát." },
+        { "id": "b4", "text": "dir", "type": "cmd", "role": "distractor" },
+        { "id": "b5", "text": "show", "type": "cmd", "role": "distractor" }
+      ],
+      "solutions": ["ls -l"],
+      "hints": [
+        "Základní příkaz je ls.",
+        "Přepínač pro dlouhý formát je -l.",
+        "ls -l"
+      ],
+      "explanation": "ls -l vypíše pro každý soubor oprávnění (rwx), vlastníka, skupinu, velikost v bajtech a datum.",
+      "safety": "safe"
+    },
+    {
+      "id": "perm-02",
+      "mode": "builder",
+      "difficulty": 2,
+      "title": "Přidání spustitelného práva (chmod +x)",
+      "brief": "Nastavte skriptu script.sh spustitelné právo pro všechny uživatele.",
+      "concept": "chmod +x (execute) umožní soubor spustit jako program nebo skript.",
+      "blocks": [
+        { "id": "b1", "text": "chmod", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "+x", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "script.sh", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "+r", "type": "arg", "role": "distractor" },
+        { "id": "b5", "text": "exec", "type": "cmd", "role": "distractor" },
+        { "id": "b6", "text": "chown", "type": "cmd", "role": "distractor" }
+      ],
+      "solutions": [
+        "chmod +x script.sh",
+        "chmod a+x script.sh",
+        "chmod ugo+x script.sh"
+      ],
+      "hints": [
+        "Příkaz pro změnu práv je chmod.",
+        "+x přidává právo spuštění (execution).",
+        "chmod +x script.sh"
+      ],
+      "explanation": "chmod +x nastaví bit x (spustitelný) v přístupových právech souboru script.sh.",
+      "errorRules": [
+        { "when": "usesBlock:chown", "message": "chown mění vlastníka souboru, nikoliv práva. Použijte chmod." }
+      ],
+      "safety": "safe"
+    },
+    {
+      "id": "perm-03",
+      "mode": "builder",
+      "difficulty": 2,
+      "title": "Standardní práva webové stránky (644)",
+      "brief": "Nastavte souboru index.html práva 644 (vlastník čtení/zápis, ostatní pouze čtení).",
+      "concept": "6 = 4(r) + 2(w), 4 = r. Tedy 644 = rw- r-- r--.",
+      "blocks": [
+        { "id": "b1", "text": "chmod", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "644", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "index.html", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "755", "type": "arg", "role": "distractor", "misconception": "755 přidává navíc spustitelný bit (x), pro HTML soubory nevhodný." },
+        { "id": "b5", "text": "setperm", "type": "cmd", "role": "distractor" }
+      ],
+      "solutions": ["chmod 644 index.html"],
+      "hints": [
+        "Číselný režim se zadává trojicí číslic: chmod 644 SOUBOR.",
+        "chmod 644 index.html"
+      ],
+      "explanation": "644 zajistí, že webový server i návštěvníci mohou soubor číst, ale editovat jej smí jen vlastník.",
+      "safety": "safe"
+    },
+    {
+      "id": "perm-04",
+      "mode": "builder",
+      "difficulty": 2,
+      "title": "Spustitelný skript pro webserver (755)",
+      "brief": "Nastavte složce nebo skriptu script.sh práva 755 (vlastník vše, ostatní čtení a spuštění).",
+      "concept": "7 = rwx (4+2+1), 5 = rx (4+1). Tedy 755 = rwxr-xr-x.",
+      "blocks": [
+        { "id": "b1", "text": "chmod", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "755", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "script.sh", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "777", "type": "arg", "role": "distractor", "misconception": "777 je bezpečnostní díra! Nikdy nenastavujte plná práva všem." },
+        { "id": "b5", "text": "perm", "type": "cmd", "role": "distractor" }
+      ],
+      "solutions": ["chmod 755 script.sh"],
+      "hints": [
+        "Číslo 755 znamená rwxr-xr-x.",
+        "chmod 755 script.sh"
+      ],
+      "explanation": "755 je bezpečný standard pro spustitelné skripty a veřejně přístupné adresáře.",
+      "errorRules": [
+        { "when": "usesBlock:777", "message": "Pozor! 777 umožňuje komukoliv přepsat váš soubor! Použijte bezpečné 755." }
+      ],
+      "safety": "safe"
+    },
+    {
+      "id": "perm-05",
+      "mode": "builder",
+      "difficulty": 3,
+      "title": "Soukromý klíč SSH (chmod 600)",
+      "brief": "Zabezpečte soukromý SSH klíč id_rsa tak, aby k němu měl přístup POUZE vlastník (čtení/zápis).",
+      "concept": "SSH vyžaduje práva 600 (-rw-------), jinak odmítne klíč z bezpečnostních důvodů načíst.",
+      "blocks": [
+        { "id": "b1", "text": "chmod", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "600", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "id_rsa", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "700", "type": "arg", "role": "distractor", "misconception": "Klíč není program, nepotřebuje spustitelný bit x (7)." },
+        { "id": "b5", "text": "644", "type": "arg", "role": "distractor", "misconception": "644 by umožnilo ostatním uživatelům klíč přečíst!" }
+      ],
+      "solutions": ["chmod 600 id_rsa"],
+      "hints": [
+        "Pouze vlastník smí číst (4) a zapisovat (2) = 6. Ostatní nuly = 00.",
+        "chmod 600 id_rsa"
+      ],
+      "explanation": "chmod 600 id_rsa nastaví -rw-------. Nikdo jiný na systému si soukromý klíč nepřečte.",
+      "safety": "safe"
+    },
+    {
+      "id": "perm-06",
+      "mode": "builder",
+      "difficulty": 2,
+      "title": "Symbolické odebrání zápisu skupině (g-w)",
+      "brief": "Odeberte skupině právo zápisu u souboru project.txt symbolickým zápisem.",
+      "concept": "g-w: g = group, - = odebrat, w = write.",
+      "blocks": [
+        { "id": "b1", "text": "chmod", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "g-w", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "project.txt", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "u-w", "type": "arg", "role": "distractor", "misconception": "u-w by odebralo právo vlastníkovi (user), ne skupině." },
+        { "id": "b5", "text": "o-w", "type": "arg", "role": "distractor" }
+      ],
+      "solutions": ["chmod g-w project.txt"],
+      "hints": [
+        "g = group, -w = odebrat zápis.",
+        "chmod g-w project.txt"
+      ],
+      "explanation": "chmod g-w zachová ostatní bity beze změny a pouze zruší zápis pro členy skupiny.",
+      "safety": "safe"
+    },
+    {
+      "id": "perm-07",
+      "mode": "builder",
+      "difficulty": 2,
+      "title": "Změna vlastníka souboru (chown)",
+      "brief": "Změňte vlastníka souboru data.csv na uživatele student.",
+      "concept": "Příkaz chown (change owner) UŽIVATEL SOUBOR nastaví nového vlastníka.",
+      "blocks": [
+        { "id": "b1", "text": "chown", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "student", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "data.csv", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "chmod", "type": "cmd", "role": "distractor" },
+        { "id": "b5", "text": "root", "type": "arg", "role": "distractor" }
+      ],
+      "solutions": ["chown student data.csv"],
+      "hints": [
+        "Příkaz pro změnu vlastníka je chown.",
+        "chown student data.csv"
+      ],
+      "explanation": "chown student data.csv předá vlastnictví souboru účtu student.",
+      "safety": "safe"
+    },
+    {
+      "id": "perm-08",
+      "mode": "builder",
+      "difficulty": 3,
+      "title": "Změna vlastníka i skupiny najednou (chown user:group)",
+      "brief": "Nastavte u souboru web.conf vlastníka www-data a skupinu www-data.",
+      "concept": "chown UŽIVATEL:SKUPINA SOUBOR změní obojí v jediném kroku.",
+      "blocks": [
+        { "id": "b1", "text": "chown", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "www-data:www-data", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "web.conf", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "chgrp", "type": "cmd", "role": "distractor" },
+        { "id": "b5", "text": "chmod", "type": "cmd", "role": "distractor" }
+      ],
+      "solutions": [
+        "chown www-data:www-data web.conf",
+        "chown www-data.www-data web.conf"
+      ],
+      "hints": [
+        "Vlastník a skupina se oddělují dvojtečkou: www-data:www-data.",
+        "chown www-data:www-data web.conf"
+      ],
+      "explanation": "Zápis user:group je standardní zkrácený tvar pro nastavení uživatele i skupiny současně.",
+      "safety": "safe"
+    },
+    {
+      "id": "perm-09",
+      "mode": "builder",
+      "difficulty": 2,
+      "title": "Změna pouze skupiny (chgrp)",
+      "brief": "Změňte skupinu souboru report.pdf na developers.",
+      "concept": "Příkaz chgrp (change group) SKUPINA SOUBOR změní skupinové vlastnictví.",
+      "blocks": [
+        { "id": "b1", "text": "chgrp", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "developers", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "report.pdf", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "setgrp", "type": "cmd", "role": "distractor" },
+        { "id": "b5", "text": "group", "type": "cmd", "role": "distractor" }
+      ],
+      "solutions": [
+        "chgrp developers report.pdf",
+        "chown :developers report.pdf"
+      ],
+      "hints": [
+        "Příkaz je chgrp následovaný jménem skupiny.",
+        "chgrp developers report.pdf"
+      ],
+      "explanation": "chgrp změní skupinové oprávnění bez nutnosti zásahu do uživatelského vlastníka.",
+      "safety": "safe"
+    },
+    {
+      "id": "perm-10",
+      "mode": "builder",
+      "difficulty": 3,
+      "title": "Rekurzivní změna práv celého stromu (-R)",
+      "brief": "Nastavte práva 755 rekurzivně pro celou složku /var/www a všechny její podsložky a soubory.",
+      "concept": "Přepínač -R (recursive) aplikuje změnu na adresář a veškerý jeho vnořený obsah.",
+      "blocks": [
+        { "id": "b1", "text": "chmod", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "-R", "type": "flag", "role": "required" },
+        { "id": "b3", "text": "755", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "/var/www", "type": "arg", "role": "required" },
+        { "id": "b5", "text": "-r", "type": "flag", "role": "distractor", "misconception": "Pozor na velikost písmen! Rekurze v chmod je velké -R." },
+        { "id": "b6", "text": "-a", "type": "flag", "role": "distractor" }
+      ],
+      "solutions": [
+        "chmod -R 755 /var/www",
+        "chmod 755 -R /var/www"
+      ],
+      "hints": [
+        "Rekurzivní přepínač je velké -R.",
+        "chmod -R 755 /var/www"
+      ],
+      "explanation": "chmod -R 755 projde celý strom /var/www a nastaví oprávnění na všech úrovních.",
+      "errorRules": [
+        { "when": "usesBlock:-r", "message": "Pozor na velikost písmen: pro rekurzivní změnu použijte velké '-R'." }
+      ],
+      "safety": "safe"
+    },
+    {
+      "id": "perm-11",
+      "mode": "builder",
+      "difficulty": 3,
+      "title": "Zobrazení výchozí masky práv (umask)",
+      "brief": "Zobrazte aktuální nastavení umask v systému.",
+      "concept": "umask určuje bity práv, které se odečtou od výchozích 666 (soubory) nebo 777 (adresáře).",
+      "blocks": [
+        { "id": "b1", "text": "umask", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "mask", "type": "cmd", "role": "distractor" },
+        { "id": "b3", "text": "getmask", "type": "cmd", "role": "distractor" },
+        { "id": "b4", "text": "-l", "type": "flag", "role": "distractor" }
+      ],
+      "solutions": ["umask"],
+      "hints": [
+        "Samostatný příkaz bez parametrů vypíše aktuální číselnou masku.",
+        "umask"
+      ],
+      "explanation": "umask vypíše např. 0022. Nově vytvořené soubory tak dostanou práva 666 - 022 = 644.",
+      "safety": "safe"
+    },
+    {
+      "id": "perm-12",
+      "mode": "builder",
+      "difficulty": 3,
+      "title": "Nastavení přísné masky umask 027",
+      "brief": "Nastavte umask na hodnotu 027 (ostatní uživatelé nemají k novým souborům žádný přístup).",
+      "concept": "Maska 027 znamená: vlastník nic neodečítá, skupina ztrácí zápis (2), ostatní ztrácí vše (7).",
+      "blocks": [
+        { "id": "b1", "text": "umask", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "027", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "022", "type": "arg", "role": "distractor", "misconception": "022 ponechává ostatním právo čtení." },
+        { "id": "b4", "text": "setmask", "type": "cmd", "role": "distractor" }
+      ],
+      "solutions": ["umask 027"],
+      "hints": [
+        "umask [hodnota]",
+        "umask 027"
+      ],
+      "explanation": "S umask 027 mají nově vytvořené soubory práva 640 a složky 750, což je bezpečnější pro privátní data.",
+      "safety": "safe"
+    }
+  ]
+}

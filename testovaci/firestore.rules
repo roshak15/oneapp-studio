@@ -1,0 +1,78 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ── Pomocné funkce pro autentizaci a autorizaci ───────────
+    
+    // Zkontroluje, zda je uživatel přihlášen
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Zkontroluje, zda je e-mail z ověřené školní domény @skolakrizik.cz
+    function isSchoolUser() {
+      return isSignedIn() &&
+        request.auth.token.email != null &&
+        request.auth.token.email.matches('.*@skolakrizik\\.cz$') &&
+        request.auth.token.email_verified == true;
+    }
+
+    // Zkontroluje, zda je přihlášený uživatel schválený Administrátor
+    function isAdmin() {
+      return isSchoolUser() && request.auth.token.email == "filip.hanel@skolakrizik.cz";
+    }
+
+    // Zkontroluje vlastnictví dokumentu
+    function isOwner(uid) {
+      return isSchoolUser() && request.auth.uid == uid;
+    }
+
+    // ── KOLEKCE: /users/{userId} ──────────────────────────────
+    match /users/{userId} {
+      // Číst svůj profil může vlastní uživatel nebo Admin
+      allow read: if isOwner(userId) || isAdmin();
+      
+      // Vytvořit nový záznam profilu může přihlášený žák pro sebe
+      allow create: if isOwner(userId);
+
+      // Aktualizovat profil může Admin, nebo žák (jen vlastní čítač pokusů)
+      allow update: if isAdmin() || (
+        isOwner(userId) && 
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['attemptCount'])
+      );
+
+      // Mazat uživatelské profily může pouze Admin
+      allow delete: if isAdmin();
+    }
+
+    // ── KOLEKCE: /tests/{testId} ──────────────────────────────
+    match /tests/{testId} {
+      // Studenti čtou pouze AKTIVNÍ testy, skryté testy vidí jen Admin
+      allow read: if isAdmin() || (isSchoolUser() && resource.data.isActive == true);
+
+      // Vytvářet, upravovat a mazat testy může VÝHRADNĚ Admin
+      allow create, update, delete: if isAdmin();
+    }
+
+    // ── KOLEKCE: /attempts/{attemptId} ────────────────────────
+    match /attempts/{attemptId} {
+      // Žák vidí pouze své vlastní výsledky, Admin vidí všechny výsledky
+      allow read: if isAdmin() || (isSchoolUser() && resource.data.uid == request.auth.uid);
+
+      // ZÁPIS POUZE PRO ADMINA / CLOUD FUNCTIONS (Přímý klientský create pro žáky zakázán!)
+      allow create, update, delete: if isAdmin();
+    }
+
+    // ── KOLEKCE: /admins/{adminId}/chats/{sessionId} ──────────
+    match /admins/{adminId}/chats/{sessionId} {
+      // Chatovou historii asistenta smí číst a zapisovat výhradně Admin
+      allow read, write: if isAdmin() && request.auth.uid == adminId;
+    }
+
+    // ── KOLEKCE: /testAnswers/{testId} ────────────────────────
+    match /testAnswers/{testId} {
+      // Tajný klíč správných odpovědí smí číst a zapisovat výhradně Admin
+      allow read, write: if isAdmin();
+    }
+  }
+}
