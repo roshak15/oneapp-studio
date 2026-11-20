@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { StudyDocument, QuizQuestion } from '../types/document';
-import { generateMoodleGift, escapeGift } from '../export/moodleExport';
-import { generateGasScript } from '../export/gasExport';
-import { buildTestPrintHtml } from '../export/testPrintExport';
-import { exportRegistry } from '../export/registry';
+import { StudyDocument, QuizQuestion } from '../core/types/document';
+import { generateMoodleGift, escapeGift } from '../features/publish/exporters/moodleExport';
+import { generateGasScript } from '../features/publish/exporters/gasExport';
+import { buildTestPrintHtml } from '../features/publish/exporters/testPrintExport';
+import { exportRegistry } from '../features/publish/exporters/registry';
 
 describe('Consolidated Export Modules (M1)', () => {
   const sampleQuestions: QuizQuestion[] = [

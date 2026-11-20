@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { extractJson, stripCodeFences, looksLikeMarkdown } from '../utils/jsonExtract';
+import { extractJson, stripCodeFences, looksLikeMarkdown } from '../features/ingest/jsonExtract';
 
 describe('stripCodeFences', () => {
   it('odstraní kompletní obal ```json', () => {

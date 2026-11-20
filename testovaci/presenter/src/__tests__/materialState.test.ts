@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { SAMPLE_DECKS } from '../data/sampleDecks';
-import { SAMPLE_DOCUMENTS } from '../data/sampleDocuments';
-import { materialReducer, type MaterialState } from '../state/materialReducer';
-import { prepareMaterialImport } from '../state/prepareMaterialImport';
-import { MaterialProvider } from '../state/MaterialProvider';
-import { useDeck, useStudyDocument, useMaterialActions } from '../state/materialContext';
+import { SAMPLE_DECKS } from '../services/storage/sampleDecks';
+import { SAMPLE_DOCUMENTS } from '../services/storage/sampleDocuments';
+import { materialReducer, type MaterialState } from '../core/state/materialReducer';
+import { prepareMaterialImport } from '../features/ingest/prepareMaterialImport';
+import { MaterialProvider } from '../core/state/MaterialProvider';
+import { useDeck, useStudyDocument, useMaterialActions } from '../core/state/materialContext';
 
 function initial(): MaterialState {
   return structuredClone({

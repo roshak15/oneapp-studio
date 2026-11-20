@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { sanitizeInlineHtml, safeWebUrl } from '../utils/sanitizer';
-import { buildDocumentPrintHtml } from '../export/printDocument';
-import { StudyDocument } from '../types/document';
+import { sanitizeInlineHtml, safeWebUrl } from '../core/utils/sanitizer';
+import { buildDocumentPrintHtml } from '../features/publish/exporters/printDocument';
+import { StudyDocument } from '../core/types/document';
 
 describe('Bezpečnostní sanitizace (XSS ochrana)', () => {
   describe('sanitizeInlineHtml', () => {

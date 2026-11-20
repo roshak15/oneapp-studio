@@ -1,11 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import * as fs from 'fs';
 import * as path from 'path';
-import { markdownToBundle, cleanPerplexityCitations } from '../utils/markdownImport';
-import { prepareMaterialImport } from '../state/prepareMaterialImport';
-import { generateMoodleGIFT } from '../utils/moodleGenerator';
-import { generateGoogleFormsScript } from '../utils/gasGenerator';
-import { CURRICULUM_CLASSES, SYLLABUS_GRADE_4_KY } from '../data/thematicPlans';
+import { markdownToBundle, cleanPerplexityCitations } from '../features/ingest/markdownImport';
+import { prepareMaterialImport } from '../features/ingest/prepareMaterialImport';
+import { generateMoodleGIFT } from '../features/publish/exporters/moodleGenerator';
+import { generateGoogleFormsScript } from '../features/publish/exporters/gasGenerator';
+import { CURRICULUM_CLASSES, SYLLABUS_GRADE_4_KY } from '../features/curriculum/thematicPlans';
 
 describe('Milestone 6: E2E Curriculum Samples & Material Pack Ingestion', () => {
   const samplesDir = path.resolve(__dirname, '../../public/samples');

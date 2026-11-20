@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { renderMermaidSvg, renderMermaidRaster } from '../utils/mermaid';
+import { renderMermaidSvg, renderMermaidRaster } from '../shared/ui/mermaid';
 
 const mermaid = vi.hoisted(() => ({
   initialize: vi.fn(),

@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import type { StudyDocument } from '../types/document';
-import type { LectureDeck } from '../types/presentation';
+import type { StudyDocument } from '../core/types/document';
+import type { LectureDeck } from '../core/types/presentation';
 import {
   detectJsonKind, normalizeDeck, normalizeDocument, normalizeQuestions,
   normalizeReviewQuestions, normalizeSources, reviewToQuiz,
-} from '../utils/jsonSchema';
-import { validateJson } from '../utils/jsonValidate';
+} from '../features/ingest/jsonSchema';
+import { validateJson } from '../features/ingest/jsonValidate';
 
 const fallbackDeck: LectureDeck = { title: 'Původní', subject: 'PS', author: 'Autor', slides: [] };
 const fallbackDoc: StudyDocument = {

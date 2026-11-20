@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ingestRaw, type LoadJson } from '../utils/ingest';
-import { markdownToBundle } from '../utils/markdownImport';
+import { ingestRaw, type LoadJson } from '../features/ingest/ingest';
+import { markdownToBundle } from '../features/ingest/markdownImport';
 
 describe('typové hranice importu', () => {
   it('nevolá loader pro prázdný a neplatný JSON', () => {

@@ -1,16 +1,16 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createExportRegistry, exportRegistry, type ExportServices } from '../export/registry';
-import { buildRevealHtml } from '../export/revealHtml';
-import { buildDocumentPrintHtml } from '../export/printDocument';
-import { documentToMarkdown } from '../utils/markdownExport';
-import { generateMoodleGift } from '../utils/moodleGenerator';
-import type { StudyDocument } from '../types/document';
-import type { LectureDeck } from '../types/presentation';
+import { createExportRegistry, exportRegistry, type ExportServices } from '../features/publish/exporters/registry';
+import { buildRevealHtml } from '../features/publish/exporters/revealHtml';
+import { buildDocumentPrintHtml } from '../features/publish/exporters/printDocument';
+import { documentToMarkdown } from '../features/publish/exporters/markdownExport';
+import { generateMoodleGift } from '../features/publish/exporters/moodleGenerator';
+import type { StudyDocument } from '../core/types/document';
+import type { LectureDeck } from '../core/types/presentation';
 
 // Import registry nesmí načíst těžký exportér ani publikační službu.
-vi.mock('../export/pptxExport', () => { throw new Error('Předčasné načtení PPTX exportéru.'); });
-vi.mock('../export/classroomPublish', () => { throw new Error('Test nesmí načíst publikační službu.'); });
+vi.mock('../features/publish/exporters/pptxExport', () => { throw new Error('Předčasné načtení PPTX exportéru.'); });
+vi.mock('../features/publish/exporters/classroomPublish', () => { throw new Error('Test nesmí načíst publikační službu.'); });
 
 const deck: LectureDeck = {
   title: 'České sítě',

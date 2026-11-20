@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { CURRICULUM_CLASSES, getSyllabusForClass, SYLLABUS_GRADE_4_KY } from '../data/thematicPlans';
-import { QuizQuestion } from '../types/document';
+import { CURRICULUM_CLASSES, getSyllabusForClass, SYLLABUS_GRADE_4_KY } from '../features/curriculum/thematicPlans';
+import { QuizQuestion } from '../core/types/document';
 
 describe('Curriculum Taxonomy & Student Quiz Runner Logic', () => {
   describe('Curriculum Taxonomy (4 Tracks)', () => {

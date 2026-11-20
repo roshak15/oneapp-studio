@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { buildBundle, normalizeDeck } from '../utils/jsonSchema';
-import { SAMPLE_DOCUMENTS } from '../data/sampleDocuments';
-import { deckToStudyDocument, studyDocumentToDeck } from '../utils/documentConverter';
+import { buildBundle, normalizeDeck } from '../features/ingest/jsonSchema';
+import { SAMPLE_DOCUMENTS } from '../services/storage/sampleDocuments';
+import { deckToStudyDocument, studyDocumentToDeck } from '../features/studio/documentConverter';
 
 const slide = { id: 's1', title: 'Definice', type: 'theory', content: { bullet_points: ['Pojem'] } };
 

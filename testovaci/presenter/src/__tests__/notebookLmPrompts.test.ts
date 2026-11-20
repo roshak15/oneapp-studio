@@ -1,14 +1,14 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { GeneratorModal } from '../components/GeneratorModal';
-import { NotificationContext } from '../components/notifications/useNotifications';
-import { createNotificationStore } from '../components/notifications/store';
-import { SAMPLE_DOCUMENTS } from '../data/sampleDocuments';
-import type { DocumentSection, QuizQuestion } from '../types/document';
-import type { Slide, SlideContent, SlideType } from '../types/presentation';
-import { detectJsonKind, normalizeDeck, normalizeDocument, normalizeQuestions } from '../utils/jsonSchema';
-import { validateJson } from '../utils/jsonValidate';
+import { GeneratorModal } from '../features/ai/GeneratorModal';
+import { NotificationContext } from '../shared/ui/notifications/useNotifications';
+import { createNotificationStore } from '../shared/ui/notifications/store';
+import { SAMPLE_DOCUMENTS } from '../services/storage/sampleDocuments';
+import type { DocumentSection, QuizQuestion } from '../core/types/document';
+import type { Slide, SlideContent, SlideType } from '../core/types/presentation';
+import { detectJsonKind, normalizeDeck, normalizeDocument, normalizeQuestions } from '../features/ingest/jsonSchema';
+import { validateJson } from '../features/ingest/jsonValidate';
 import {
   UNIVERSAL_NOTEBOOKLM_PROMPT,
   UNIVERSAL_NOTEBOOKLM_PROMPT_V2,
@@ -17,7 +17,7 @@ import {
   buildDeckPrompt,
   buildDocumentPrompt,
   buildQuestionsPrompt,
-} from '../utils/prompts';
+} from '../features/ai/prompts';
 
 const TOPIC = 'Základy počítačových sítí';
 const SUBJECT = 'Informační technologie';

@@ -18,7 +18,7 @@ import {
   clearGitHubPat,
   getGitHubTokenSource,
   clearAllGitHubTokens,
-} from '../utils/githubPublisher';
+} from '../features/publish/githubPublisher';
 
 describe('githubPublisher - token management', () => {
   beforeEach(() => {

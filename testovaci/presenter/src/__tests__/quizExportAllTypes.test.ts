@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { generateMoodleGift } from '../utils/moodleGenerator';
-import { generateGasScript } from '../utils/gasGenerator';
-import { StudyDocument } from '../types/document';
+import { generateMoodleGift } from '../features/publish/exporters/moodleGenerator';
+import { generateGasScript } from '../features/publish/exporters/gasGenerator';
+import { StudyDocument } from '../core/types/document';
 
 describe('Export testů do Moodle GIFT a Google Apps Script (všech 5 typů otázek)', () => {
   const sampleDoc: StudyDocument = {

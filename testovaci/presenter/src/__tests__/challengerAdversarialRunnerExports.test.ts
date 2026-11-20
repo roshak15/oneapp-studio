@@ -1,13 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import * as vm from 'vm';
-import { StudyDocument, QuizQuestion } from '../types/document';
-import { generateMoodleGift, escapeGift } from '../export/moodleExport';
-import { generateGasScript } from '../export/gasExport';
-import { extractJson, extractJsonValue } from '../utils/jsonExtract';
-import { AiManager } from '../ai/AiManager';
-import { GeminiProvider } from '../ai/providers/GeminiProvider';
-import { OpenAiProvider } from '../ai/providers/OpenAiProvider';
-import { ClaudeProvider } from '../ai/providers/ClaudeProvider';
+import { StudyDocument, QuizQuestion } from '../core/types/document';
+import { generateMoodleGift, escapeGift } from '../features/publish/exporters/moodleExport';
+import { generateGasScript } from '../features/publish/exporters/gasExport';
+import { extractJson, extractJsonValue } from '../features/ingest/jsonExtract';
+import { AiManager } from '../features/ai/AiManager';
+import { GeminiProvider } from '../features/ai/providers/GeminiProvider';
+import { OpenAiProvider } from '../features/ai/providers/OpenAiProvider';
+import { ClaudeProvider } from '../features/ai/providers/ClaudeProvider';
 
 /**
  * Challenger 2 Adversarial Stress-Test Suite

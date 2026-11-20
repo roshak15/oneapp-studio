@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { cleanPerplexityCitations, markdownToBundle } from '../utils/markdownImport';
-import { prepareMaterialImport } from '../state/prepareMaterialImport';
-import type { QuizQuestion, StudyDocument } from '../types/document';
-import type { Slide } from '../types/presentation';
+import { cleanPerplexityCitations, markdownToBundle } from '../features/ingest/markdownImport';
+import { prepareMaterialImport } from '../features/ingest/prepareMaterialImport';
+import type { QuizQuestion, StudyDocument } from '../core/types/document';
+import type { Slide } from '../core/types/presentation';
 
 describe('Adversarial Stress Test: Citations & Ingest Engine', () => {
   describe('1. Citation Stripping Edge Cases & Malformed Brackets', () => {

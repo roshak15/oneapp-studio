@@ -1,18 +1,18 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { PresentationSupplement, PresentationViewer } from '../components/PresentationViewer';
-import { SlideContentBlocks } from '../slides/SlideContentBlocks';
-import { buildRevealHtml } from '../export/revealHtml';
-import { normalizeDeck } from '../utils/jsonSchema';
-import { OP2_BLUE, OP2_LOGO_PNG_DATA_URI, OP2_LOGO_SVG_DATA_URI } from '../theme/op2Brand';
-import type { LectureDeck, Slide, SlideContent, SlideType } from '../types/presentation';
-import op2Css from '../theme/op2.css?raw';
+import { PresentationSupplement, PresentationViewer } from '../features/presenter/PresentationViewer';
+import { SlideContentBlocks } from '../features/presenter/SlideContentBlocks';
+import { buildRevealHtml } from '../features/publish/exporters/revealHtml';
+import { normalizeDeck } from '../features/ingest/jsonSchema';
+import { OP2_BLUE, OP2_LOGO_PNG_DATA_URI, OP2_LOGO_SVG_DATA_URI } from '../shared/theme/op2Brand';
+import type { LectureDeck, Slide, SlideContent, SlideType } from '../core/types/presentation';
+import op2Css from '../shared/theme/op2.css?raw';
 
 // Vitest's node environment otherwise stubs all CSS imports, including ?raw.
-vi.mock('../theme/op2.css?raw', async () => {
+vi.mock('../shared/theme/op2.css?raw', async () => {
   const { readFileSync } = await import('node:fs');
-  return { default: readFileSync(new URL('../theme/op2.css', import.meta.url), 'utf8') };
+  return { default: readFileSync(new URL('../shared/theme/op2.css', import.meta.url), 'utf8') };
 });
 
 const sample: LectureDeck = {

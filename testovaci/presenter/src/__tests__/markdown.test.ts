@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { markdownToBundle } from '../utils/markdownImport';
-import { documentToMarkdown } from '../utils/markdownExport';
-import { detectJsonKind } from '../utils/jsonSchema';
-import { SAMPLE_DOCUMENTS } from '../data/sampleDocuments';
+import { markdownToBundle } from '../features/ingest/markdownImport';
+import { documentToMarkdown } from '../features/publish/exporters/markdownExport';
+import { detectJsonKind } from '../features/ingest/jsonSchema';
+import { SAMPLE_DOCUMENTS } from '../services/storage/sampleDocuments';
 
 const MD = `# Směrování v IP sítích
 

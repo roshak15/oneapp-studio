@@ -1,17 +1,17 @@
 import PptxGenJS from 'pptxgenjs';
 import JSZip from 'jszip';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { buildDeckPptx, exportDeckIntoTemplate } from '../export/pptxExport';
+import { buildDeckPptx, exportDeckIntoTemplate } from '../features/publish/exporters/pptxExport';
 import {
   addOp2Footer, composeSlideContent, DARK_THEME, OP2_THEME,
   OP2_CONTENT_BOTTOM, OP2_FOOTER_Y, SLIDE_W, SLIDE_H, rasterizeSvgImage,
-} from '../utils/pptxComposer';
-import { OP2_LOGO_PNG_DATA_URI } from '../theme/op2Brand';
-import type { LectureDeck, Slide, SlideContent, SlideType } from '../types/presentation';
-import { renderMermaidRaster } from '../utils/mermaid';
+} from '../features/publish/exporters/pptxComposer';
+import { OP2_LOGO_PNG_DATA_URI } from '../shared/theme/op2Brand';
+import type { LectureDeck, Slide, SlideContent, SlideType } from '../core/types/presentation';
+import { renderMermaidRaster } from '../shared/ui/mermaid';
 
-vi.mock('../utils/mermaid', async (importOriginal) => {
-  const original = await importOriginal<typeof import('../utils/mermaid')>();
+vi.mock('../shared/ui/mermaid', async (importOriginal) => {
+  const original = await importOriginal<typeof import('../shared/ui/mermaid')>();
   return { ...original, renderMermaidRaster: vi.fn().mockResolvedValue(null) };
 });
 

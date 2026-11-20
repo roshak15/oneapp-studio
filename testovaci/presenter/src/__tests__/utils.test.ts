@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { escapeHtml, stripHtmlTags } from '../utils/html';
-import { fileStem, slugify } from '../utils/download';
-import { cleanMermaid } from '../utils/mermaid';
-import { detectSubjectTheme, SUBJECT_THEMES } from '../theme/subjectTheme';
-import { createId } from '../utils/ids';
+import { escapeHtml, stripHtmlTags } from '../core/utils/html';
+import { fileStem, slugify } from '../core/utils/download';
+import { cleanMermaid } from '../shared/ui/mermaid';
+import { detectSubjectTheme, SUBJECT_THEMES } from '../shared/theme/subjectTheme';
+import { createId } from '../core/utils/ids';
 
 describe('html', () => {
   it('escapeHtml', () => {

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { ContentPackSchema } from '../cmdlab/types/content';
+import { ContentPackSchema } from '../features/cmdlab/types/content';
 import {
   CMDLAB_PACK_IDS,
   CMDLAB_PACK_LABELS,
@@ -12,11 +12,11 @@ import {
   getDefaultCmdLabPackForClass,
   getRecommendedCmdLabPacks,
   resolveCmdLabPackFromSearch,
-} from '../cmdlab/packCatalog';
-import { useGameStore } from '../cmdlab/store/gameStore';
-import { prepareMaterialImport } from '../state/prepareMaterialImport';
-import { CmdLabWorkspace } from '../cmdlab/CmdLabWorkspace';
-import { App } from '../App';
+} from '../features/cmdlab/packCatalog';
+import { useGameStore } from '../features/cmdlab/store/gameStore';
+import { prepareMaterialImport } from '../features/ingest/prepareMaterialImport';
+import { CmdLabWorkspace } from '../features/cmdlab/CmdLabWorkspace';
+import { App } from '../app/App';
 
 const PRESENTER_ROOT = resolve(__dirname, '../..');
 
@@ -109,32 +109,38 @@ describe('CmdLab integration & code-splitting guarantees', () => {
   });
 
   it('preserves lazy boundaries in App.tsx, MaterialPanels.tsx, pptxMasterInjector.ts, and export/registry.ts', () => {
-    const appSrc = readFileSync(resolve(PRESENTER_ROOT, 'src/App.tsx'), 'utf-8');
-    expect(appSrc).toContain("import('./cmdlab/CmdLabWorkspace')");
-    expect(appSrc).toContain("import('./components/UniversalIngestHub')");
-    expect(appSrc).toContain("import('./components/StudentQuizRunner')");
-    expect(appSrc).toContain("import('./components/AiStudio')");
+    const appSrc = readFileSync(resolve(PRESENTER_ROOT, 'src/app/App.tsx'), 'utf-8');
+    expect(appSrc).toContain("import('../features/cmdlab/CmdLabWorkspace')");
+    expect(appSrc).toContain("import('../features/ingest/UniversalIngestHub')");
+    expect(appSrc).toContain("import('../features/quiz/StudentQuizRunner')");
+    expect(appSrc).toContain("import('../features/ai/AiStudio')");
     expect(appSrc).not.toMatch(/^import\s+\{[^}]*CmdLabWorkspace[^}]*\}\s+from/m);
 
-    const panelsSrc = readFileSync(resolve(PRESENTER_ROOT, 'src/components/MaterialPanels.tsx'), 'utf-8');
+    const panelsSrc = readFileSync(resolve(PRESENTER_ROOT, 'src/features/studio/MaterialPanels.tsx'), 'utf-8');
     expect(panelsSrc).toContain("import('./DocumentEditor')");
-    expect(panelsSrc).toContain("import('./DocumentViewer')");
+    expect(panelsSrc).toContain("import('../presenter/DocumentViewer')");
     expect(panelsSrc).toContain("import('./TestEditor')");
-    expect(panelsSrc).toContain("import('./TestViewer')");
-    expect(panelsSrc).toContain("import('./ExportScreen')");
-    expect(panelsSrc).toContain("import('../utils/documentConverter')");
+    expect(panelsSrc).toContain("import('../quiz/TestViewer')");
+    expect(panelsSrc).toContain("import('../publish/ExportScreen')");
+    expect(panelsSrc).toContain("import('./documentConverter')");
 
-    const injectorSrc = readFileSync(resolve(PRESENTER_ROOT, 'src/utils/pptxMasterInjector.ts'), 'utf-8');
+    const injectorSrc = readFileSync(
+      resolve(PRESENTER_ROOT, 'src/features/publish/exporters/pptxMasterInjector.ts'),
+      'utf-8'
+    );
     expect(injectorSrc).not.toMatch(/^import\s+PptxGenJS\s+from\s+['"]pptxgenjs['"]/m);
     expect(injectorSrc).toContain("await import('pptxgenjs')");
 
-    const registrySrc = readFileSync(resolve(PRESENTER_ROOT, 'src/export/registry.ts'), 'utf-8');
+    const registrySrc = readFileSync(
+      resolve(PRESENTER_ROOT, 'src/features/publish/exporters/registry.ts'),
+      'utf-8'
+    );
     expect(registrySrc).not.toMatch(/^(?!import\s+type\b)import\s+.*from\s+['"]\.\/pptxExport['"]/m);
     expect(registrySrc).not.toMatch(/^(?!import\s+type\b)import\s+.*from\s+['"]\.\/classroomPublish['"]/m);
   });
 
   it('gates lazy modals in App.tsx and routes Vite virtual helpers out of vendor-jspdf', () => {
-    const appSrc = readFileSync(resolve(PRESENTER_ROOT, 'src/App.tsx'), 'utf-8');
+    const appSrc = readFileSync(resolve(PRESENTER_ROOT, 'src/app/App.tsx'), 'utf-8');
     expect(appSrc).toContain('{isGeneratorOpen && (');
     expect(appSrc).toContain('{isStorageOpen && (');
     expect(appSrc).toContain('{isExportOpen && (');
@@ -664,9 +670,9 @@ describe('CmdLab integration & code-splitting guarantees', () => {
 
     beforeAll(async () => {
       await Promise.all([
-        import('../cmdlab/CmdLabWorkspace'),
-        import('../components/GeminiAssistant'),
-        import('../components/CurriculumSelectorModal'),
+        import('../features/cmdlab/CmdLabWorkspace'),
+        import('../features/ai/GeminiAssistant'),
+        import('../features/curriculum/CurriculumSelectorModal'),
       ]);
     }, 15_000);
 

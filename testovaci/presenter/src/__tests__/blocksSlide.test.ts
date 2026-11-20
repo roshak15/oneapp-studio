@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { normalizeDeck } from '../utils/jsonSchema';
-import { parseSingleSlideJson } from '../utils/singleSlideJson';
-import { Slide } from '../types/presentation';
+import { normalizeDeck } from '../features/ingest/jsonSchema';
+import { parseSingleSlideJson } from '../features/studio/singleSlideJson';
+import { Slide } from '../core/types/presentation';
 
 describe('Snímek typu blocks (Informační bloky / Karty)', () => {
   it('normalizeDeck zachová typ blocks a jeho strukturu', () => {

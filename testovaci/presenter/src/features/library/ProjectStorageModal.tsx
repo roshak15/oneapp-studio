@@ -1,0 +1,276 @@
+import React, { useState } from 'react';
+import {
+  X,
+  Database,
+  Plus,
+  Trash2,
+  Download,
+  Upload,
+  Calendar,
+  Layers,
+  FileText,
+  AlertCircle
+} from 'lucide-react';
+import { LectureDeck } from '../../core/types/presentation';
+import { StudyDocument } from '../../core/types/document';
+import {
+  listSavedProjects,
+  saveProjectSlot,
+  loadProjectSlot,
+  deleteProjectSlot,
+  SavedProjectMeta,
+} from '../../services/storage/localProject';
+import { useNotifications } from '../../shared/ui/notifications';
+import { fireConfetti } from '../../shared/ui/confetti';
+
+interface ProjectStorageModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  deck: LectureDeck;
+  document: StudyDocument;
+  onLoadProject: (deck: LectureDeck, doc: StudyDocument) => void;
+}
+
+export const ProjectStorageModal: React.FC<ProjectStorageModalProps> = ({
+  isOpen,
+  onClose,
+  deck,
+  document: doc,
+  onLoadProject,
+}) => {
+  const notifications = useNotifications();
+  const [projects, setProjects] = useState<SavedProjectMeta[]>(() => listSavedProjects());
+  const [projectName, setProjectName] = useState(() => deck.title || 'Nová prezentace');
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [prevOpen, setPrevOpen] = useState(isOpen);
+
+  if (isOpen !== prevOpen) {
+    setPrevOpen(isOpen);
+    if (isOpen) {
+      const list = listSavedProjects();
+      setProjects(list);
+      if (!selectedId && list.length > 0) {
+        setSelectedId(list[0].id);
+      }
+      setProjectName(deck.title || 'Nová prezentace');
+    }
+  }
+
+  const refreshList = () => {
+    const list = listSavedProjects();
+    setProjects(list);
+    if (!selectedId && list.length > 0) {
+      setSelectedId(list[0].id);
+    }
+  };
+
+  if (!isOpen) return null;
+
+  const handleSaveCurrent = (asNew = false) => {
+    const targetId = asNew || !selectedId ? `proj-${Date.now()}` : selectedId;
+    const name = projectName.trim() || deck.title || 'Uložený projekt';
+    saveProjectSlot(targetId, name, deck, doc);
+    setSelectedId(targetId);
+    refreshList();
+    notifications.success(`Projekt „${name}“ byl uložen do prohlížeče!`);
+    fireConfetti({ particleCount: 50, spread: 60, origin: { y: 0.7 } });
+  };
+
+  const handleLoadSelected = (idToLoad: string) => {
+    const data = loadProjectSlot(idToLoad);
+    if (!data) {
+      notifications.error('Nepodařilo se načíst vybraný projekt.');
+      return;
+    }
+    onLoadProject(data.deck, data.document);
+    notifications.success(`Projekt „${data.name}“ byl úspěšně načten.`);
+    fireConfetti({ particleCount: 60, spread: 65, origin: { y: 0.7 } });
+    onClose();
+  };
+
+  const handleDelete = (idToDelete: string, name: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (window.confirm(`Opravdu smazat projekt „${name}“ z paměti prohlížeče?`)) {
+      deleteProjectSlot(idToDelete);
+      const remaining = listSavedProjects();
+      setProjects(remaining);
+      if (selectedId === idToDelete) {
+        setSelectedId(remaining.length > 0 ? remaining[0].id : null);
+      }
+      notifications.info(`Projekt „${name}“ byl smazán.`);
+    }
+  };
+
+  const formatDate = (timestamp: number) => {
+    const date = new Date(timestamp);
+    return date.toLocaleString('cs-CZ', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+      <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl w-full max-w-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+        
+        {/* Header */}
+        <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-surface-2)]">
+          <div className="flex items-center gap-2.5 text-[var(--primary)]">
+            <div className="p-2 rounded-xl bg-[var(--primary-highlight)]">
+              <Database className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="text-base font-bold text-[var(--text-primary)]">
+                Správce projektů v prohlížeči
+              </h2>
+              <p className="text-xs text-[var(--text-muted)]">
+                Ulož si rozpracované prezentace lokálně do počítače a kdykoliv se k nim vrať.
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={onClose}
+            className="p-1.5 rounded-lg hover:bg-[var(--bg-inset)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Sekce: Uložit aktuální */}
+        <div className="p-5 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+          <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1.5">
+            Název pro uložení aktuálního projektu
+          </label>
+          <div className="flex gap-2">
+            <input
+              type="text"
+              value={projectName}
+              onChange={(e) => setProjectName(e.target.value)}
+              placeholder="Zadej název prezentace..."
+              className="input-field flex-1 px-3 py-2 text-xs rounded-xl"
+            />
+            <button
+              onClick={() => handleSaveCurrent(true)}
+              className="btn-primary px-4 py-2 text-xs flex items-center gap-1.5 whitespace-nowrap"
+            >
+              <Plus className="w-4 h-4" /> Uložit jako nový
+            </button>
+            {selectedId && (
+              <button
+                onClick={() => handleSaveCurrent(false)}
+                className="btn-secondary px-3 py-2 text-xs flex items-center gap-1.5 whitespace-nowrap"
+                title="Přepsat aktuálně vybraný slot"
+              >
+                <Upload className="w-3.5 h-3.5" /> Přepsat vybraný
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Seznam uložených projektů */}
+        <div className="flex-1 overflow-y-auto p-5 space-y-2.5">
+          <div className="flex items-center justify-between mb-1">
+            <span className="text-xs font-bold text-[var(--text-secondary)]">
+              Uložené projekty ({projects.length})
+            </span>
+          </div>
+
+          {projects.length === 0 ? (
+            <div className="text-center py-10 px-4 rounded-xl border border-dashed border-[var(--border-default)] bg-[var(--bg-inset)]">
+              <Database className="w-8 h-8 mx-auto text-[var(--text-muted)] opacity-50 mb-2" />
+              <p className="text-xs font-semibold text-[var(--text-secondary)]">Zatím žádný uložený projekt</p>
+              <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
+                Pomocí formuláře výše můžeš uložit aktuální stav své práce.
+              </p>
+            </div>
+          ) : (
+            projects.map((proj) => {
+              const isSelected = selectedId === proj.id;
+              return (
+                <div
+                  key={proj.id}
+                  onClick={() => setSelectedId(proj.id)}
+                  className={`group p-3.5 rounded-xl border transition-all flex items-center justify-between cursor-pointer ${
+                    isSelected
+                      ? 'bg-[var(--primary-highlight)] border-[var(--primary)] text-[var(--text-primary)] shadow-sm'
+                      : 'bg-[var(--bg-surface-2)] border-[var(--border-subtle)] hover:border-[var(--border-default)]'
+                  }`}
+                >
+                  <div className="flex items-start gap-3 min-w-0">
+                    <div className={`p-2 rounded-lg shrink-0 mt-0.5 ${
+                      isSelected
+                        ? 'bg-[var(--primary)] text-[var(--primary-text-on)]'
+                        : 'bg-[var(--bg-inset)] text-[var(--text-secondary)]'
+                    }`}>
+                      <Layers className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <h4 className="text-xs font-bold truncate text-[var(--text-primary)]">
+                          {proj.name}
+                        </h4>
+                        {proj.subject && (
+                          <span className="text-[10px] px-1.5 py-0.2 rounded bg-[var(--bg-inset)] text-[var(--text-muted)] shrink-0">
+                            {proj.subject}
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-3 mt-1 text-[11px] text-[var(--text-muted)]">
+                        <span className="flex items-center gap-1">
+                          <Layers className="w-3 h-3" /> {proj.slidesCount} snímků
+                        </span>
+                        {proj.sectionsCount > 0 && (
+                          <span className="flex items-center gap-1">
+                            <FileText className="w-3 h-3" /> {proj.sectionsCount} kapitol
+                          </span>
+                        )}
+                        <span className="flex items-center gap-1">
+                          <Calendar className="w-3 h-3" /> {formatDate(proj.updatedAt)}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-1.5 shrink-0 ml-3">
+                    <button
+                      onClick={() => handleLoadSelected(proj.id)}
+                      className="btn-primary px-3 py-1.5 text-xs flex items-center gap-1 font-semibold"
+                      title="Načíst tento projekt do studia"
+                    >
+                      <Download className="w-3.5 h-3.5" /> Načíst
+                    </button>
+                    <button
+                      onClick={(e) => handleDelete(proj.id, proj.name, e)}
+                      className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-red-500 hover:bg-red-500/10 transition-colors"
+                      title="Smazat projekt"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {/* Footer */}
+        <div className="flex items-center justify-between px-6 py-3.5 border-t border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-xs text-[var(--text-muted)]">
+          <div className="flex items-center gap-1.5">
+            <AlertCircle className="w-3.5 h-3.5" />
+            <span>Data zůstávají pouze ve tvém webovém prohlížeči.</span>
+          </div>
+          <button
+            onClick={onClose}
+            className="btn-secondary px-4 py-1.5 text-xs"
+          >
+            Zavřít
+          </button>
+        </div>
+
+      </div>
+    </div>
+  );
+};

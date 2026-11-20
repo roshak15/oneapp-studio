@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { buildRevealHtml } from '../export/revealHtml';
-import { SAMPLE_DECKS } from '../data/sampleDecks';
-import { LectureDeck } from '../types/presentation';
+import { buildRevealHtml } from '../features/publish/exporters/revealHtml';
+import { SAMPLE_DECKS } from '../services/storage/sampleDecks';
+import { LectureDeck } from '../core/types/presentation';
 
 const deck = Object.values(SAMPLE_DECKS)[0];
 

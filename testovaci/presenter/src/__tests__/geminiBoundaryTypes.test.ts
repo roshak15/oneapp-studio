@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_GEMINI_MODEL, generateWithGemini, loadGeminiSettings } from '../utils/geminiBridge';
+import { DEFAULT_GEMINI_MODEL, generateWithGemini, loadGeminiSettings } from '../features/ai/geminiBridge';
 
 beforeEach(() => {
   vi.stubEnv('VITE_GEMINI_API_KEY', '');

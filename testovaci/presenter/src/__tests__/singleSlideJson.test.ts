@@ -1,10 +1,10 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import type { LectureDeck, Slide, SlideContent, SlideType } from '../types/presentation';
-import { SlideEditor } from '../components/SlideEditor';
-import { SingleSlideJsonEditor } from '../components/SingleSlideJsonEditor';
-import { parseSingleSlideJson, replaceSingleSlide } from '../utils/singleSlideJson';
+import type { LectureDeck, Slide, SlideContent, SlideType } from '../core/types/presentation';
+import { SlideEditor } from '../features/studio/SlideEditor';
+import { SingleSlideJsonEditor } from '../features/studio/SingleSlideJsonEditor';
+import { parseSingleSlideJson, replaceSingleSlide } from '../features/studio/singleSlideJson';
 
 const mixedContent: SlideContent = {
   bullet_points: ['První bod', '<strong>Druhý bod</strong>'],

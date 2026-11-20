@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { detectJsonKind, normalizeDeck, normalizeQuestions, normalizeDocument } from '../utils/jsonSchema';
-import { SAMPLE_DECKS } from '../data/sampleDecks';
-import { SAMPLE_DOCUMENTS } from '../data/sampleDocuments';
+import { detectJsonKind, normalizeDeck, normalizeQuestions, normalizeDocument } from '../features/ingest/jsonSchema';
+import { SAMPLE_DECKS } from '../services/storage/sampleDecks';
+import { SAMPLE_DOCUMENTS } from '../services/storage/sampleDocuments';
 
 const sampleDeck = Object.values(SAMPLE_DECKS)[0];
 const sampleDoc = Object.values(SAMPLE_DOCUMENTS)[0];

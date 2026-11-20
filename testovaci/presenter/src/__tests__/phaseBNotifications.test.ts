@@ -4,7 +4,7 @@ import {
   createNotificationStore,
   notificationReducer,
   type NotificationItem,
-} from '../components/notifications/store';
+} from '../shared/ui/notifications/store';
 
 beforeEach(() => { vi.useFakeTimers(); });
 afterEach(() => { vi.clearAllTimers(); vi.useRealTimers(); });

@@ -1,9 +1,9 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { AiManager } from '../ai/AiManager';
-import { GeminiProvider } from '../ai/providers/GeminiProvider';
-import { OpenAiProvider } from '../ai/providers/OpenAiProvider';
-import { ClaudeProvider } from '../ai/providers/ClaudeProvider';
-import { OllamaProvider } from '../ai/providers/OllamaProvider';
+import { AiManager } from '../features/ai/AiManager';
+import { GeminiProvider } from '../features/ai/providers/GeminiProvider';
+import { OpenAiProvider } from '../features/ai/providers/OpenAiProvider';
+import { ClaudeProvider } from '../features/ai/providers/ClaudeProvider';
+import { OllamaProvider } from '../features/ai/providers/OllamaProvider';
 
 describe('Pluggable AI API Interface (M4 / R2)', () => {
   let aiManager: AiManager;

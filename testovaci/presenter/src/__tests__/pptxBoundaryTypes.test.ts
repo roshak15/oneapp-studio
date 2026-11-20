@@ -1,8 +1,8 @@
 import PptxGenJS from 'pptxgenjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { addSlideFooter, addSlideTitle, composeSlideContent, LIGHT_THEME } from '../utils/pptxComposer';
-import { normalizeDeck } from '../utils/jsonSchema';
-import { injectIntoMasterPptxTemplate } from '../utils/pptxMasterInjector';
+import { addSlideFooter, addSlideTitle, composeSlideContent, LIGHT_THEME } from '../features/publish/exporters/pptxComposer';
+import { normalizeDeck } from '../features/ingest/jsonSchema';
+import { injectIntoMasterPptxTemplate } from '../features/publish/exporters/pptxMasterInjector';
 
 afterEach(() => vi.restoreAllMocks());
 

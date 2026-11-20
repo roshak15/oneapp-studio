@@ -8,7 +8,7 @@ import {
   saveProject,
   loadProject,
   deleteProject,
-} from '../utils/localProject';
+} from '../services/storage/localProject';
 import {
   pushHistorySnapshot,
   undoHistory,
@@ -16,11 +16,11 @@ import {
   canUndoHistory,
   canRedoHistory,
   clearHistory,
-} from '../utils/historyStorage';
-import { LectureDeck } from '../types/presentation';
-import { StudyDocument } from '../types/document';
-import { SAMPLE_DECKS } from '../data/sampleDecks';
-import { SAMPLE_DOCUMENTS } from '../data/sampleDocuments';
+} from '../services/storage/historyStorage';
+import { LectureDeck } from '../core/types/presentation';
+import { StudyDocument } from '../core/types/document';
+import { SAMPLE_DECKS } from '../services/storage/sampleDecks';
+import { SAMPLE_DOCUMENTS } from '../services/storage/sampleDocuments';
 
 const dummyDeck: LectureDeck = structuredClone(SAMPLE_DECKS.os_processes);
 const dummyDoc: StudyDocument = structuredClone(SAMPLE_DOCUMENTS.os_processes);

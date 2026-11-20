@@ -2,10 +2,10 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { Code2, FileText, Image, MonitorPlay, Network, Terminal } from 'lucide-react';
-import type { LectureDeck, Slide, SlideContent, SlideType } from '../types/presentation';
-import { SlideEditor } from '../components/SlideEditor';
-import { PresentationViewer } from '../components/PresentationViewer';
-import { SlideContentBlocks } from '../slides/SlideContentBlocks';
+import type { LectureDeck, Slide, SlideContent, SlideType } from '../core/types/presentation';
+import { SlideEditor } from '../features/studio/SlideEditor';
+import { PresentationViewer } from '../features/presenter/PresentationViewer';
+import { SlideContentBlocks } from '../features/presenter/SlideContentBlocks';
 import {
   createDefaultSlideContent,
   getSlideDefinition,
@@ -13,7 +13,7 @@ import {
   quickAddSlideTypes,
   slideRegistry,
   slideTypeOptions,
-} from '../slides/registry';
+} from '../features/presenter/registry';
 
 const slideTypes: SlideType[] = [
   'theory', 'code_walkthrough', 'terminal_output', 'network_topology', 'table', 'embed', 'image', 'blocks',

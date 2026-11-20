@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { markdownToBundle, cleanPerplexityCitations } from '../utils/markdownImport';
-import { extractJsonValue } from '../utils/jsonExtract';
-import { prepareMaterialImport } from '../state/prepareMaterialImport';
-import type { QuizQuestion, StudyDocument } from '../types/document';
-import type { Slide } from '../types/presentation';
+import { markdownToBundle, cleanPerplexityCitations } from '../features/ingest/markdownImport';
+import { extractJsonValue } from '../features/ingest/jsonExtract';
+import { prepareMaterialImport } from '../features/ingest/prepareMaterialImport';
+import type { QuizQuestion, StudyDocument } from '../core/types/document';
+import type { Slide } from '../core/types/presentation';
 
 describe('Universal Ingest Hub & R3 Markdown Parser', () => {
   describe('Perplexity Citation Cleaning', () => {
