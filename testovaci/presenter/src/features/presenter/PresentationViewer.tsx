@@ -77,11 +77,7 @@ export const PresentationViewer: React.FC<PresentationViewerProps> = ({
     selectionKey: string;
     mode: 'slide' | 'cover' | 'sources';
   }>({ selectionKey, mode: 'slide' });
-  // Lokální náhled úvodu/zdrojů nikdy nepoužívá virtuální index v App.
-  // Podmíněné srovnání při renderu resetuje jen režim, ne poznámky/vodotisk.
-  if (preview.selectionKey !== selectionKey) {
-    setPreview({ selectionKey, mode: 'slide' });
-  }
+  // Odvození režimu podle aktuálního klíče snímku bez mutace stavu během renderu.
   const mode = preview.selectionKey === selectionKey ? preview.mode : 'slide';
   const setMode = (next: typeof mode) => setPreview({ selectionKey, mode: next });
   const isOp2 = deck.template === 'op2';

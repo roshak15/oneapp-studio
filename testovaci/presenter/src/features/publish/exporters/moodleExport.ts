@@ -44,7 +44,7 @@ export const generateMoodleGift = (docOrQuestions: StudyDocument | QuizQuestion[
     return '// Žádné otázky nebyly nalezeny.';
   }
 
-  let gift = `// Moodle GIFT formát pro import\n// Kurz: ${(doc.subject || '').replace(/\r?\n/g, ' ')}\n// Téma: ${(doc.title || '').replace(/\r?\n/g, ' ')}\n\n`;
+  let gift = `// Moodle GIFT formát pro import\n// Kurz: ${(doc.subject || '').replace(/[\r\n\u2028\u2029]+/g, ' ')}\n// Téma: ${(doc.title || '').replace(/[\r\n\u2028\u2029]+/g, ' ')}\n\n`;
 
   doc.quiz_bank.forEach((q: QuizQuestion, i) => {
     const title = `::Otázka ${i + 1}:: ${escapeGift(q.text)}`;

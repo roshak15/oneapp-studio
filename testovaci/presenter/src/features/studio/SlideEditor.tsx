@@ -63,20 +63,14 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
   onBeforeChange,
 }) => {
   const [editMode, setEditMode] = useState<'visual' | 'json'>('visual');
-  const [jsonText, setJsonText] = useState(() => JSON.stringify(deck, null, 2));
+  const [jsonDraft, setJsonDraft] = useState<{ deckRef: LectureDeck; text: string } | null>(null);
+  const jsonText = jsonDraft?.deckRef === deck ? jsonDraft.text : JSON.stringify(deck, null, 2);
+  const setJsonText = (text: string) => setJsonDraft({ deckRef: deck, text });
   const [bulletEditMode, setBulletEditMode] = useState<'list' | 'raw'>('list');
   const [showSingleSlideJson, setShowSingleSlideJson] = useState(false);
   const [showSettings, setShowSettings] = useState(defaultShowSettings);
   const editorId = useId();
   const singleSlidePanelId = `${editorId}-single-slide-json`;
-  const [prevDeck, setPrevDeck] = useState(deck);
-
-  if (deck !== prevDeck) {
-    setPrevDeck(deck);
-    if (editMode !== 'json') {
-      setJsonText(JSON.stringify(deck, null, 2));
-    }
-  }
 
   const selectedIndex = Number.isInteger(activeSlideIndex) && deck.slides[activeSlideIndex] ? activeSlideIndex : 0;
   const activeSlide = deck.slides[selectedIndex];

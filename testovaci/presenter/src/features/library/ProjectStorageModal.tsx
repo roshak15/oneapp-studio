@@ -9,7 +9,7 @@ import {
   Calendar,
   Layers,
   FileText,
-  AlertCircle
+  AlertCircle,
 } from 'lucide-react';
 import { LectureDeck } from '../../core/types/presentation';
 import { StudyDocument } from '../../core/types/document';
@@ -31,8 +31,12 @@ interface ProjectStorageModalProps {
   onLoadProject: (deck: LectureDeck, doc: StudyDocument) => void;
 }
 
-export const ProjectStorageModal: React.FC<ProjectStorageModalProps> = ({
-  isOpen,
+export const ProjectStorageModal: React.FC<ProjectStorageModalProps> = (props) => {
+  if (!props.isOpen) return null;
+  return <ProjectStorageModalContent {...props} />;
+};
+
+const ProjectStorageModalContent: React.FC<ProjectStorageModalProps> = ({
   onClose,
   deck,
   document: doc,
@@ -41,20 +45,11 @@ export const ProjectStorageModal: React.FC<ProjectStorageModalProps> = ({
   const notifications = useNotifications();
   const [projects, setProjects] = useState<SavedProjectMeta[]>(() => listSavedProjects());
   const [projectName, setProjectName] = useState(() => deck.title || 'Nová prezentace');
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [prevOpen, setPrevOpen] = useState(isOpen);
-
-  if (isOpen !== prevOpen) {
-    setPrevOpen(isOpen);
-    if (isOpen) {
-      const list = listSavedProjects();
-      setProjects(list);
-      if (!selectedId && list.length > 0) {
-        setSelectedId(list[0].id);
-      }
-      setProjectName(deck.title || 'Nová prezentace');
-    }
-  }
+  const [selectedId, setSelectedId] = useState<string | null>(() => {
+    const initial = listSavedProjects();
+    return initial.length > 0 ? initial[0].id : null;
+  });
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   const refreshList = () => {
     const list = listSavedProjects();
@@ -63,8 +58,6 @@ export const ProjectStorageModal: React.FC<ProjectStorageModalProps> = ({
       setSelectedId(list[0].id);
     }
   };
-
-  if (!isOpen) return null;
 
   const handleSaveCurrent = (asNew = false) => {
     const targetId = asNew || !selectedId ? `proj-${Date.now()}` : selectedId;
@@ -88,17 +81,16 @@ export const ProjectStorageModal: React.FC<ProjectStorageModalProps> = ({
     onClose();
   };
 
-  const handleDelete = (idToDelete: string, name: string, e: React.MouseEvent) => {
+  const handleConfirmDelete = (idToDelete: string, name: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    if (window.confirm(`Opravdu smazat projekt „${name}“ z paměti prohlížeče?`)) {
-      deleteProjectSlot(idToDelete);
-      const remaining = listSavedProjects();
-      setProjects(remaining);
-      if (selectedId === idToDelete) {
-        setSelectedId(remaining.length > 0 ? remaining[0].id : null);
-      }
-      notifications.info(`Projekt „${name}“ byl smazán.`);
+    deleteProjectSlot(idToDelete);
+    const remaining = listSavedProjects();
+    setProjects(remaining);
+    setConfirmDeleteId(null);
+    if (selectedId === idToDelete) {
+      setSelectedId(remaining.length > 0 ? remaining[0].id : null);
     }
+    notifications.info(`Projekt „${name}“ byl smazán.`);
   };
 
   const formatDate = (timestamp: number) => {
@@ -115,7 +107,6 @@ export const ProjectStorageModal: React.FC<ProjectStorageModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
       <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl w-full max-w-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
-        
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-surface-2)]">
           <div className="flex items-center gap-2.5 text-[var(--primary)]">
@@ -189,6 +180,7 @@ export const ProjectStorageModal: React.FC<ProjectStorageModalProps> = ({
           ) : (
             projects.map((proj) => {
               const isSelected = selectedId === proj.id;
+              const isConfirmingDelete = confirmDeleteId === proj.id;
               return (
                 <div
                   key={proj.id}
@@ -200,11 +192,13 @@ export const ProjectStorageModal: React.FC<ProjectStorageModalProps> = ({
                   }`}
                 >
                   <div className="flex items-start gap-3 min-w-0">
-                    <div className={`p-2 rounded-lg shrink-0 mt-0.5 ${
-                      isSelected
-                        ? 'bg-[var(--primary)] text-[var(--primary-text-on)]'
-                        : 'bg-[var(--bg-inset)] text-[var(--text-secondary)]'
-                    }`}>
+                    <div
+                      className={`p-2 rounded-lg shrink-0 mt-0.5 ${
+                        isSelected
+                          ? 'bg-[var(--primary)] text-[var(--primary-text-on)]'
+                          : 'bg-[var(--bg-inset)] text-[var(--text-secondary)]'
+                      }`}
+                    >
                       <Layers className="w-4 h-4" />
                     </div>
                     <div className="min-w-0">
@@ -235,20 +229,48 @@ export const ProjectStorageModal: React.FC<ProjectStorageModalProps> = ({
                   </div>
 
                   <div className="flex items-center gap-1.5 shrink-0 ml-3">
-                    <button
-                      onClick={() => handleLoadSelected(proj.id)}
-                      className="btn-primary px-3 py-1.5 text-xs flex items-center gap-1 font-semibold"
-                      title="Načíst tento projekt do studia"
-                    >
-                      <Download className="w-3.5 h-3.5" /> Načíst
-                    </button>
-                    <button
-                      onClick={(e) => handleDelete(proj.id, proj.name, e)}
-                      className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-red-500 hover:bg-red-500/10 transition-colors"
-                      title="Smazat projekt"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    {isConfirmingDelete ? (
+                      <>
+                        <button
+                          onClick={(e) => handleConfirmDelete(proj.id, proj.name, e)}
+                          className="px-2.5 py-1 rounded-lg bg-red-600 text-white text-xs font-semibold hover:bg-red-700"
+                        >
+                          Potvrdit smazání
+                        </button>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setConfirmDeleteId(null);
+                          }}
+                          className="btn-ghost px-2 py-1 text-xs"
+                        >
+                          Zrušit
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleLoadSelected(proj.id);
+                          }}
+                          className="btn-primary px-3 py-1.5 text-xs flex items-center gap-1 font-semibold"
+                          title="Načíst tento projekt do studia"
+                        >
+                          <Download className="w-3.5 h-3.5" /> Načíst
+                        </button>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setConfirmDeleteId(proj.id);
+                          }}
+                          className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-red-500 hover:bg-red-500/10 transition-colors"
+                          title="Smazat projekt"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </>
+                    )}
                   </div>
                 </div>
               );
@@ -262,14 +284,10 @@ export const ProjectStorageModal: React.FC<ProjectStorageModalProps> = ({
             <AlertCircle className="w-3.5 h-3.5" />
             <span>Data zůstávají pouze ve tvém webovém prohlížeči.</span>
           </div>
-          <button
-            onClick={onClose}
-            className="btn-secondary px-4 py-1.5 text-xs"
-          >
+          <button onClick={onClose} className="btn-secondary px-4 py-1.5 text-xs">
             Zavřít
           </button>
         </div>
-
       </div>
     </div>
   );

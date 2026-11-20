@@ -21,6 +21,7 @@ import { GitHubImportMenu } from './GitHubImportMenu';
 import { generateWithGemini, loadGeminiSettings } from '../ai/geminiBridge';
 import { UNIVERSAL_NOTEBOOKLM_PROMPT_V2 } from '../ai/prompts';
 import { Loader2 } from 'lucide-react';
+import { useNotifications } from '../../shared/ui/notifications';
 
 interface JsonInputScreenProps {
   sampleDecks: Record<string, LectureDeck>;
@@ -46,6 +47,7 @@ export const JsonInputScreen: React.FC<JsonInputScreenProps> = ({
   hasContent,
   onOpenStorageModal,
 }) => {
+  const notifications = useNotifications();
   const [isDragging, setIsDragging] = useState(false);
   const [textInput, setTextInput] = useState('');
   const [feedback, setFeedback] = useState<Feedback | null>(null);
@@ -72,7 +74,8 @@ export const JsonInputScreen: React.FC<JsonInputScreenProps> = ({
 
   const handleFile = async (file: File) => {
     if (file.type === 'application/pdf') {
-      const activeApiKey = loadGeminiSettings().apiKey.trim();
+      const settings = loadGeminiSettings();
+      const activeApiKey = settings.apiKey.trim();
       if (!activeApiKey) {
         setFeedback({ type: 'err', msg: 'Ulož API klíč Gemini v Nastavení pro import PDF prezentací.' });
         return;
@@ -83,13 +86,6 @@ export const JsonInputScreen: React.FC<JsonInputScreenProps> = ({
         reader.readAsDataURL(file);
         await new Promise((resolve) => (reader.onload = resolve));
         const base64 = (reader.result as string).split(',')[1];
-        
-        // Použijeme nastavení Gemini s automatickým fallbackem přes geminiBridge
-        const settings = loadGeminiSettings();
-        const activeApiKey = settings.apiKey.trim();
-        if (!activeApiKey) {
-          throw new Error('Chybí API klíč Gemini (ulož ho v Nastavení).');
-        }
 
         const promptText = `Z této staré prezentace (PDF) přečti veškerý text a strukturu. Vytvoř z ní novou prezentaci (snímky) a výpisky (dokument) pro studenty ve formátu JSON přesně podle tohoto schématu.
 
@@ -101,6 +97,7 @@ ${UNIVERSAL_NOTEBOOKLM_PROMPT_V2}`;
 
         const res = await generateWithGemini({
           apiKey: activeApiKey,
+          model: settings.model,
           prompt: promptText,
           inlineData: { data: base64, mimeType: 'application/pdf' },
         });
@@ -260,7 +257,7 @@ ${UNIVERSAL_NOTEBOOKLM_PROMPT_V2}`;
                       if (saved) {
                         onLoadProject(saved.deck, saved.document);
                       } else {
-                        alert('V prohlížeči není uložen žádný projekt.');
+                        notifications.info('V prohlížeči není uložen žádný projekt.');
                       }
                     });
                   }

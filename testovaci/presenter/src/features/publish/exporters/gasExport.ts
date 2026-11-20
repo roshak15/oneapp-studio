@@ -31,8 +31,8 @@ export const generateGasScript = (docOrQuestions: StudyDocument | QuizQuestion[]
 
   let script = `// =========================================================================
 // AUTO-GENERATOR TESTU PRO GOOGLE FORMS (APPS SCRIPT)
-// Dokument: ${(doc.title || '').replace(/\r?\n|\u2028|\u2029/g, ' ')}
-// Předmět: ${(doc.subject || '').replace(/\r?\n|\u2028|\u2029/g, ' ')}
+// Dokument: ${(doc.title || '').replace(/[\r\n\u2028\u2029]+/g, ' ')}
+// Předmět: ${(doc.subject || '').replace(/[\r\n\u2028\u2029]+/g, ' ')}
 // =========================================================================
 // Návod:
 // 1. Otevřete https://script.new/ (vytvoří nový Google Apps Script).

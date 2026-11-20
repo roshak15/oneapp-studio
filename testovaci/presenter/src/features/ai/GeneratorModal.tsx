@@ -57,6 +57,7 @@ import {
 } from './geminiBridge';
 import { JsonKind } from '../ingest/jsonSchema';
 import { useNotifications } from '../../shared/ui/notifications';
+import { useSettingsStore } from '../../core/store/useSettingsStore';
 
 interface GeneratorModalProps {
   isOpen: boolean;
@@ -134,7 +135,15 @@ export const GeneratorModal: React.FC<GeneratorModalProps> = ({
   const [pasteFeedback, setPasteFeedback] = useState<{ ok: boolean; msg: string; detail?: string } | null>(
     null
   );
-  const [gemini, setGemini] = useState<GeminiSettings>(() => loadGeminiSettings());
+  const isHydrated = useSettingsStore((s) => s.isHydrated);
+  const storeGemini = useSettingsStore((s) => s.settings.ai.providers.gemini);
+  const [fallbackGemini, setFallbackGemini] = useState<GeminiSettings>(() => loadGeminiSettings());
+  const gemini: GeminiSettings = isHydrated
+    ? {
+        apiKey: storeGemini.apiKey,
+        model: storeGemini.model || GEMINI_MODELS[0]?.id || 'gemini-2.5-flash',
+      }
+    : fallbackGemini;
   const [geminiOpen, setGeminiOpen] = useState(false);
   const [generating, setGenerating] = useState(false);
 
@@ -273,8 +282,10 @@ export const GeneratorModal: React.FC<GeneratorModalProps> = ({
   const expectedKind: JsonKind | 'markdown' = kind === 'markdown' ? 'markdown' : (kind as JsonKind);
 
   const persistGemini = (next: GeminiSettings) => {
-    setGemini(next);
     saveGeminiSettings(next);
+    if (!isHydrated) {
+      setFallbackGemini(next);
+    }
   };
 
   const handleGenerate = async () => {
@@ -963,7 +974,9 @@ export const GeneratorModal: React.FC<GeneratorModalProps> = ({
                       <button
                         onClick={() => {
                           clearGeminiSettings();
-                          setGemini(loadGeminiSettings());
+                          if (!isHydrated) {
+                            setFallbackGemini(loadGeminiSettings());
+                          }
                         }}
                         className="btn-ghost px-2.5 py-2 text-xs whitespace-nowrap"
                         style={{ color: 'var(--text-muted)' }}

@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Bot, Sparkles, X, Send, MessageSquare, Loader2, Maximize2, Minimize2, Key, Check } from 'lucide-react';
 import { generateWithGemini, GEMINI_MODELS, DEFAULT_GEMINI_MODEL, loadGeminiSettings, saveGeminiSettings } from './geminiBridge';
 import { useDeck, useMaterialActions } from '../../core/state/materialContext';
+import { useSettingsStore } from '../../core/store/useSettingsStore';
 import { useNotifications } from '../../shared/ui/notifications';
 import { Slide } from '../../core/types/presentation';
 
@@ -55,11 +56,17 @@ export const GeminiAssistant: React.FC<{ activeSlideIndex?: number, activeSlide?
     { role: 'assistant', text: 'Ahoj! Jsem tvůj Gemini AI asistent. Můžu ti upravit prezentaci, vytvořit nové snímky, vyhledat obrázky, nebo navrhnout diagram. Napiš, co potřebuješ!' }
   ]);
   const [isLoading, setIsLoading] = useState(false);
-  const [modelName, setModelName] = useState(DEFAULT_GEMINI_MODEL);
-  
-  // Správa API klíče přímo v asistentovi
-  const [apiKeyInput, setApiKeyInput] = useState(() => loadGeminiSettings().apiKey);
-  const [hasApiKey, setHasApiKey] = useState(() => !!loadGeminiSettings().apiKey.trim());
+
+  const isHydrated = useSettingsStore((s) => s.isHydrated);
+  const storeGemini = useSettingsStore((s) => s.settings.ai.providers.gemini);
+  const [fallbackGemini, setFallbackGemini] = useState(() => loadGeminiSettings());
+  const effectiveGemini = isHydrated ? storeGemini : fallbackGemini;
+
+  const [draftKey, setDraftKey] = useState<string | null>(null);
+  const [draftModel, setDraftModel] = useState<string | null>(null);
+  const apiKeyInput = draftKey ?? effectiveGemini.apiKey;
+  const modelName = draftModel ?? (effectiveGemini.model || DEFAULT_GEMINI_MODEL);
+  const hasApiKey = Boolean(effectiveGemini.apiKey.trim());
   const [showKeyConfig, setShowKeyConfig] = useState(false);
 
   const deck = useDeck();
@@ -78,7 +85,11 @@ export const GeminiAssistant: React.FC<{ activeSlideIndex?: number, activeSlide?
   const handleSaveApiKey = () => {
     const cleanKey = apiKeyInput.trim();
     saveGeminiSettings({ apiKey: cleanKey, model: modelName });
-    setHasApiKey(!!cleanKey);
+    setDraftKey(null);
+    setDraftModel(null);
+    if (!isHydrated) {
+      setFallbackGemini({ apiKey: cleanKey, model: modelName });
+    }
     setShowKeyConfig(false);
     if (cleanKey) {
       notifications.success('API klíč Gemini byl úspěšně uložen.');
@@ -216,7 +227,11 @@ export const GeminiAssistant: React.FC<{ activeSlideIndex?: number, activeSlide?
           </button>
           <select 
             value={modelName} 
-            onChange={(e) => setModelName(e.target.value)}
+            onChange={(e) => {
+              const nextModel = e.target.value;
+              setDraftModel(nextModel);
+              saveGeminiSettings({ apiKey: effectiveGemini.apiKey, model: nextModel });
+            }}
             className="text-[10px] bg-[var(--bg-main)] text-[var(--text-primary)] border border-[var(--border-default)] rounded px-1.5 py-0.5 outline-none"
           >
             {GEMINI_MODELS.map(m => (
@@ -255,7 +270,7 @@ export const GeminiAssistant: React.FC<{ activeSlideIndex?: number, activeSlide?
             <input
               type="password"
               value={apiKeyInput}
-              onChange={(e) => setApiKeyInput(e.target.value)}
+              onChange={(e) => setDraftKey(e.target.value)}
               placeholder="Vložte AIzaSy..."
               className="flex-1 bg-[var(--bg-inset)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-2.5 py-1 text-xs outline-none focus:border-[var(--accent-cyan)] font-mono"
             />

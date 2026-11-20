@@ -14,6 +14,7 @@
 import { JsonKind } from '../ingest/jsonSchema';
 import { STORAGE_KEYS } from '../../services/storage/storage';
 import { isUnknownArray, objectValue, optionalString, stringValue } from '../ingest/jsonGuards';
+import { useSettingsStore } from '../../core/store/useSettingsStore';
 
 const SETTINGS_KEY = STORAGE_KEYS.gemini;
 const GENERATE_ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models';
@@ -33,6 +34,15 @@ export const GEMINI_MODELS: { id: string; label: string; hint: string }[] = [
 export const DEFAULT_GEMINI_MODEL = GEMINI_MODELS[0].id;
 
 export function loadGeminiSettings(): GeminiSettings {
+  const storeState = useSettingsStore.getState();
+  if (storeState.isHydrated) {
+    const gemini = storeState.settings.ai.providers.gemini;
+    return {
+      apiKey: typeof gemini.apiKey === 'string' ? gemini.apiKey : '',
+      model: typeof gemini.model === 'string' && gemini.model ? gemini.model : DEFAULT_GEMINI_MODEL,
+    };
+  }
+
   try {
     const raw = window.localStorage.getItem(SETTINGS_KEY);
     if (raw) {
@@ -50,6 +60,15 @@ export function loadGeminiSettings(): GeminiSettings {
 }
 
 export function saveGeminiSettings(s: GeminiSettings) {
+  const storeState = useSettingsStore.getState();
+  if (storeState.isHydrated) {
+    void storeState.updateAiProviderConfig('gemini', {
+      apiKey: s.apiKey,
+      model: s.model || DEFAULT_GEMINI_MODEL,
+    });
+    return;
+  }
+
   try {
     window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
   } catch {
@@ -58,6 +77,10 @@ export function saveGeminiSettings(s: GeminiSettings) {
 }
 
 export function clearGeminiSettings() {
+  const storeState = useSettingsStore.getState();
+  if (storeState.isHydrated) {
+    void storeState.clearAiKey('gemini');
+  }
   try {
     window.localStorage.removeItem(SETTINGS_KEY);
   } catch {

@@ -5,6 +5,7 @@ import { ClaudeProvider } from './providers/ClaudeProvider';
 import { OllamaProvider } from './providers/OllamaProvider';
 import { LectureDeck } from '../../core/types/presentation';
 import { QuizQuestion } from '../../core/types/document';
+import { useSettingsStore } from '../../core/store/useSettingsStore';
 
 const SETTINGS_STORAGE_KEY = 'spse_byok_ai_settings';
 
@@ -37,10 +38,30 @@ export class AiManager {
   }
 
   getActiveProvider(): AiProvider {
-    return this.getProvider(this.settings.activeProvider);
+    return this.getProvider(this.getSettings().activeProvider);
   }
 
   loadSettings(): ByokSettings {
+    const storeState = useSettingsStore.getState();
+    if (storeState.isHydrated) {
+      const ai = storeState.settings.ai;
+      return {
+        activeProvider: ai.activeProvider,
+        keys: {
+          gemini: ai.providers.gemini.apiKey,
+          openai: ai.providers.openai.apiKey,
+          claude: ai.providers.claude.apiKey,
+        },
+        ollamaBaseUrl: ai.providers.ollama.baseUrl,
+        models: {
+          gemini: ai.providers.gemini.model,
+          openai: ai.providers.openai.model,
+          claude: ai.providers.claude.model,
+          ollama: ai.providers.ollama.model,
+        },
+      };
+    }
+
     try {
       const raw = window.localStorage.getItem(SETTINGS_STORAGE_KEY);
       if (raw) {
@@ -73,12 +94,20 @@ export class AiManager {
   }
 
   saveSettings(newSettings: Partial<ByokSettings>) {
+    const base = this.getSettings();
     this.settings = {
-      ...this.settings,
+      ...base,
       ...newSettings,
-      keys: { ...this.settings.keys, ...newSettings.keys },
-      models: { ...this.settings.models, ...newSettings.models },
+      keys: { ...base.keys, ...newSettings.keys },
+      models: { ...base.models, ...newSettings.models },
     };
+
+    const storeState = useSettingsStore.getState();
+    if (storeState.isHydrated) {
+      void storeState.updateAiFromByok(newSettings);
+      return;
+    }
+
     try {
       window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(this.settings));
     } catch {
@@ -87,15 +116,20 @@ export class AiManager {
   }
 
   getSettings(): ByokSettings {
+    if (useSettingsStore.getState().isHydrated) {
+      return this.loadSettings();
+    }
     return { ...this.settings };
   }
 
   getKeyForProvider(id: AiProviderId): string | undefined {
-    return this.settings.keys[id as keyof typeof this.settings.keys];
+    const current = this.getSettings();
+    return current.keys[id as keyof typeof current.keys];
   }
 
   getModelForProvider(id: AiProviderId): string | undefined {
-    return this.settings.models[id as keyof typeof this.settings.models];
+    const current = this.getSettings();
+    return current.models[id as keyof typeof current.models];
   }
 
   /**
@@ -106,10 +140,11 @@ export class AiManager {
     context?: CurriculumPromptContext,
     options?: AiGenerationOptions
   ): Promise<Record<string, unknown>> {
-    const provider = this.getActiveProvider();
-    const apiKey = options?.apiKey || this.getKeyForProvider(provider.id);
-    const model = options?.model || this.getModelForProvider(provider.id);
-    const baseUrl = options?.baseUrl || this.settings.ollamaBaseUrl;
+    const current = this.getSettings();
+    const provider = this.getProvider(current.activeProvider);
+    const apiKey = options?.apiKey || current.keys[provider.id as keyof typeof current.keys];
+    const model = options?.model || current.models[provider.id as keyof typeof current.models];
+    const baseUrl = options?.baseUrl || current.ollamaBaseUrl;
 
     return provider.generateMaterial(prompt, context, {
       ...options,
@@ -128,10 +163,11 @@ export class AiManager {
     context?: CurriculumPromptContext,
     options?: AiGenerationOptions
   ): Promise<QuizQuestion[]> {
-    const provider = this.getActiveProvider();
-    const apiKey = options?.apiKey || this.getKeyForProvider(provider.id);
-    const model = options?.model || this.getModelForProvider(provider.id);
-    const baseUrl = options?.baseUrl || this.settings.ollamaBaseUrl;
+    const current = this.getSettings();
+    const provider = this.getProvider(current.activeProvider);
+    const apiKey = options?.apiKey || current.keys[provider.id as keyof typeof current.keys];
+    const model = options?.model || current.models[provider.id as keyof typeof current.models];
+    const baseUrl = options?.baseUrl || current.ollamaBaseUrl;
 
     return provider.generateQuestions(topic, count, context, {
       ...options,
@@ -150,10 +186,11 @@ export class AiManager {
     context?: CurriculumPromptContext,
     options?: AiGenerationOptions
   ): Promise<LectureDeck> {
-    const provider = this.getActiveProvider();
-    const apiKey = options?.apiKey || this.getKeyForProvider(provider.id);
-    const model = options?.model || this.getModelForProvider(provider.id);
-    const baseUrl = options?.baseUrl || this.settings.ollamaBaseUrl;
+    const current = this.getSettings();
+    const provider = this.getProvider(current.activeProvider);
+    const apiKey = options?.apiKey || current.keys[provider.id as keyof typeof current.keys];
+    const model = options?.model || current.models[provider.id as keyof typeof current.models];
+    const baseUrl = options?.baseUrl || current.ollamaBaseUrl;
 
     return provider.generateSlideDeck(topic, slideCount, context, {
       ...options,

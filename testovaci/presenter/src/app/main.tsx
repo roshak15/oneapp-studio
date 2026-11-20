@@ -1,8 +1,9 @@
-import React, { StrictMode, Suspense } from 'react';
+import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './index.css';
 import { ErrorBoundary } from './ErrorBoundary.tsx';
-import { AuthGate } from './AuthGate.tsx';
+import { NotificationProvider } from '../shared/ui/notifications/NotificationProvider.tsx';
+import { AppRouter } from './router.tsx';
 
 // Auto-recovery při aktualizaci aplikace na serveru (nové hashe chunků)
 window.addEventListener('vite:preloadError', () => {
@@ -16,23 +17,12 @@ window.addEventListener('vite:preloadError', () => {
   }
 });
 
-// Lazy load hlavní aplikace zajistí, že se API klíče a zbytek aplikace nestáhnou 
-// klientovi dřív, než projde přihlášením přes GitHub SSO.
-// eslint-disable-next-line react-refresh/only-export-components
-const App = React.lazy(() => import('./App.tsx'));
-
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary>
-      <AuthGate>
-        <Suspense fallback={
-          <div className="flex min-h-screen items-center justify-center bg-[var(--bg-main)] text-[var(--text-primary)]">
-            <div className="animate-pulse">Načítání Křižík Prezenter...</div>
-          </div>
-        }>
-          <App />
-        </Suspense>
-      </AuthGate>
+      <NotificationProvider>
+        <AppRouter />
+      </NotificationProvider>
     </ErrorBoundary>
-  </StrictMode>,
+  </StrictMode>
 );

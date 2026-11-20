@@ -10,6 +10,8 @@
  * pravidelná rotace.
  */
 
+import { useSettingsStore } from '../../core/store/useSettingsStore';
+
 const env = import.meta.env;
 
 export const GITHUB_PAGES_CONFIG = {
@@ -17,6 +19,30 @@ export const GITHUB_PAGES_CONFIG = {
   repo: env.VITE_GITHUB_PAGES_REPO || 'spse-materialy',
   branch: env.VITE_GITHUB_PAGES_BRANCH || 'main',
 } as const;
+
+export function getEffectivePublishConfig(): {
+  owner: string;
+  repo: string;
+  branch: string;
+  mode: 'school_proxy' | 'personal_pat';
+} {
+  const storeState = useSettingsStore.getState();
+  if (storeState.isHydrated) {
+    const pub = storeState.settings.publish;
+    return {
+      owner: pub.githubOwner || GITHUB_PAGES_CONFIG.owner,
+      repo: pub.githubRepo || GITHUB_PAGES_CONFIG.repo,
+      branch: pub.githubBranch || GITHUB_PAGES_CONFIG.branch,
+      mode: pub.mode,
+    };
+  }
+  return {
+    owner: GITHUB_PAGES_CONFIG.owner,
+    repo: GITHUB_PAGES_CONFIG.repo,
+    branch: GITHUB_PAGES_CONFIG.branch,
+    mode: 'personal_pat',
+  };
+}
 
 interface GitHubContentsResponse {
   sha?: string;
@@ -28,16 +54,51 @@ function toBase64Utf8(text: string): string {
   return btoa(unescape(encodeURIComponent(text)));
 }
 
+export function clearLegacyGitHubPatKeys(): void {
+  try {
+    localStorage.removeItem('GITHUB_PAT');
+    localStorage.removeItem('spse_github_pat');
+  } catch {
+    /* ignore */
+  }
+}
+
 export function getStoredGitHubToken(): string {
-  const pat = localStorage.getItem('GITHUB_PAT') || localStorage.getItem('spse_github_pat');
-  if (pat && pat.trim()) return pat.trim();
-  const oauth = localStorage.getItem('GITHUB_OAUTH_TOKEN');
-  if (oauth && oauth.trim()) return oauth.trim();
+  const storeState = useSettingsStore.getState();
+  if (storeState.isHydrated) {
+    const idbPat = storeState.settings.publish.personalPat?.trim();
+    if (idbPat) return idbPat;
+    try {
+      const oauth = localStorage.getItem('GITHUB_OAUTH_TOKEN');
+      if (oauth && oauth.trim()) return oauth.trim();
+    } catch {
+      /* ignore */
+    }
+    return '';
+  }
+
+  try {
+    const pat = localStorage.getItem('GITHUB_PAT') || localStorage.getItem('spse_github_pat');
+    if (pat && pat.trim()) return pat.trim();
+    const oauth = localStorage.getItem('GITHUB_OAUTH_TOKEN');
+    if (oauth && oauth.trim()) return oauth.trim();
+  } catch {
+    /* ignore */
+  }
   return '';
 }
 
 export function saveGitHubPat(token: string): void {
   const clean = token.trim();
+  const storeState = useSettingsStore.getState();
+  if (storeState.isHydrated) {
+    void storeState.updatePublishConfig({ personalPat: clean || undefined });
+    if (!clean) {
+      clearLegacyGitHubPatKeys();
+    }
+    return;
+  }
+
   if (clean) {
     localStorage.setItem('GITHUB_PAT', clean);
     localStorage.setItem('spse_github_pat', clean);
@@ -47,18 +108,46 @@ export function saveGitHubPat(token: string): void {
 }
 
 export function clearGitHubPat(): void {
-  localStorage.removeItem('GITHUB_PAT');
-  localStorage.removeItem('spse_github_pat');
+  const storeState = useSettingsStore.getState();
+  if (storeState.isHydrated) {
+    void storeState.updatePublishConfig({ personalPat: undefined });
+  }
+  clearLegacyGitHubPatKeys();
 }
 
 export function clearAllGitHubTokens(): void {
   clearGitHubPat();
-  localStorage.removeItem('GITHUB_OAUTH_TOKEN');
+  try {
+    localStorage.removeItem('GITHUB_OAUTH_TOKEN');
+  } catch {
+    /* ignore */
+  }
 }
 
 export function getGitHubTokenSource(): 'pat' | 'oauth' | 'none' {
-  if (localStorage.getItem('GITHUB_PAT') || localStorage.getItem('spse_github_pat')) return 'pat';
-  if (localStorage.getItem('GITHUB_OAUTH_TOKEN')) return 'oauth';
+  const storeState = useSettingsStore.getState();
+  if (storeState.isHydrated) {
+    if (storeState.settings.publish.personalPat?.trim()) {
+      return 'pat';
+    }
+    try {
+      if (localStorage.getItem('GITHUB_OAUTH_TOKEN')?.trim()) return 'oauth';
+    } catch {
+      /* ignore */
+    }
+    return 'none';
+  }
+  try {
+    if (
+      localStorage.getItem('GITHUB_PAT')?.trim() ||
+      localStorage.getItem('spse_github_pat')?.trim()
+    ) {
+      return 'pat';
+    }
+    if (localStorage.getItem('GITHUB_OAUTH_TOKEN')?.trim()) return 'oauth';
+  } catch {
+    /* ignore */
+  }
   return 'none';
 }
 
@@ -69,7 +158,7 @@ export async function verifyGitHubAccess(customToken?: string): Promise<{ ok: bo
     return { ok: false, message: 'Není nastaven žádný GitHub token.' };
   }
 
-  const { owner, repo } = GITHUB_PAGES_CONFIG;
+  const { owner, repo } = getEffectivePublishConfig();
   const headers = {
     Authorization: `token ${token}`,
     Accept: 'application/vnd.github.v3+json',
@@ -102,7 +191,7 @@ export async function verifyGitHubAccess(customToken?: string): Promise<{ ok: bo
 
 export const publishToGitHubPages = async (filename: string, contentStr: string, targetClass?: string): Promise<string> => {
   const token = getStoredGitHubToken();
-  const { owner, repo, branch: defaultBranch } = GITHUB_PAGES_CONFIG;
+  const { owner, repo, branch: defaultBranch } = getEffectivePublishConfig();
 
   if (!token) {
     throw new Error('Chybí GitHub token. Vložte Personal Access Token (PAT) nebo se přihlaste přes GitHub.');
@@ -184,7 +273,7 @@ export interface GitHubFile {
 
 export const fetchGitHubJsonFiles = async (targetClass?: string): Promise<GitHubFile[]> => {
   const token = getStoredGitHubToken();
-  const { owner, repo, branch: defaultBranch } = GITHUB_PAGES_CONFIG;
+  const { owner, repo, branch: defaultBranch } = getEffectivePublishConfig();
 
   const isSubfolder = targetClass && targetClass !== 'main';
   const folderPath = isSubfolder ? `${targetClass}` : '';

@@ -38,17 +38,13 @@ export const TestEditor: React.FC<TestEditorProps> = ({
   const notifications = useNotifications();
   const questions = doc.quiz_bank || [];
   const [mode, setMode] = useState<'visual' | 'json'>('visual');
-  const [jsonText, setJsonText] = useState(
-    () => JSON.stringify({ quiz_bank: doc.quiz_bank || [] }, null, 2)
-  );
-  const [prevQuizBank, setPrevQuizBank] = useState(doc.quiz_bank);
-
-  if (doc.quiz_bank !== prevQuizBank) {
-    setPrevQuizBank(doc.quiz_bank);
-    if (mode !== 'json') {
-      setJsonText(JSON.stringify({ quiz_bank: doc.quiz_bank || [] }, null, 2));
-    }
-  }
+  const [jsonDraft, setJsonDraft] = useState<{ qbRef: StudyDocument['quiz_bank']; text: string } | null>(null);
+  const jsonText =
+    jsonDraft && jsonDraft.qbRef === doc.quiz_bank
+      ? jsonDraft.text
+      : JSON.stringify({ quiz_bank: doc.quiz_bank || [] }, null, 2);
+  const setJsonText = (text: string) => setJsonDraft({ qbRef: doc.quiz_bank, text });
+  const [confirmClear, setConfirmClear] = useState(false);
 
   const setQuestions = (next: QuizQuestion[]) => {
     onUpdateDocument({ ...doc, quiz_bank: next });
@@ -135,9 +131,13 @@ export const TestEditor: React.FC<TestEditorProps> = ({
 
   const handleClear = () => {
     if (questions.length === 0) return;
-    if (window.confirm(`Opravdu smazat všech ${questions.length} úloh z banky?`)) {
-      setQuestions([]);
+    if (!confirmClear) {
+      setConfirmClear(true);
+      return;
     }
+    setQuestions([]);
+    setConfirmClear(false);
+    notifications.info('Všechny úlohy byly z banky odstraněny.');
   };
 
   /* ---------- JSON ---------- */
@@ -231,8 +231,16 @@ export const TestEditor: React.FC<TestEditorProps> = ({
               className="btn-ghost px-3 py-1.5 text-xs flex items-center gap-1.5 text-[var(--error)]!"
             >
               <Eraser className="w-3.5 h-3.5" />
-              Vyprázdnit banku
+              {confirmClear ? 'Potvrdit smazání všech' : 'Vyprázdnit banku'}
             </button>
+            {confirmClear && (
+              <button
+                onClick={() => setConfirmClear(false)}
+                className="btn-ghost px-2 py-1.5 text-xs"
+              >
+                Zrušit
+              </button>
+            )}
             <button
               onClick={handleAddQuestion}
               className="btn-primary px-3 py-1.5 text-xs flex items-center gap-1.5"

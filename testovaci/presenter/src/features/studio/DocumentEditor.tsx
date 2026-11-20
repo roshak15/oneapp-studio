@@ -49,23 +49,16 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
   const notifications = useNotifications();
   const [activeSectionIndex, setActiveSectionIndex] = useState(0);
   const [editorMode, setEditorMode] = useState<'visual' | 'json' | 'questions'>('visual');
-  const [jsonString, setJsonString] = useState(() => JSON.stringify(doc, null, 2));
+  const [jsonDraft, setJsonDraft] = useState<{ docRef: StudyDocument; text: string } | null>(null);
+  const jsonString = jsonDraft?.docRef === doc ? jsonDraft.text : JSON.stringify(doc, null, 2);
+  const setJsonString = (text: string) => setJsonDraft({ docRef: doc, text });
   const [isSmartFilling, setIsSmartFilling] = useState(false);
-  const [prevDoc, setPrevDoc] = useState(doc);
-
-  if (doc !== prevDoc) {
-    setPrevDoc(doc);
-    if (editorMode !== 'json') {
-      setJsonString(JSON.stringify(doc, null, 2));
-    }
-  }
 
   const handleAiSmartFill = async () => {
     setIsSmartFilling(true);
     try {
-      const { apiKey } = loadGeminiSettings();
-      // Pro Smart-Fill začínáme nejvyšším modelem (gemini-2.5-flash) s automatickým fallbackem
-      const highestModel = GEMINI_MODELS[0]?.id || 'gemini-2.5-flash';
+      const { apiKey, model } = loadGeminiSettings();
+      const targetModel = model || GEMINI_MODELS[0]?.id || 'gemini-2.5-flash';
       if (!apiKey) {
         notifications.error('Chybí API klíč k modelu Gemini. Nastav si ho v konfiguraci.');
         return;
@@ -84,7 +77,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
 
       const result = await generateWithGemini({
         apiKey,
-        model: highestModel,
+        model: targetModel,
         prompt,
         kind: 'markdown', // Záměrně volně, vyčteme JSON ručně
       });

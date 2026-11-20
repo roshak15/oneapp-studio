@@ -1,4 +1,5 @@
 import React, { Suspense, lazy, useState } from 'react';
+import { Link, useInRouterContext } from 'react-router-dom';
 import {
   Sparkles,
   Key,
@@ -10,6 +11,7 @@ import {
   ArrowRight,
   ExternalLink,
   Save,
+  Settings,
 } from 'lucide-react';
 import { aiManager } from './AiManager';
 import { AiProviderId } from './types';
@@ -19,22 +21,57 @@ const CurriculumSelectorModal = lazy(() =>
 );
 import { prepareMaterialImport } from '../ingest/prepareMaterialImport';
 import { useMaterialActions } from '../../core/state/materialContext';
+import type { MaterialState } from '../../core/state/materialReducer';
+import { useSettingsStore } from '../../core/store/useSettingsStore';
 import { fireConfetti } from '../../shared/ui/confetti';
 import { useNotifications } from '../../shared/ui/notifications';
 
 interface AiStudioProps {
   onMaterialsGenerated: () => void;
+  onCreateWorkspace?: (material: MaterialState) => void | Promise<void>;
 }
 
-export const AiStudio: React.FC<AiStudioProps> = ({ onMaterialsGenerated }) => {
+export const AiStudio: React.FC<AiStudioProps> = ({
+  onMaterialsGenerated,
+  onCreateWorkspace,
+}) => {
   const notifications = useNotifications();
   const { replaceMaterial } = useMaterialActions();
+  const inRouter = useInRouterContext();
 
-  // Settings state
-  const [settings, setSettings] = useState(() => aiManager.getSettings());
-  const [activeProviderId, setActiveProviderId] = useState<AiProviderId>(settings.activeProvider);
-  const [apiKeyInput, setApiKeyInput] = useState<string>(() => settings.keys[settings.activeProvider] || '');
-  const [ollamaUrlInput, setOllamaUrlInput] = useState<string>(() => settings.ollamaBaseUrl || 'http://localhost:11434');
+  const isHydrated = useSettingsStore((s) => s.isHydrated);
+  const storeAi = useSettingsStore((s) => s.settings.ai);
+  const [localFallbackSettings, setLocalFallbackSettings] = useState(() => aiManager.getSettings());
+
+  const settings = isHydrated
+    ? {
+        activeProvider: storeAi.activeProvider,
+        keys: {
+          gemini: storeAi.providers.gemini.apiKey,
+          openai: storeAi.providers.openai.apiKey,
+          claude: storeAi.providers.claude.apiKey,
+        },
+        ollamaBaseUrl: storeAi.providers.ollama.baseUrl,
+        models: {
+          gemini: storeAi.providers.gemini.model,
+          openai: storeAi.providers.openai.model,
+          claude: storeAi.providers.claude.model,
+          ollama: storeAi.providers.ollama.model,
+        },
+      }
+    : localFallbackSettings;
+
+  const activeProviderId = settings.activeProvider;
+  const [draftApiKey, setDraftApiKey] = useState<{ provider: AiProviderId; value: string } | null>(
+    null
+  );
+  const [draftOllamaUrl, setDraftOllamaUrl] = useState<string | null>(null);
+
+  const apiKeyInput =
+    draftApiKey && draftApiKey.provider === activeProviderId
+      ? draftApiKey.value
+      : settings.keys[activeProviderId as keyof typeof settings.keys] || '';
+  const ollamaUrlInput = draftOllamaUrl ?? (settings.ollamaBaseUrl || 'http://localhost:11434');
 
   // Generation state
   const [selectedClass, setSelectedClass] = useState<'2Op' | '3Op' | '4Op' | '4Ky'>('2Op');
@@ -46,12 +83,15 @@ export const AiStudio: React.FC<AiStudioProps> = ({ onMaterialsGenerated }) => {
 
   const activeProvider = aiManager.getProvider(activeProviderId);
   const availableModels = activeProvider.getAvailableModels();
-  const activeModel = settings.models[activeProviderId] || activeProvider.defaultModel;
+  const activeModel =
+    settings.models[activeProviderId as keyof typeof settings.models] || activeProvider.defaultModel;
 
   const handleProviderChange = (newId: AiProviderId) => {
-    setActiveProviderId(newId);
-    setApiKeyInput(settings.keys[newId] || '');
+    setDraftApiKey(null);
     aiManager.saveSettings({ activeProvider: newId });
+    if (!isHydrated) {
+      setLocalFallbackSettings(aiManager.getSettings());
+    }
   };
 
   const handleSaveSettings = () => {
@@ -62,14 +102,20 @@ export const AiStudio: React.FC<AiStudioProps> = ({ onMaterialsGenerated }) => {
       ollamaBaseUrl: ollamaUrlInput.trim(),
     };
     aiManager.saveSettings(updated);
-    setSettings(aiManager.getSettings());
+    setDraftApiKey(null);
+    setDraftOllamaUrl(null);
+    if (!isHydrated) {
+      setLocalFallbackSettings(aiManager.getSettings());
+    }
     notifications.success(`Nastavení pro ${activeProvider.name} bylo uloženo!`);
   };
 
   const handleModelChange = (modelId: string) => {
     const updatedModels = { ...settings.models, [activeProviderId]: modelId };
     aiManager.saveSettings({ models: updatedModels });
-    setSettings(aiManager.getSettings());
+    if (!isHydrated) {
+      setLocalFallbackSettings(aiManager.getSettings());
+    }
   };
 
   const handleCurriculumTopicSelect = (topic: string, classInfo: CurriculumClassInfo) => {
@@ -84,7 +130,10 @@ export const AiStudio: React.FC<AiStudioProps> = ({ onMaterialsGenerated }) => {
       return;
     }
 
-    const currentKey = activeProviderId === 'ollama' ? 'not-needed' : apiKeyInput.trim() || settings.keys[activeProviderId];
+    const currentKey =
+      activeProviderId === 'ollama'
+        ? 'not-needed'
+        : apiKeyInput.trim() || settings.keys[activeProviderId as keyof typeof settings.keys];
     if (!currentKey && activeProviderId !== 'ollama') {
       notifications.error(`Zadejte prosím API klíč pro ${activeProvider.name}.`);
       return;
@@ -126,7 +175,11 @@ Požadavky na obsah:
       if (!prepared.ok) {
         throw new Error(prepared.error);
       }
-      replaceMaterial(prepared.material);
+      if (onCreateWorkspace) {
+        await onCreateWorkspace(prepared.material);
+      } else {
+        replaceMaterial(prepared.material);
+      }
 
       fireConfetti();
       notifications.success(`Úspěšně vygenerováno: ${prepared.material.deck.slides.length} snímků a ${prepared.material.document.quiz_bank?.length || 0} otázek!`);
@@ -218,7 +271,7 @@ Požadavky na obsah:
                   <input
                     type="text"
                     value={ollamaUrlInput}
-                    onChange={(e) => setOllamaUrlInput(e.target.value)}
+                    onChange={(e) => setDraftOllamaUrl(e.target.value)}
                     placeholder="http://localhost:11434"
                     className="w-full px-3 py-2 text-xs font-mono rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface-2)] text-[var(--text-primary)]"
                   />
@@ -247,7 +300,9 @@ Požadavky na obsah:
                   <input
                     type="password"
                     value={apiKeyInput}
-                    onChange={(e) => setApiKeyInput(e.target.value)}
+                    onChange={(e) =>
+                      setDraftApiKey({ provider: activeProviderId, value: e.target.value })
+                    }
                     placeholder={`Vložte váš API klíč pro ${activeProvider.name}...`}
                     className="w-full px-3 py-2 text-xs font-mono rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface-2)] text-[var(--text-primary)] focus:outline-none focus:border-[#1674bb]"
                   />
@@ -263,6 +318,14 @@ Požadavky na obsah:
               >
                 <Save className="w-3.5 h-3.5" /> Uložit nastavení do prohlížeče
               </button>
+              {inRouter && (
+                <Link
+                  to="/settings"
+                  className="text-[11px] text-[#1674bb] hover:underline flex items-center justify-center gap-1 pt-1"
+                >
+                  <Settings className="w-3 h-3" /> Spravovat všechny AI klíče a profil v Nastavení
+                </Link>
+              )}
             </div>
           </div>
         </div>

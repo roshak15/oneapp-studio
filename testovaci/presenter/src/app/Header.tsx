@@ -19,7 +19,6 @@ import {
 } from 'lucide-react';
 import { LectureDeck } from '../core/types/presentation';
 import { StudyDocument } from '../core/types/document';
-import { WorkflowStep } from './WorkflowStepper';
 import type { CurriculumClassId } from '../features/cmdlab/packCatalog';
 import { OP2_BLUE, OP2_LOGO_PNG_DATA_URI } from '../shared/theme/op2Brand';
 import {
@@ -42,9 +41,6 @@ export type { SubjectTheme };
 interface HeaderProps {
   deck: LectureDeck;
   document: StudyDocument;
-  workflowStep?: WorkflowStep;
-  onWorkflowStepChange?: (step: WorkflowStep) => void;
-  canProceedToEdit?: boolean;
   activeMode?: AppPrimaryMode;
   onModeChange?: (mode: AppPrimaryMode) => void;
   selectedClass?: CurriculumClassId;
@@ -81,7 +77,6 @@ const CLASS_OPTIONS: { code: CurriculumClassId; label: string }[] = [
 
 export const Header: React.FC<HeaderProps> = ({
   deck,
-  onWorkflowStepChange,
   activeMode = 'studio',
   onModeChange,
   selectedClass = '2Op',
@@ -130,16 +125,12 @@ export const Header: React.FC<HeaderProps> = ({
   const handleNavClick = (mode: AppPrimaryMode) => {
     if (onModeChange) {
       onModeChange(mode);
-    } else if (onWorkflowStepChange) {
-      if (mode === 'studio') onWorkflowStepChange('edit');
-      else if (mode === 'ingest') onWorkflowStepChange('input');
-      else if (mode === 'export') onWorkflowStepChange('export');
     }
   };
 
   const navItems: { id: AppPrimaryMode; label: string; badge?: string; icon: React.ReactNode }[] = [
     { id: 'studio', label: 'Studio materiálů', icon: <Presentation className="w-3.5 h-3.5" /> },
-    { id: 'ingest', label: 'Vstup z Perplexity / Antigravity', icon: <Upload className="w-3.5 h-3.5" /> },
+    { id: 'ingest', label: 'Import & AI', icon: <Upload className="w-3.5 h-3.5" /> },
     { id: 'quiz', label: 'Studentský testovač', icon: <CheckCircle2 className="w-3.5 h-3.5" /> },
     { id: 'cmdlab', label: 'Praktická cvičení', badge: 'CmdLab', icon: <Terminal className="w-3.5 h-3.5" /> },
     { id: 'ai', label: 'AI Generátor', icon: <Sparkles className="w-3.5 h-3.5" /> },

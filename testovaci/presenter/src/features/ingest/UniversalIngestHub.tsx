@@ -16,6 +16,7 @@ import { markdownToBundle } from './markdownImport';
 import { extractJsonValue } from './jsonExtract';
 import { prepareMaterialImport } from './prepareMaterialImport';
 import { useMaterialActions } from '../../core/state/materialContext';
+import type { MaterialState } from '../../core/state/materialReducer';
 import { fireConfetti } from '../../shared/ui/confetti';
 import { useNotifications } from '../../shared/ui/notifications';
 
@@ -188,12 +189,20 @@ Správně 4: Server-Side Request Forgery
 
 interface UniversalIngestHubProps {
   onMaterialsCreated: () => void;
+  onCreateWorkspace?: (material: MaterialState) => void | Promise<void>;
+  defaultEmpty?: boolean;
 }
 
-export const UniversalIngestHub: React.FC<UniversalIngestHubProps> = ({ onMaterialsCreated }) => {
-  const [inputText, setInputText] = useState(SAMPLE_PERPLEXITY);
+export const UniversalIngestHub: React.FC<UniversalIngestHubProps> = ({
+  onMaterialsCreated,
+  onCreateWorkspace,
+  defaultEmpty = false,
+}) => {
+  const [inputText, setInputText] = useState(() => (defaultEmpty ? '' : SAMPLE_PERPLEXITY));
   const [isDragging, setIsDragging] = useState(false);
-  const [activePreset, setActivePreset] = useState<'perplexity' | 'antigravity' | 'zerotrust' | 'custom'>('perplexity');
+  const [activePreset, setActivePreset] = useState<'perplexity' | 'antigravity' | 'zerotrust' | 'custom'>(
+    () => (defaultEmpty ? 'custom' : 'perplexity')
+  );
   const fileInputRef = useRef<HTMLInputElement>(null);
   const notifications = useNotifications();
   const { replaceMaterial } = useMaterialActions();
@@ -252,7 +261,7 @@ export const UniversalIngestHub: React.FC<UniversalIngestHubProps> = ({ onMateri
   }, [inputText]);
 
   // Převod a spuštění materiálů
-  const handleCreateMaterials = () => {
+  const handleCreateMaterials = async () => {
     if (!inputText.trim()) {
       notifications.error('Vložte prosím text z Perplexity nebo Antigravity.');
       return;
@@ -269,7 +278,11 @@ export const UniversalIngestHub: React.FC<UniversalIngestHubProps> = ({ onMateri
           if (!prepared.ok) {
             throw new Error(prepared.error);
           }
-          replaceMaterial(prepared.material);
+          if (onCreateWorkspace) {
+            await onCreateWorkspace(prepared.material);
+          } else {
+            replaceMaterial(prepared.material);
+          }
           fireConfetti();
           notifications.success('Materiály byly úspěšně vytvořeny z JSON vstupu!');
           onMaterialsCreated();
@@ -287,7 +300,11 @@ export const UniversalIngestHub: React.FC<UniversalIngestHubProps> = ({ onMateri
       if (!prepared.ok) {
         throw new Error(prepared.error);
       }
-      replaceMaterial(prepared.material);
+      if (onCreateWorkspace) {
+        await onCreateWorkspace(prepared.material);
+      } else {
+        replaceMaterial(prepared.material);
+      }
       fireConfetti();
       notifications.success(
         `Vytvořeno: ${prepared.material.deck.slides.length} snímků, ${prepared.material.document.sections.length} kapitol, ${prepared.material.document.quiz_bank?.length || 0} otázek!`

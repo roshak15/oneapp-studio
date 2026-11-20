@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef, Suspense, lazy } from 'react';
+import { Link, useInRouterContext } from 'react-router-dom';
 import {
   Presentation,
   FileText,
@@ -8,6 +9,9 @@ import {
   Sparkles,
   BookOpen,
   Terminal,
+  RotateCcw,
+  RotateCw,
+  Share2,
 } from 'lucide-react';
 import type { AppPrimaryMode, AppViewMode } from './Header';
 import {
@@ -23,6 +27,7 @@ import {
 } from '../features/studio/MaterialPanels';
 import { MaterialProvider } from '../core/state/MaterialProvider';
 import { useDeck, useStudyDocument, useMaterialActions } from '../core/state/materialContext';
+import { useWorkspaceStore } from '../core/store/useWorkspaceStore';
 import { prepareMaterialImport } from '../features/ingest/prepareMaterialImport';
 import { NotificationProvider } from '../shared/ui/notifications/NotificationProvider';
 import type { CurriculumClassInfo } from '../features/curriculum/thematicPlans';
@@ -73,18 +78,66 @@ function ModuleLoader({ label = 'Načítání modulu...' }: { label?: string }) 
   );
 }
 
-export const App: React.FC = () => (
-  <NotificationProvider>
-    <MaterialProvider>
-      <StudioWorkspace />
-    </MaterialProvider>
-  </NotificationProvider>
-);
+export interface AppProps {
+  hideHeader?: boolean;
+  initialLessonId?: string;
+}
 
-const StudioWorkspace: React.FC = () => {
+export const App: React.FC<AppProps> = ({ hideHeader = false, initialLessonId }) => {
+  const inner = (
+    <MaterialProvider>
+      <StudioWorkspace hideHeader={hideHeader} initialLessonId={initialLessonId} />
+    </MaterialProvider>
+  );
+
+  if (hideHeader) {
+    return inner;
+  }
+
+  return <NotificationProvider>{inner}</NotificationProvider>;
+};
+
+const StudioWorkspace: React.FC<AppProps> = ({ hideHeader = false, initialLessonId }) => {
+  const inRouter = useInRouterContext();
   const deck = useDeck();
   const document = useStudyDocument();
   const { updateDocument, replaceMaterial } = useMaterialActions();
+
+  const activeWorkspaceId = useWorkspaceStore((s) => s.activeWorkspaceId);
+  const workspaceCanUndo = useWorkspaceStore((s) => s.canUndo);
+  const workspaceCanRedo = useWorkspaceStore((s) => s.canRedo);
+  const workspaceUndo = useWorkspaceStore((s) => s.undo);
+  const workspaceRedo = useWorkspaceStore((s) => s.redo);
+  const openWorkspace = useWorkspaceStore((s) => s.openWorkspace);
+  const isWorkspaceHydrated = useWorkspaceStore((s) => s.isHydrated);
+
+  const [lookupResult, setLookupResult] = useState<{ id: string; found: boolean } | null>(null);
+
+  const needsLessonLoad = Boolean(
+    initialLessonId &&
+      initialLessonId !== 'current' &&
+      activeWorkspaceId !== initialLessonId &&
+      lookupResult?.id !== initialLessonId
+  );
+
+  const lessonLoadState: 'ready' | 'loading' | 'not_found' =
+    !initialLessonId || initialLessonId === 'current' || activeWorkspaceId === initialLessonId
+      ? 'ready'
+      : lookupResult?.id === initialLessonId && !lookupResult.found
+        ? 'not_found'
+        : 'loading';
+
+  useEffect(() => {
+    if (!needsLessonLoad || !initialLessonId) return;
+    let cancelled = false;
+    void openWorkspace(initialLessonId).then((loaded) => {
+      if (cancelled) return;
+      setLookupResult({ id: initialLessonId, found: Boolean(loaded) });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [needsLessonLoad, initialLessonId, openWorkspace]);
 
   const [initialUrlPack] = useState(() =>
     typeof window !== 'undefined' ? resolveCmdLabPackFromSearch(window.location.search) : null
@@ -106,24 +159,33 @@ const StudioWorkspace: React.FC = () => {
     'slides' | 'document' | 'classroom' | 'tests' | undefined
   >(undefined);
   const [isStorageOpen, setIsStorageOpen] = useState(false);
-  const [canUndo, setCanUndo] = useState(() => canUndoHistory());
-  const [canRedo, setCanRedo] = useState(() => canRedoHistory());
+  const [fallbackCanUndo, setFallbackCanUndo] = useState(() => canUndoHistory());
+  const [fallbackCanRedo, setFallbackCanRedo] = useState(() => canRedoHistory());
   const toggleFullscreen = useCallback(() => setIsFullscreen((previous) => !previous), []);
 
+  const hasWorkspaceBridge = activeWorkspaceId !== null;
+  const canUndo = hasWorkspaceBridge ? workspaceCanUndo : fallbackCanUndo;
+  const canRedo = hasWorkspaceBridge ? workspaceCanRedo : fallbackCanRedo;
+
   const refreshHistoryState = useCallback(() => {
-    setCanUndo(canUndoHistory());
-    setCanRedo(canRedoHistory());
+    setFallbackCanUndo(canUndoHistory());
+    setFallbackCanRedo(canRedoHistory());
   }, []);
 
   const handleBeforeChange = useCallback(
     (description?: string) => {
+      if (hasWorkspaceBridge) return;
       pushHistorySnapshot(deck, document, description);
       refreshHistoryState();
     },
-    [deck, document, refreshHistoryState]
+    [hasWorkspaceBridge, deck, document, refreshHistoryState]
   );
 
   const handleUndo = useCallback(() => {
+    if (hasWorkspaceBridge) {
+      workspaceUndo();
+      return;
+    }
     const snapshot = undoHistory(deck, document);
     if (!snapshot) return;
     replaceMaterial({ deck: snapshot.deck, document: snapshot.document });
@@ -131,9 +193,13 @@ const StudioWorkspace: React.FC = () => {
       setActiveSlideIndex(Math.max(0, snapshot.deck.slides.length - 1));
     }
     refreshHistoryState();
-  }, [deck, document, activeSlideIndex, replaceMaterial, refreshHistoryState]);
+  }, [hasWorkspaceBridge, workspaceUndo, deck, document, activeSlideIndex, replaceMaterial, refreshHistoryState]);
 
   const handleRedo = useCallback(() => {
+    if (hasWorkspaceBridge) {
+      workspaceRedo();
+      return;
+    }
     const snapshot = redoHistory(deck, document);
     if (!snapshot) return;
     replaceMaterial({ deck: snapshot.deck, document: snapshot.document });
@@ -141,7 +207,7 @@ const StudioWorkspace: React.FC = () => {
       setActiveSlideIndex(Math.max(0, snapshot.deck.slides.length - 1));
     }
     refreshHistoryState();
-  }, [deck, document, activeSlideIndex, replaceMaterial, refreshHistoryState]);
+  }, [hasWorkspaceBridge, workspaceRedo, deck, document, activeSlideIndex, replaceMaterial, refreshHistoryState]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -242,20 +308,99 @@ const StudioWorkspace: React.FC = () => {
     [document.cmdlabPackId, selectedClass]
   );
 
+  if (hideHeader && initialLessonId && initialLessonId !== 'current' && lessonLoadState === 'loading') {
+    return <ModuleLoader label="Otevírám lekci z IndexedDB..." />;
+  }
+
+  if (
+    hideHeader &&
+    inRouter &&
+    isWorkspaceHydrated &&
+    ((initialLessonId && initialLessonId !== 'current' && lessonLoadState === 'not_found') ||
+      (initialLessonId === 'current' && activeWorkspaceId === null))
+  ) {
+    return (
+      <div className="max-w-xl mx-auto my-12 p-8 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] text-center space-y-4">
+        <h2 className="text-lg font-bold text-[var(--text-primary)]">
+          Lekce nebyla nalezena ani otevřena
+        </h2>
+        <p className="text-xs text-[var(--text-secondary)]">
+          Vyberte existující lekci v Knihovně nebo naimportujte nový materiál.
+        </p>
+        <div className="flex justify-center gap-3">
+          <Link to="/library" className="btn-primary px-4 py-2 text-xs font-bold">
+            Zpět do Knihovny
+          </Link>
+          <Link to="/create" className="btn-secondary px-4 py-2 text-xs font-bold">
+            Importovat & vytvořit
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen flex flex-col bg-[var(--bg-main)] text-[var(--text-primary)] [font-family:var(--font-body)]">
-      <MaterialHeader
-        activeMode={activeMode}
-        onModeChange={handleModeChange}
-        selectedClass={selectedClass}
-        onClassChange={setSelectedClass}
-        onOpenCurriculumModal={() => setIsCurriculumModalOpen(true)}
-        onOpenStorageModal={() => setIsStorageOpen(true)}
-        onUndo={handleUndo}
-        onRedo={handleRedo}
-        canUndo={canUndo}
-        canRedo={canRedo}
-      />
+      {!hideHeader && (
+        <MaterialHeader
+          activeMode={activeMode}
+          onModeChange={handleModeChange}
+          selectedClass={selectedClass}
+          onClassChange={setSelectedClass}
+          onOpenCurriculumModal={() => setIsCurriculumModalOpen(true)}
+          onOpenStorageModal={() => setIsStorageOpen(true)}
+          onUndo={handleUndo}
+          onRedo={handleRedo}
+          canUndo={canUndo}
+          canRedo={canRedo}
+        />
+      )}
+
+      {hideHeader && inRouter && (
+        <div className="px-4 md:px-6 py-2 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-2 min-w-0">
+            <Link to="/library" className="text-[#1674bb] font-semibold hover:underline">
+              ← Knihovna
+            </Link>
+            <span className="text-[var(--text-muted)]">/</span>
+            <span className="font-bold text-[var(--text-primary)] truncate max-w-[280px] sm:max-w-md">
+              {document.title || deck.title}
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={handleUndo}
+              disabled={!canUndo}
+              title="Zpět (Ctrl+Z)"
+              className="btn-secondary px-2.5 py-1 text-xs flex items-center gap-1 disabled:opacity-40 cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" /> Zpět
+            </button>
+            <button
+              type="button"
+              onClick={handleRedo}
+              disabled={!canRedo}
+              title="Vpřed (Ctrl+Y)"
+              className="btn-secondary px-2.5 py-1 text-xs flex items-center gap-1 disabled:opacity-40 cursor-pointer"
+            >
+              <RotateCw className="w-3.5 h-3.5" /> Vpřed
+            </button>
+            <Link
+              to={`/lessons/${activeWorkspaceId || initialLessonId || 'current'}/present`}
+              className="btn-secondary px-2.5 py-1 text-xs flex items-center gap-1"
+            >
+              <Play className="w-3.5 h-3.5" /> Výuka
+            </Link>
+            <Link
+              to={`/lessons/${activeWorkspaceId || initialLessonId || 'current'}/share`}
+              className="btn-primary px-2.5 py-1 text-xs flex items-center gap-1"
+            >
+              <Share2 className="w-3.5 h-3.5" /> Sdílet
+            </Link>
+          </div>
+        </div>
+      )}
 
       {activeMode === 'studio' && (
         <main className="flex-1 flex flex-col p-4 max-w-[1920px] w-full mx-auto overflow-hidden">

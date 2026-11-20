@@ -30,7 +30,7 @@ import {
   clearGitHubPat,
   getGitHubTokenSource,
   verifyGitHubAccess,
-  GITHUB_PAGES_CONFIG
+  getEffectivePublishConfig,
 } from './githubPublisher';
 
 interface ExportModalProps {
@@ -70,7 +70,13 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   onRequestTestPrint,
 }) => {
   const notifications = useNotifications();
-  const [activeTab, setActiveTab] = useState<ExportTab>('slides');
+  const defaultTabForView: ExportTab =
+    initialTab || (activeViewMode ? TAB_FOR_VIEW[activeViewMode] : 'slides');
+  const syncKey = `${isOpen}:${initialTab || activeViewMode}`;
+  const [tabOverride, setTabOverride] = useState<{ syncKey: string; tab: ExportTab } | null>(null);
+  const activeTab = tabOverride?.syncKey === syncKey ? tabOverride.tab : defaultTabForView;
+  const setActiveTab = (tab: ExportTab) => setTabOverride({ syncKey, tab });
+  const publishConfig = getEffectivePublishConfig();
   const [selectedBranch, setSelectedBranch] = useState<string>('main');
   const [showGasCode, setShowGasCode] = useState(false);
   const [isExportingDocPdf, setIsExportingDocPdf] = useState(false);
@@ -99,15 +105,6 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   // `exportDeckIntoTemplate` umí i vlastní soubor, až se pro něj přidá ovládání.
   const [textOnlyMode, setTextOnlyMode] = useState(false);
   const [isInjecting, setIsInjecting] = useState(false);
-
-  // Při otevření / změně režimu přepnout záložku
-  const [syncedFor, setSyncedFor] = useState<string>('');
-  const syncKey = `${isOpen}:${initialTab || activeViewMode}`;
-  if (isOpen && syncKey !== syncedFor) {
-    setSyncedFor(syncKey);
-    if (initialTab) setActiveTab(initialTab);
-    else if (activeViewMode) setActiveTab(TAB_FOR_VIEW[activeViewMode]);
-  }
 
   // Apps Script se počítá pouze když je modal otevřený a sekce kód je rozbalená
   const gasScript = useMemo(() => {
@@ -262,7 +259,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   const handleSaveGithubPat = async () => {
     const clean = githubPatInput.trim();
     if (!clean) {
-      notifications.error('Vložte platný GitHub token (např. ghp_...).');
+      notifications.error('Vložte platný GitHub Personal Access Token.');
       return;
     }
     saveGitHubPat(clean);
@@ -552,7 +549,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                 <div className="w-full max-w-lg p-3.5 rounded-xl text-left bg-[var(--bg-surface)] border border-[var(--border-default)] shadow-sm space-y-2.5">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-[var(--text-primary)] flex items-center gap-1.5">
-                      <Key className="w-4 h-4 text-[var(--accent-cyan)]" /> Nastavení GitHub přístupu ({GITHUB_PAGES_CONFIG.owner}/{GITHUB_PAGES_CONFIG.repo})
+                      <Key className="w-4 h-4 text-[var(--accent-cyan)]" /> Nastavení GitHub přístupu ({publishConfig.owner}/{publishConfig.repo})
                     </span>
                     {githubTokenSource !== 'none' && (
                       <button onClick={() => setShowGithubConfig(false)} className="text-[var(--text-muted)] hover:text-[var(--text-primary)] text-xs">
@@ -568,7 +565,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                       type="password"
                       value={githubPatInput}
                       onChange={(e) => setGithubPatInput(e.target.value)}
-                      placeholder="ghp_..."
+                      placeholder="Vložte svůj GitHub Personal Access Token..."
                       className="flex-1 bg-[var(--bg-inset)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-1.5 text-xs outline-none focus:border-[var(--accent-cyan)] font-mono"
                     />
                     <button
