@@ -34,7 +34,7 @@ export function createDefaultAppSettings(): AppSettings {
       },
     },
     publish: {
-      mode: 'personal_pat',
+      mode: 'school_proxy',
       githubOwner: 'filiphanel-art',
       githubRepo: 'spse-materialy',
       githubBranch: 'main',

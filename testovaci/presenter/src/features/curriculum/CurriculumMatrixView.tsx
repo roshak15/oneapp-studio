@@ -21,8 +21,16 @@ import type { WorkspaceSummary } from '../../core/types/workspace';
 import { useCurriculumStore } from '../../core/store/useCurriculumStore';
 import { useLibraryStore } from '../../core/store/useLibraryStore';
 import { useWorkspaceStore } from '../../core/store/useWorkspaceStore';
+import { useAuthSyncStore, getOutboxProcessorInstance } from '../../core/store/useAuthSyncStore';
 import { useSettingsStore } from '../../core/store/useSettingsStore';
-import { loadWorkspaceBundle, saveWorkspaceBundle } from '../../services/storage/idbClient';
+import { createUuid } from '../../core/utils/ids';
+import {
+  loadWorkspaceBundle,
+  saveWorkspaceBundle,
+  upsertCoalescedOutboxItem,
+} from '../../services/storage/idbClient';
+import { withWorkspaceStorageLock } from '../../services/storage/workspaceLock';
+import { computeBundleContentHash } from '../../services/sync/bundleHash';
 import { useNotifications } from '../../shared/ui/notifications';
 import { DocxPlanImportPanel } from './DocxPlanImportPanel';
 
@@ -47,8 +55,6 @@ export const CurriculumMatrixView: React.FC<CurriculumMatrixViewProps> = ({
   const createEmptyLesson = useLibraryStore((s) => s.createEmptyLesson);
   const loadLibrary = useLibraryStore((s) => s.loadLibrary);
   const openWorkspace = useWorkspaceStore((s) => s.openWorkspace);
-  const activeWorkspaceId = useWorkspaceStore((s) => s.activeWorkspaceId);
-  const updateCurriculumRefs = useWorkspaceStore((s) => s.updateCurriculumRefs);
   const teacherName = useSettingsStore((s) => s.settings.teacherProfile.displayName || '');
 
   const [selectedClassFilter, setSelectedClassFilter] = useState<ClassCode | 'all'>('all');
@@ -113,9 +119,6 @@ export const CurriculumMatrixView: React.FC<CurriculumMatrixViewProps> = ({
   const handleLinkExistingWorkspace = async (workspaceId: string) => {
     if (!linkPickerTarget) return;
     const { plan, unitId, labId } = linkPickerTarget;
-    const bundle = await loadWorkspaceBundle(workspaceId);
-    if (!bundle) return;
-
     const newRef: CurriculumRef = {
       planId: plan.id,
       classCode: plan.classCode,
@@ -123,29 +126,113 @@ export const CurriculumMatrixView: React.FC<CurriculumMatrixViewProps> = ({
       ...(labId ? { labId } : {}),
     };
 
-    const already = bundle.workspace.curriculumRefs.some(
-      (r) =>
-        r.classCode === newRef.classCode &&
-        r.unitId === newRef.unitId &&
-        r.labId === newRef.labId
-    );
-    const nextRefs = already
-      ? bundle.workspace.curriculumRefs
-      : [...bundle.workspace.curriculumRefs, newRef];
+    const workspaceState = useWorkspaceStore.getState();
+    const isActiveWorkspace = workspaceState.activeWorkspaceId === workspaceId;
+    let linkedTitle: string;
 
-    await saveWorkspaceBundle({
-      ...bundle,
-      workspace: {
-        ...bundle.workspace,
-        curriculumRefs: nextRefs,
-      },
-    });
-    if (activeWorkspaceId === workspaceId) {
-      updateCurriculumRefs(nextRefs);
+    if (isActiveWorkspace) {
+      const summaryFallback = items.find((ws) => ws.id === workspaceId);
+      const currentRefs =
+        workspaceState.workspace?.curriculumRefs ?? summaryFallback?.curriculumRefs;
+      const resolvedTitle = workspaceState.workspace?.title ?? summaryFallback?.title ?? null;
+      if (!currentRefs || resolvedTitle === null) return;
+      linkedTitle = resolvedTitle;
+
+      const already = currentRefs.some(
+        (r) =>
+          r.classCode === newRef.classCode &&
+          r.unitId === newRef.unitId &&
+          r.labId === newRef.labId
+      );
+      if (!already) {
+        const nextRefs = [...currentRefs, newRef];
+        workspaceState.updateCurriculumRefs(nextRefs);
+        await useWorkspaceStore.getState().flushPendingSave();
+      }
+    } else {
+      const authState = useAuthSyncStore.getState();
+      const isAuthedTeacher =
+        authState.authStatus === 'authenticated' &&
+        authState.isTeacherVerified &&
+        Boolean(authState.user);
+
+      let shouldDrain = false;
+      const result = await withWorkspaceStorageLock(workspaceId, async () => {
+        const bundle = await loadWorkspaceBundle(workspaceId);
+        if (!bundle) return null;
+
+        const already = bundle.workspace.curriculumRefs.some(
+          (r) =>
+            r.classCode === newRef.classCode &&
+            r.unitId === newRef.unitId &&
+            r.labId === newRef.labId
+        );
+        if (already) {
+          return { title: bundle.workspace.title, updated: false };
+        }
+
+        const nextRefs = [...bundle.workspace.curriculumRefs, newRef];
+        const now = new Date().toISOString();
+        const nextSyncStatus =
+          bundle.workspace.sync.syncStatus === 'synced'
+            ? ('local' as const)
+            : bundle.workspace.sync.syncStatus;
+
+        const updatedBundle = {
+          ...bundle,
+          workspace: {
+            ...bundle.workspace,
+            curriculumRefs: nextRefs,
+            sync: {
+              ...bundle.workspace.sync,
+              updatedAt: now,
+              localRevision: bundle.workspace.sync.localRevision + 1,
+              syncStatus: nextSyncStatus,
+              ...(isAuthedTeacher &&
+              authState.user &&
+              bundle.workspace.sync.ownerUid === 'guest'
+                ? { ownerUid: authState.user.uid }
+                : {}),
+            },
+          },
+        };
+        updatedBundle.workspace.sync.contentHash = computeBundleContentHash(updatedBundle);
+        await saveWorkspaceBundle(updatedBundle);
+
+        if (isAuthedTeacher && updatedBundle.workspace.sync.syncStatus !== 'conflict') {
+          await upsertCoalescedOutboxItem({
+            id: createUuid(),
+            entityType: 'workspace',
+            entityId: updatedBundle.workspace.id,
+            workspaceId: updatedBundle.workspace.id,
+            operation: 'UPSERT',
+            payload: {
+              workspaceId: updatedBundle.workspace.id,
+              expectedBaseRevision: updatedBundle.workspace.sync.baseRevision,
+              localRevision: updatedBundle.workspace.sync.localRevision,
+              contentHash: updatedBundle.workspace.sync.contentHash,
+            },
+            createdAt: now,
+            retryCount: 0,
+          });
+          shouldDrain = true;
+        }
+
+        return { title: updatedBundle.workspace.title, updated: true };
+      });
+
+      if (!result) return;
+      linkedTitle = result.title;
+
+      if (shouldDrain) {
+        await authState.refreshOutboxCount();
+        getOutboxProcessorInstance().scheduleDrain();
+      }
     }
+
     await loadLibrary();
     setLinkPickerTarget(null);
-    notifications.success(`Lekce „${bundle.workspace.title}“ propojena s ${plan.classCode}.`);
+    notifications.success(`Lekce „${linkedTitle}“ propojena s ${plan.classCode}.`);
   };
 
   return (

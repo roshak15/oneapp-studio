@@ -8,6 +8,13 @@
     ],
     "rewrites": [
       {
+        "source": "/api/publishToGitHubPages",
+        "function": {
+          "functionId": "publishToGitHubPages",
+          "region": "europe-west1"
+        }
+      },
+      {
         "source": "**",
         "destination": "/index.html"
       }
@@ -32,5 +39,9 @@
         ]
       }
     ]
+  },
+  "firestore": {
+    "rules": "../firestore.rules",
+    "indexes": "../firestore.indexes.json"
   }
 }

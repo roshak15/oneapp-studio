@@ -7,7 +7,12 @@ import {
   loadWorkspaceBundle,
   saveCurriculumPlan,
   saveWorkspaceBundle,
+  upsertCoalescedOutboxItem,
 } from '../../services/storage/idbClient';
+import { withWorkspaceStorageLock } from '../../services/storage/workspaceLock';
+import { computeBundleContentHash } from '../../services/sync/bundleHash';
+import { createUuid } from '../utils/ids';
+import { getOutboxProcessorInstance, useAuthSyncStore } from './useAuthSyncStore';
 import {
   buildDefaultCurriculumPlans,
 } from '../../features/curriculum/thematicPlans';
@@ -148,42 +153,115 @@ export const useCurriculumStore = create<CurriculumState>((set, get) => ({
     // Reconcile affected workspace curriculumRefs in IndexedDB + active store
     const workspaces = await listWorkspaces();
     const activeWorkspaceId = useWorkspaceStore.getState().activeWorkspaceId;
+    const authState = useAuthSyncStore.getState();
+    const isAuthedTeacher =
+      authState.authStatus === 'authenticated' &&
+      authState.isTeacherVerified &&
+      Boolean(authState.user);
 
     for (const wsSummary of workspaces) {
-      const hasMatchingRef = wsSummary.curriculumRefs.some(
+      const isActive = activeWorkspaceId === wsSummary.id;
+      const currentRefs = isActive
+        ? (useWorkspaceStore.getState().workspace?.curriculumRefs ?? wsSummary.curriculumRefs)
+        : wsSummary.curriculumRefs;
+
+      const hasMatchingRef = currentRefs.some(
         (r) => r.classCode === diff.classCode || r.planId === diff.planId
       );
       if (!hasMatchingRef) continue;
 
       const updatedRefs = reconcileWorkspaceRefsForPlan(
-        wsSummary.curriculumRefs,
+        currentRefs,
         diff,
         remapDecisions
       );
-      const changed = JSON.stringify(updatedRefs) !== JSON.stringify(wsSummary.curriculumRefs);
+      const changed = JSON.stringify(updatedRefs) !== JSON.stringify(currentRefs);
       if (!changed) continue;
 
-      const bundle = await loadWorkspaceBundle(wsSummary.id);
-      if (bundle) {
+      if (isActive) {
+        useWorkspaceStore.getState().updateCurriculumRefs(updatedRefs);
+        continue;
+      }
+
+      await withWorkspaceStorageLock(wsSummary.id, async () => {
+        const bundle = await loadWorkspaceBundle(wsSummary.id);
+        if (!bundle) return;
+
+        const freshRefs = bundle.workspace.curriculumRefs;
+        const freshUpdatedRefs = reconcileWorkspaceRefsForPlan(
+          freshRefs,
+          diff,
+          remapDecisions
+        );
+        if (JSON.stringify(freshUpdatedRefs) === JSON.stringify(freshRefs)) {
+          return;
+        }
+
+        const now = new Date().toISOString();
+        const nextSyncStatus =
+          bundle.workspace.sync.syncStatus === 'synced'
+            ? ('local' as const)
+            : bundle.workspace.sync.syncStatus;
+
         const updatedBundle = {
           ...bundle,
           workspace: {
             ...bundle.workspace,
-            curriculumRefs: updatedRefs,
+            curriculumRefs: freshUpdatedRefs,
+            sync: {
+              ...bundle.workspace.sync,
+              updatedAt: now,
+              localRevision: bundle.workspace.sync.localRevision + 1,
+              syncStatus: nextSyncStatus,
+              ...(isAuthedTeacher &&
+              authState.user &&
+              bundle.workspace.sync.ownerUid === 'guest'
+                ? { ownerUid: authState.user.uid }
+                : {}),
+            },
           },
         };
+        updatedBundle.workspace.sync.contentHash = computeBundleContentHash(updatedBundle);
         await saveWorkspaceBundle(updatedBundle);
-      }
 
-      if (activeWorkspaceId === wsSummary.id) {
-        useWorkspaceStore.getState().updateCurriculumRefs(updatedRefs);
-      }
+        if (isAuthedTeacher && updatedBundle.workspace.sync.syncStatus !== 'conflict') {
+          await upsertCoalescedOutboxItem({
+            id: createUuid(),
+            entityType: 'workspace',
+            entityId: updatedBundle.workspace.id,
+            workspaceId: updatedBundle.workspace.id,
+            operation: 'UPSERT',
+            payload: {
+              workspaceId: updatedBundle.workspace.id,
+              expectedBaseRevision: updatedBundle.workspace.sync.baseRevision,
+              localRevision: updatedBundle.workspace.sync.localRevision,
+              contentHash: updatedBundle.workspace.sync.contentHash,
+            },
+            createdAt: now,
+            retryCount: 0,
+          });
+        }
+      });
     }
 
     const persisted = await listCurriculumPlans();
     const { plans, importedIds } = mergeWithDefaults(persisted);
     set({ plans, importedPlanIds: importedIds, isHydrated: true });
     await useLibraryStore.getState().loadLibrary();
+
+    if (authState.authStatus === 'authenticated' && authState.isTeacherVerified) {
+      await upsertCoalescedOutboxItem({
+        id: createUuid(),
+        entityType: 'plan',
+        entityId: planToSave.id,
+        operation: 'UPSERT',
+        payload: { plan: planToSave },
+        createdAt: new Date().toISOString(),
+        retryCount: 0,
+      });
+      await authState.refreshOutboxCount();
+      getOutboxProcessorInstance().scheduleDrain();
+    }
 
     return planToSave;
   },

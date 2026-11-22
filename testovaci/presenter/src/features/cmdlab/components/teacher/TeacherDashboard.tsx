@@ -60,8 +60,8 @@ export const TeacherDashboard: React.FC = () => {
 
   // Generate Projector QR Code
   useEffect(() => {
-    const origin = typeof window !== 'undefined' ? window.location.origin + window.location.pathname : '';
-    const shareUrl = `${origin}?pack=${selectedPackId}`;
+    const origin = typeof window !== 'undefined' ? window.location.origin : '';
+    const shareUrl = `${origin}/play/lab/${encodeURIComponent(selectedPackId)}`;
 
     QRCode.toDataURL(shareUrl, {
       width: 360,
@@ -73,8 +73,8 @@ export const TeacherDashboard: React.FC = () => {
   }, [selectedPackId]);
 
   const handleCopyLink = () => {
-    const origin = typeof window !== 'undefined' ? window.location.origin + window.location.pathname : '';
-    const shareUrl = `${origin}?pack=${selectedPackId}`;
+    const origin = typeof window !== 'undefined' ? window.location.origin : '';
+    const shareUrl = `${origin}/play/lab/${encodeURIComponent(selectedPackId)}`;
     navigator.clipboard.writeText(shareUrl).then(() => {
       setCopiedLink(true);
       setTimeout(() => setCopiedLink(false), 2000);

@@ -22,6 +22,11 @@ import { generateWithGemini, loadGeminiSettings } from '../ai/geminiBridge';
 import { UNIVERSAL_NOTEBOOKLM_PROMPT_V2 } from '../ai/prompts';
 import { Loader2 } from 'lucide-react';
 import { useNotifications } from '../../shared/ui/notifications';
+import { parsePortablePackage } from '../../services/sync/portablePackage';
+import { importPortablePackage } from '../../services/sync/mergeEngine';
+import { useAuthSyncStore } from '../../core/store/useAuthSyncStore';
+import { useLibraryStore } from '../../core/store/useLibraryStore';
+import { useWorkspaceStore } from '../../core/store/useWorkspaceStore';
 
 interface JsonInputScreenProps {
   sampleDecks: Record<string, LectureDeck>;
@@ -61,6 +66,29 @@ export const JsonInputScreen: React.FC<JsonInputScreenProps> = ({
 
   /** Načtení obsahu — jedna cesta pro text, soubor i přetažení. */
   const ingest = (raw: string, sourceLabel?: string, historySource = 'úvodní obrazovka') => {
+    if (raw.includes('"oneapp-krz-package"')) {
+      const portable = parsePortablePackage(raw);
+      if (portable.ok) {
+        void (async () => {
+          const user = useAuthSyncStore.getState().user;
+          const res = await importPortablePackage(portable.pkg, { currentUser: user });
+          await useLibraryStore.getState().loadLibrary();
+          if (res.importedWorkspaceIds[0]) {
+            await useWorkspaceStore.getState().openWorkspace(res.importedWorkspaceIds[0]);
+          }
+          setFeedback({
+            type: 'ok',
+            msg: `Načten přenositelný balíček .oneapp.json (${res.importedWorkspaceIds.length} lekcí).`,
+          });
+          setTextInput('');
+          onProceed();
+        })();
+        return;
+      }
+      setFeedback({ type: 'err', msg: portable.error });
+      return;
+    }
+
     const outcome = ingestRaw(raw, onLoadJson, sourceLabel, { historySource });
     setFeedback({
       type: outcome.ok ? 'ok' : 'err',
@@ -319,7 +347,7 @@ ${UNIVERSAL_NOTEBOOKLM_PROMPT_V2}`;
             <input
               ref={fileInputRef}
               type="file"
-              accept=".json,.md,.markdown,.txt,application/json,text/markdown,text/plain,application/pdf"
+              accept=".oneapp.json,.json,.md,.markdown,.txt,application/json,text/markdown,text/plain,application/pdf"
               className="hidden"
               onChange={(e) => {
                 const file = e.target.files?.[0];

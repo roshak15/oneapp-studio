@@ -311,6 +311,41 @@ export const TestEditor: React.FC<TestEditorProps> = ({
                 />
                 <span>Zamíchat možnosti</span>
               </label>
+              <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={Boolean(quizSettings.requireSchoolAuth)}
+                  onChange={(e) =>
+                    updateQuizSettings({
+                      requireSchoolAuth: e.target.checked,
+                      maxAttempts: e.target.checked
+                        ? quizSettings.maxAttempts || 1
+                        : quizSettings.maxAttempts,
+                    })
+                  }
+                />
+                <span>Zkouškový režim: vyžadovat @skolakrizik.cz</span>
+              </label>
+              {quizSettings.requireSchoolAuth && (
+                <div className="flex items-center gap-1.5">
+                  <label htmlFor="quiz-max-attempts" className="font-semibold text-[var(--text-secondary)]">
+                    Max pokusů:
+                  </label>
+                  <input
+                    id="quiz-max-attempts"
+                    type="number"
+                    min={1}
+                    max={10}
+                    value={quizSettings.maxAttempts ?? 1}
+                    onChange={(e) =>
+                      updateQuizSettings({
+                        maxAttempts: Math.max(1, Number(e.target.value) || 1),
+                      })
+                    }
+                    className="input-field w-14 px-2 py-1 text-xs"
+                  />
+                </div>
+              )}
             </div>
           </div>
 

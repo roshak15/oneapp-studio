@@ -32,6 +32,14 @@ import {
   verifyGitHubAccess,
   getEffectivePublishConfig,
 } from './githubPublisher';
+import { PublishClientError } from './githubPublishClient';
+import { useSettingsStore } from '../../core/store/useSettingsStore';
+import { useAuthSyncStore } from '../../core/store/useAuthSyncStore';
+import { useWorkspaceStore } from '../../core/store/useWorkspaceStore';
+import {
+  downloadPortablePackage,
+  exportWorkspaceToPortablePackage,
+} from '../../services/sync/portablePackage';
 
 interface ExportModalProps {
   isOpen: boolean;
@@ -42,6 +50,7 @@ interface ExportModalProps {
   initialTab?: ExportTab;
   /** Přepne aplikaci na Návrhář testů a spustí tisk — testový list musí být vykreslený. */
   onRequestTestPrint?: () => void;
+  onPublished?: (info: { publicUrl: string; shareUrl: string }) => void;
 }
 
 type ExportTab = 'slides' | 'document' | 'classroom' | 'tests';
@@ -68,6 +77,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   activeViewMode,
   initialTab,
   onRequestTestPrint,
+  onPublished,
 }) => {
   const notifications = useNotifications();
   const defaultTabForView: ExportTab =
@@ -76,7 +86,29 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   const [tabOverride, setTabOverride] = useState<{ syncKey: string; tab: ExportTab } | null>(null);
   const activeTab = tabOverride?.syncKey === syncKey ? tabOverride.tab : defaultTabForView;
   const setActiveTab = (tab: ExportTab) => setTabOverride({ syncKey, tab });
-  const publishConfig = getEffectivePublishConfig();
+
+  const settingsPublish = useSettingsStore((s) => s.settings.publish);
+  const isSettingsHydrated = useSettingsStore((s) => s.isHydrated);
+  const updatePublishConfig = useSettingsStore((s) => s.updatePublishConfig);
+  const authStatus = useAuthSyncStore((s) => s.authStatus);
+  const isTeacherVerified = useAuthSyncStore((s) => s.isTeacherVerified);
+  const user = useAuthSyncStore((s) => s.user);
+  const isSigningIn = useAuthSyncStore((s) => s.isSigningIn);
+  const signInWithSchoolGoogle = useAuthSyncStore((s) => s.signInWithSchoolGoogle);
+  const activeWorkspaceId = useWorkspaceStore((s) => s.activeWorkspaceId);
+
+  const fallbackConfig = getEffectivePublishConfig();
+  const publishConfig = isSettingsHydrated
+    ? {
+        owner: settingsPublish.githubOwner || fallbackConfig.owner,
+        repo: settingsPublish.githubRepo || fallbackConfig.repo,
+        branch: settingsPublish.githubBranch || fallbackConfig.branch,
+        mode: settingsPublish.mode,
+      }
+    : {
+        ...fallbackConfig,
+        mode: settingsPublish.mode,
+      };
   const [selectedBranch, setSelectedBranch] = useState<string>('main');
   const [showGasCode, setShowGasCode] = useState(false);
   const [isExportingDocPdf, setIsExportingDocPdf] = useState(false);
@@ -301,11 +333,30 @@ export const ExportModal: React.FC<ExportModalProps> = ({
     }
   };
 
+  const handlePublishError = (err: unknown, prefix: string) => {
+    const msg = errorMessage(err);
+    notifications.error(`${prefix}: ${msg}`);
+    if (err instanceof PublishClientError) {
+      if (err.code === 'MISSING_PAT') {
+        setShowGithubConfig(true);
+      }
+      return;
+    }
+    if (
+      publishConfig.mode === 'personal_pat' &&
+      (msg.includes('Bad credentials') || msg.includes('token') || msg.includes('Token'))
+    ) {
+      setShowGithubConfig(true);
+    }
+  };
+
   const handlePublishToClassroom = async () => {
     setIsPublishingClassroom(true);
     try {
       const result = await exportRegistry.classroomPresentation.run({ deck, targetBranch: selectedBranch });
-      setPublishedUrlInfo({ publicUrl: result.publicUrl, shareUrl: result.shareUrl });
+      const info = { publicUrl: result.publicUrl, shareUrl: result.shareUrl };
+      setPublishedUrlInfo(info);
+      onPublished?.(info);
       if (!result.opened) {
         notifications.info('Publikováno na GitHub Pages. Otevřete Google Classroom tlačítkem níže.');
       } else {
@@ -313,11 +364,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
       }
       fireConfetti({ particleCount: 100, spread: 90, origin: { y: 0.6 } });
     } catch (err) {
-      const msg = errorMessage(err);
-      notifications.error(`Nepodařilo se publikovat do Google Classroom: ${msg}`);
-      if (msg.includes('Bad credentials') || msg.includes('token') || msg.includes('Token')) {
-        setShowGithubConfig(true);
-      }
+      handlePublishError(err, 'Nepodařilo se publikovat do Google Classroom');
     } finally {
       setIsPublishingClassroom(false);
     }
@@ -331,7 +378,9 @@ export const ExportModal: React.FC<ExportModalProps> = ({
     setIsPublishingDocument(true);
     try {
       const result = await exportRegistry.classroomDocument.run({ doc, targetBranch: selectedBranch });
-      setPublishedUrlInfo({ publicUrl: result.publicUrl, shareUrl: result.shareUrl });
+      const info = { publicUrl: result.publicUrl, shareUrl: result.shareUrl };
+      setPublishedUrlInfo(info);
+      onPublished?.(info);
       if (!result.opened) {
         notifications.info('Výpisky publikovány na GitHub Pages. Otevřete Google Classroom tlačítkem níže.');
       } else {
@@ -339,11 +388,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
       }
       fireConfetti({ particleCount: 100, spread: 90, origin: { y: 0.6 } });
     } catch (err) {
-      const msg = errorMessage(err);
-      notifications.error(`Nepodařilo se publikovat výpisky do Google Classroom: ${msg}`);
-      if (msg.includes('Bad credentials') || msg.includes('token') || msg.includes('Token')) {
-        setShowGithubConfig(true);
-      }
+      handlePublishError(err, 'Nepodařilo se publikovat výpisky do Google Classroom');
     } finally {
       setIsPublishingDocument(false);
     }
@@ -356,7 +401,9 @@ export const ExportModal: React.FC<ExportModalProps> = ({
     try {
       const content = await file.text();
       const result = await exportRegistry.classroomHtml.run({ filename: file.name, html: content, targetBranch: selectedBranch });
-      setPublishedUrlInfo({ publicUrl: result.publicUrl, shareUrl: result.shareUrl });
+      const info = { publicUrl: result.publicUrl, shareUrl: result.shareUrl };
+      setPublishedUrlInfo(info);
+      onPublished?.(info);
       if (!result.opened) {
         notifications.info('HTML publikováno na GitHub Pages. Otevřete Google Classroom tlačítkem níže.');
       } else {
@@ -364,14 +411,21 @@ export const ExportModal: React.FC<ExportModalProps> = ({
       }
       fireConfetti({ particleCount: 100, spread: 90, origin: { y: 0.6 } });
     } catch (err) {
-      const msg = errorMessage(err);
-      notifications.error(`Nepodařilo se publikovat do Google Classroom: ${msg}`);
-      if (msg.includes('Bad credentials') || msg.includes('token') || msg.includes('Token')) {
-        setShowGithubConfig(true);
-      }
+      handlePublishError(err, 'Nepodařilo se publikovat do Google Classroom');
     } finally {
       setIsUploadingCustomHtml(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
+  const handleDownloadPortablePackage = async () => {
+    if (!activeWorkspaceId) return;
+    try {
+      const pkg = await exportWorkspaceToPortablePackage(activeWorkspaceId);
+      downloadPortablePackage(pkg, deck.title);
+      notifications.success('Přenositelný balíček .oneapp.json byl stažen.');
+    } catch (err) {
+      notifications.error(`Export .oneapp.json selhal: ${errorMessage(err)}`);
     }
   };
 
@@ -460,6 +514,20 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                   <button onClick={handleInjectIntoSelectedTemplate} disabled={isInjecting} className="btn-primary px-4 py-2 text-xs flex items-center gap-1.5">{isInjecting ? <Sparkles className="w-4 h-4 animate-spin" /> : <Layers className="w-4 h-4" />}{isInjecting ? 'Vkládám data...' : 'Exportovat do šablony'}</button>
                 </div>
               </div>
+              {activeWorkspaceId && (
+                <div className="p-3.5 rounded-xl flex items-center justify-between bg-[var(--bg-surface-2)] border border-[var(--border-subtle)]">
+                  <div className="flex items-start gap-3">
+                    <div className="p-2.5 rounded-lg bg-[#1674bb]/10 text-[#1674bb]"><Download className="w-5 h-5" /></div>
+                    <div>
+                      <h4 className="text-xs font-bold text-[var(--text-primary)]">Přenositelný balíček (.oneapp.json)</h4>
+                      <p className="text-[11px] mt-0.5 text-[var(--text-muted)]">Kompletní lekce (výpisky, snímky, test i vazby ŠVP) bez API klíčů a tokenů.</p>
+                    </div>
+                  </div>
+                  <button onClick={() => void handleDownloadPortablePackage()} className="btn-secondary px-3.5 py-2 text-xs">
+                    Stáhnout .oneapp.json
+                  </button>
+                </div>
+              )}
             </>
           )}
 
@@ -527,25 +595,68 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                   </select>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => setShowGithubConfig(!showGithubConfig)}
-                  className={`text-xs px-2.5 py-1 rounded-lg border flex items-center gap-1.5 transition-colors ${
-                    githubTokenSource !== 'none'
-                      ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20'
-                      : 'border-amber-500/50 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20'
-                  }`}
-                >
-                  {githubTokenSource !== 'none' ? <ShieldCheck className="w-3.5 h-3.5" /> : <AlertTriangle className="w-3.5 h-3.5" />}
-                  <span>
-                    GitHub: {githubTokenSource === 'pat' ? 'Vlastní PAT' : githubTokenSource === 'oauth' ? 'OAuth' : 'Nenastaven'}
-                  </span>
-                  <Key className="w-3 h-3 opacity-70" />
-                </button>
+                {publishConfig.mode === 'school_proxy' ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      className={`text-xs px-2.5 py-1 rounded-lg border flex items-center gap-1.5 ${
+                        authStatus === 'authenticated' && isTeacherVerified && user
+                          ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-500'
+                          : 'border-amber-500/50 bg-amber-500/10 text-amber-500'
+                      }`}
+                    >
+                      {authStatus === 'authenticated' && isTeacherVerified && user ? (
+                        <ShieldCheck className="w-3.5 h-3.5" />
+                      ) : (
+                        <AlertTriangle className="w-3.5 h-3.5" />
+                      )}
+                      <span>
+                        {authStatus === 'authenticated' && isTeacherVerified && user
+                          ? `Školní proxy: ${user.email}`
+                          : 'Školní proxy: vyžaduje @skolakrizik.cz přihlášení'}
+                      </span>
+                    </span>
+                    {!(authStatus === 'authenticated' && isTeacherVerified) && (
+                      <button
+                        type="button"
+                        disabled={isSigningIn}
+                        onClick={() => void signInWithSchoolGoogle()}
+                        className="btn-primary px-2.5 py-1 text-xs font-bold cursor-pointer disabled:opacity-50"
+                      >
+                        {isSigningIn ? 'Přihlašuji...' : 'Přihlásit @skolakrizik.cz'}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void updatePublishConfig({ mode: 'personal_pat' });
+                        setShowGithubConfig(true);
+                      }}
+                      className="text-xs px-2.5 py-1 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+                    >
+                      Použít vlastní PAT
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setShowGithubConfig(!showGithubConfig)}
+                    className={`text-xs px-2.5 py-1 rounded-lg border flex items-center gap-1.5 transition-colors ${
+                      githubTokenSource !== 'none'
+                        ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20'
+                        : 'border-amber-500/50 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20'
+                    }`}
+                  >
+                    {githubTokenSource !== 'none' ? <ShieldCheck className="w-3.5 h-3.5" /> : <AlertTriangle className="w-3.5 h-3.5" />}
+                    <span>
+                      GitHub: {githubTokenSource === 'pat' ? 'Vlastní PAT' : githubTokenSource === 'oauth' ? 'OAuth' : 'Nenastaven'}
+                    </span>
+                    <Key className="w-3 h-3 opacity-70" />
+                  </button>
+                )}
               </div>
 
-              {/* GitHub Token konfigurace */}
-              {(showGithubConfig || githubTokenSource === 'none') && (
+              {/* GitHub Token konfigurace — pouze v režimu personal_pat nebo na vyžádání */}
+              {(showGithubConfig || (publishConfig.mode === 'personal_pat' && githubTokenSource === 'none')) && (
                 <div className="w-full max-w-lg p-3.5 rounded-xl text-left bg-[var(--bg-surface)] border border-[var(--border-default)] shadow-sm space-y-2.5">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-[var(--text-primary)] flex items-center gap-1.5">

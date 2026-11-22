@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   User,
   Key,
@@ -10,16 +10,27 @@ import {
   EyeOff,
   Trash2,
   RefreshCw,
+  LogIn,
   LogOut,
   AlertTriangle,
+  Cloud,
+  Download,
+  Upload,
 } from 'lucide-react';
 import { useSettingsStore } from '../../core/store/useSettingsStore';
 import { useAuthSyncStore } from '../../core/store/useAuthSyncStore';
 import { useLibraryStore } from '../../core/store/useLibraryStore';
+import { useWorkspaceStore } from '../../core/store/useWorkspaceStore';
 import type { AiProviderId } from '../../core/types/workspace';
 import { GEMINI_MODELS } from '../ai/geminiBridge';
 import { clearLegacyGitHubPatKeys, verifyGitHubAccess } from '../publish/githubPublisher';
 import { runLocalMigration } from '../../services/storage/localMigration';
+import {
+  downloadPortablePackage,
+  exportAllWorkspacesToPortablePackage,
+  parsePortablePackage,
+} from '../../services/sync/portablePackage';
+import { importPortablePackage } from '../../services/sync/mergeEngine';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { useNotifications } from '../../shared/ui/notifications';
 import type { SubjectTheme } from '../../shared/theme/subjectTheme';
@@ -44,13 +55,25 @@ export const SettingsScreen: React.FC = () => {
 
   const authStatus = useAuthSyncStore((s) => s.authStatus);
   const user = useAuthSyncStore((s) => s.user);
+  const isTeacherVerified = useAuthSyncStore((s) => s.isTeacherVerified);
+  const isSigningIn = useAuthSyncStore((s) => s.isSigningIn);
+  const authError = useAuthSyncStore((s) => s.authError);
+  const pendingOutboxCount = useAuthSyncStore((s) => s.pendingOutboxCount);
+  const lastSyncedAt = useAuthSyncStore((s) => s.lastSyncedAt);
+  const lastSyncError = useAuthSyncStore((s) => s.lastSyncError);
+  const syncStatus = useAuthSyncStore((s) => s.syncStatus);
   const isEmbedded = useAuthSyncStore((s) => s.isEmbeddedBrowser);
-  const storageBackend = useAuthSyncStore((s) => s.storageBackend);
+  const signInWithSchoolGoogle = useAuthSyncStore((s) => s.signInWithSchoolGoogle);
+  const triggerSyncNow = useAuthSyncStore((s) => s.triggerSyncNow);
   const logout = useAuthSyncStore((s) => s.logout);
 
   const workspaceCount = useLibraryStore((s) => s.items.length);
   const loadLibrary = useLibraryStore((s) => s.loadLibrary);
+  const openWorkspace = useWorkspaceStore((s) => s.openWorkspace);
+  const portableInputRef = useRef<HTMLInputElement>(null);
+  const [showFallbackPat, setShowFallbackPat] = useState(false);
 
+  const storageBackend = useAuthSyncStore((s) => s.storageBackend);
   const [displayNameDraft, setDisplayNameDraft] = useState<string | null>(null);
   const [emailDraft, setEmailDraft] = useState<string | null>(null);
   const [schoolNameDraft, setSchoolNameDraft] = useState<string | null>(null);
@@ -153,8 +176,47 @@ export const SettingsScreen: React.FC = () => {
   const toggleShowKey = (key: string) =>
     setShowKeys((prev) => ({ ...prev, [key]: !prev[key] }));
 
+  const handleExportPortable = async () => {
+    try {
+      const pkg = await exportAllWorkspacesToPortablePackage();
+      downloadPortablePackage(pkg, 'oneapp-knihovna');
+      notifications.success(`Balíček .oneapp.json (${pkg.workspaces.length} lekcí) byl stažen.`);
+    } catch (err) {
+      notifications.error(err instanceof Error ? err.message : 'Export .oneapp.json selhal.');
+    }
+  };
+
+  const handleImportPortable = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const raw = await file.text();
+      const parsed = parsePortablePackage(raw);
+      if (!parsed.ok) {
+        notifications.error(parsed.error);
+        return;
+      }
+      const res = await importPortablePackage(parsed.pkg, { currentUser: user });
+      await loadLibrary();
+      if (res.importedWorkspaceIds[0]) {
+        await openWorkspace(res.importedWorkspaceIds[0]);
+      }
+      notifications.success(`Importováno ${res.importedWorkspaceIds.length} lekcí z .oneapp.json.`);
+    } catch (err) {
+      notifications.error(err instanceof Error ? err.message : 'Import .oneapp.json selhal.');
+    }
+  };
+
   return (
     <div className="max-w-5xl mx-auto px-4 md:px-6 py-6 space-y-6">
+      <input
+        ref={portableInputRef}
+        type="file"
+        accept=".oneapp.json,.json,application/json"
+        className="hidden"
+        onChange={(e) => void handleImportPortable(e)}
+      />
       <div className="border-b border-[var(--border-subtle)] pb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1
@@ -164,7 +226,7 @@ export const SettingsScreen: React.FC = () => {
             Nastavení aplikace
           </h1>
           <p className="text-sm text-[var(--text-secondary)] mt-0.5">
-            Profil učitele, sjednocené AI klíče (AppSettings.ai), publikace a vzhled. Vše se ukládá lokálně do IndexedDB.
+            Profil učitele, školní Google SSO, sjednocené AI klíče (AppSettings.ai), publikace a vzhled.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -177,10 +239,94 @@ export const SettingsScreen: React.FC = () => {
           <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
           <div>
             <strong>Embedded prohlížeč detekován:</strong> Pracujete plnohodnotně v lokálním režimu bez přihlášení.
-            Pro cloudovou synchronizaci (Fáze 3) použijte systémový prohlížeč Chrome / Edge.
+            Pro cloudovou synchronizaci použijte systémový prohlížeč Chrome / Edge nebo export <code>.oneapp.json</code>.
           </div>
         </div>
       )}
+
+      {/* Školní účet & Cloudová synchronizace (@skolakrizik.cz) */}
+      <div className="p-5 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-bold text-[var(--text-primary)] flex items-center gap-2">
+              <Cloud className="w-4 h-4 text-[#1674bb]" />
+              Školní účet &amp; Cloudová synchronizace (@skolakrizik.cz)
+            </h2>
+            <p className="text-xs text-[var(--text-muted)] mt-0.5">
+              Volitelné přihlášení Google Workspace účtem učitele pro synchronizaci lekcí a bez-PAT publikování.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {authStatus === 'authenticated' && user ? (
+              <>
+                <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25">
+                  {user.email} · {user.role === 'admin' ? 'Admin' : 'Učitel'}
+                </span>
+                <button
+                  type="button"
+                  disabled={!isTeacherVerified || syncStatus === 'syncing'}
+                  onClick={() => void triggerSyncNow()}
+                  className="btn-secondary px-3 py-1.5 text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${syncStatus === 'syncing' ? 'animate-spin' : ''}`} />
+                  Synchronizovat nyní
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                disabled={isSigningIn}
+                onClick={() => void signInWithSchoolGoogle()}
+                className="btn-primary px-4 py-2 text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              >
+                <LogIn className="w-3.5 h-3.5" />
+                {isSigningIn ? 'Přihlašuji...' : 'Přihlásit se školním Google (@skolakrizik.cz)'}
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+          <div className="p-3 rounded-xl bg-[var(--bg-surface-2)] border border-[var(--border-subtle)]">
+            <div className="text-[11px] text-[var(--text-muted)]">Čekající položky (Outbox)</div>
+            <div className="font-bold text-sm text-[var(--text-primary)] mt-0.5">{pendingOutboxCount}</div>
+          </div>
+          <div className="p-3 rounded-xl bg-[var(--bg-surface-2)] border border-[var(--border-subtle)]">
+            <div className="text-[11px] text-[var(--text-muted)]">Poslední synchronizace</div>
+            <div className="font-bold text-xs text-[var(--text-primary)] mt-0.5">
+              {lastSyncedAt ? new Date(lastSyncedAt).toLocaleString('cs-CZ') : 'Zatím nesynchronizováno'}
+            </div>
+          </div>
+          <div className="p-3 rounded-xl bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] flex items-center justify-between gap-2">
+            <div>
+              <div className="text-[11px] text-[var(--text-muted)]">Přenosný balíček</div>
+              <div className="font-bold text-xs text-[var(--text-primary)] mt-0.5">.oneapp.json</div>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => void handleExportPortable()}
+                className="btn-secondary px-2.5 py-1 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+              >
+                <Download className="w-3 h-3" /> Export
+              </button>
+              <button
+                type="button"
+                onClick={() => portableInputRef.current?.click()}
+                className="btn-secondary px-2.5 py-1 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+              >
+                <Upload className="w-3 h-3" /> Import
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {(authError || lastSyncError) && (
+          <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/25 text-xs text-red-600 dark:text-red-400">
+            {authError || lastSyncError}
+          </div>
+        )}
+      </div>
 
       {/* 1. Profil a relace */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -536,99 +682,136 @@ export const SettingsScreen: React.FC = () => {
               />
               <span>Vlastní lokální PAT</span>
             </label>
-            <label className="flex items-center gap-1.5 cursor-pointer text-[var(--text-muted)]">
+            <label className="flex items-center gap-1.5 cursor-pointer">
               <input
                 type="radio"
                 name="publishMode"
                 checked={settings.publish.mode === 'school_proxy'}
                 onChange={() => void updatePublishConfig({ mode: 'school_proxy' })}
               />
-              <span>Školní proxy (Fáze 3)</span>
+              <span>Školní proxy (@skolakrizik.cz)</span>
             </label>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div className="space-y-1">
-            <label className="text-xs font-bold text-[var(--text-secondary)]">Owner</label>
-            <input
-              type="text"
-              value={githubOwner}
-              onChange={(e) => setGithubOwnerDraft(e.target.value)}
-              className="input-field w-full px-3 py-1.5 text-xs font-mono rounded-lg"
-            />
-          </div>
-          <div className="space-y-1">
-            <label className="text-xs font-bold text-[var(--text-secondary)]">Repozitář</label>
-            <input
-              type="text"
-              value={githubRepo}
-              onChange={(e) => setGithubRepoDraft(e.target.value)}
-              className="input-field w-full px-3 py-1.5 text-xs font-mono rounded-lg"
-            />
-          </div>
-          <div className="space-y-1">
-            <label className="text-xs font-bold text-[var(--text-secondary)]">Větev</label>
-            <input
-              type="text"
-              value={githubBranch}
-              onChange={(e) => setGithubBranchDraft(e.target.value)}
-              className="input-field w-full px-3 py-1.5 text-xs font-mono rounded-lg"
-            />
-          </div>
-        </div>
-
-        <div className="space-y-2">
-          <label className="text-xs font-bold text-[var(--text-secondary)]">
-            Osobní GitHub Personal Access Token (contents:write)
-          </label>
-          <div className="flex flex-wrap gap-2">
-            <input
-              type={showKeys.pat ? 'text' : 'password'}
-              value={patInput}
-              onChange={(e) => setPatDraft(e.target.value)}
-              placeholder="Vložte svůj GitHub Personal Access Token..."
-              className="input-field flex-1 min-w-[220px] px-3 py-2 text-xs font-mono rounded-xl"
-            />
-            <button
-              type="button"
-              onClick={() => toggleShowKey('pat')}
-              className="btn-secondary px-3 py-2 text-xs cursor-pointer"
-            >
-              {showKeys.pat ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-            </button>
-            <button
-              type="button"
-              onClick={() => void handleSaveAndVerifyPat()}
-              disabled={!isHydrated || isVerifyingPat}
-              className="btn-primary px-4 py-2 text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-            >
-              <ShieldCheck className="w-4 h-4" />
-              {isVerifyingPat ? 'Ověřuji...' : 'Uložit a ověřit'}
-            </button>
-            {settings.publish.personalPat && (
+        {settings.publish.mode === 'school_proxy' && (
+          <div className="p-3.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div>
+              <div className="font-bold text-[var(--text-primary)]">
+                {authStatus === 'authenticated' && isTeacherVerified && user
+                  ? `Školní publikační proxy je připravena (${user.email})`
+                  : 'Školní publikační proxy vyžaduje přihlášení @skolakrizik.cz'}
+              </div>
+              <div className="text-[11px] text-[var(--text-secondary)] mt-0.5">
+                Token GitHubu je bezpečně uložen na serveru; osobní PAT potřebujete jen jako záložní volbu.
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              {!(authStatus === 'authenticated' && isTeacherVerified) && (
+                <button
+                  type="button"
+                  onClick={() => void signInWithSchoolGoogle()}
+                  className="btn-primary px-3 py-1.5 text-xs font-bold cursor-pointer"
+                >
+                  Přihlásit @skolakrizik.cz
+                </button>
+              )}
               <button
                 type="button"
-                onClick={() => void handleRemovePat()}
-                disabled={!isHydrated}
-                className="btn-ghost px-3 py-2 text-xs text-red-500 cursor-pointer disabled:opacity-50"
+                onClick={() => setShowFallbackPat((v) => !v)}
+                className="btn-secondary px-3 py-1.5 text-xs font-bold cursor-pointer"
               >
-                Odstranit PAT
+                {showFallbackPat ? 'Skrýt záložní PAT' : 'Záložní vlastní PAT'}
               </button>
-            )}
-          </div>
-          {patStatusMsg && (
-            <div
-              className={`p-2.5 rounded-xl text-xs border ${
-                patStatusMsg.ok
-                  ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25'
-                  : 'bg-red-500/10 text-red-600 dark:text-red-300 border-red-500/25'
-              }`}
-            >
-              {patStatusMsg.text}
             </div>
-          )}
-        </div>
+          </div>
+        )}
+
+        {(settings.publish.mode === 'personal_pat' || showFallbackPat) && (
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-[var(--text-secondary)]">Owner</label>
+                <input
+                  type="text"
+                  value={githubOwner}
+                  onChange={(e) => setGithubOwnerDraft(e.target.value)}
+                  className="input-field w-full px-3 py-1.5 text-xs font-mono rounded-lg"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-[var(--text-secondary)]">Repozitář</label>
+                <input
+                  type="text"
+                  value={githubRepo}
+                  onChange={(e) => setGithubRepoDraft(e.target.value)}
+                  className="input-field w-full px-3 py-1.5 text-xs font-mono rounded-lg"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-[var(--text-secondary)]">Větev</label>
+                <input
+                  type="text"
+                  value={githubBranch}
+                  onChange={(e) => setGithubBranchDraft(e.target.value)}
+                  className="input-field w-full px-3 py-1.5 text-xs font-mono rounded-lg"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-xs font-bold text-[var(--text-secondary)]">
+                Osobní GitHub Personal Access Token (contents:write)
+              </label>
+              <div className="flex flex-wrap gap-2">
+                <input
+                  type={showKeys.pat ? 'text' : 'password'}
+                  value={patInput}
+                  onChange={(e) => setPatDraft(e.target.value)}
+                  placeholder="Vložte svůj GitHub Personal Access Token..."
+                  className="input-field flex-1 min-w-[220px] px-3 py-2 text-xs font-mono rounded-xl"
+                />
+                <button
+                  type="button"
+                  onClick={() => toggleShowKey('pat')}
+                  className="btn-secondary px-3 py-2 text-xs cursor-pointer"
+                >
+                  {showKeys.pat ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleSaveAndVerifyPat()}
+                  disabled={!isHydrated || isVerifyingPat}
+                  className="btn-primary px-4 py-2 text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  <ShieldCheck className="w-4 h-4" />
+                  {isVerifyingPat ? 'Ověřuji...' : 'Uložit a ověřit'}
+                </button>
+                {settings.publish.personalPat && (
+                  <button
+                    type="button"
+                    onClick={() => void handleRemovePat()}
+                    disabled={!isHydrated}
+                    className="btn-ghost px-3 py-2 text-xs text-red-500 cursor-pointer disabled:opacity-50"
+                  >
+                    Odstranit PAT
+                  </button>
+                )}
+              </div>
+              {patStatusMsg && (
+                <div
+                  className={`p-2.5 rounded-xl text-xs border ${
+                    patStatusMsg.ok
+                      ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25'
+                      : 'bg-red-500/10 text-red-600 dark:text-red-300 border-red-500/25'
+                  }`}
+                >
+                  {patStatusMsg.text}
+                </div>
+              )}
+            </div>
+          </>
+        )}
       </div>
     </div>
   );

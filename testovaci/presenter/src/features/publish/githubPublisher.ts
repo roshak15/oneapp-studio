@@ -1,13 +1,10 @@
 /**
- * Nahrání souboru do repozitáře s GitHub Pages přes Contents API.
+ * Nahrání souboru do repozitáře s GitHub Pages přes Contents API (režim osobního PAT).
  *
- * !!! BEZPEČNOSTNÍ UPOZORNĚNÍ !!!
- * Token z `VITE_GITHUB_PAT` Vite zapeče do klientského bundle – každý, kdo
- * otevře DevTools, ho vidí a může zapisovat do repozitáře. Pro produkční
- * nasazení patří publikace za malý server / Cloudflare Worker, který token
- * drží u sebe, nebo se má použít GitHub App s OAuth přihlášením uživatele.
- * Do té doby: token pouze s právem `contents:write` na jediný repozitář,
- * pravidelná rotace.
+ * V produkčním režimu (`school_proxy`) orchestrátor `githubPublishClient.ts` posílá
+ * soubory přes zabezpečenou Cloud Function `publishToGitHubPages` s Firebase ID tokenem
+ * učitele (`@skolakrizik.cz`) bez jakéhokoli PAT tokenu v klientském bundlu.
+ * Záložní lokální PAT se ukládá výhradně lokálně v IndexedDB (`AppSettings.publish.personalPat`).
  */
 
 import { useSettingsStore } from '../../core/store/useSettingsStore';
@@ -189,17 +186,71 @@ export async function verifyGitHubAccess(customToken?: string): Promise<{ ok: bo
   }
 }
 
-export const publishToGitHubPages = async (filename: string, contentStr: string, targetClass?: string): Promise<string> => {
+const SAFE_FILENAME_REGEX = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,159}\.(html|json)$/i;
+const SAFE_FOLDER_REGEX = /^(2OP|3OP|4OP|4Ky|[a-zA-Z0-9_-]{1,24})$/;
+
+export function validatePublishPath(
+  filename: string,
+  targetClass?: string
+): { ok: true; filePath: string; folder: string; filename: string } | { ok: false; error: string } {
+  const cleanName = String(filename || '').trim();
+  if (
+    !cleanName ||
+    cleanName.length > 160 ||
+    cleanName.includes('..') ||
+    cleanName.includes('/') ||
+    cleanName.includes('\\') ||
+    cleanName.includes('%') ||
+    cleanName.includes('\0') ||
+    !SAFE_FILENAME_REGEX.test(cleanName)
+  ) {
+    return {
+      ok: false,
+      error: 'Neplatný název souboru pro publikaci. Povoleny jsou pouze čisté názvy .html nebo .json.',
+    };
+  }
+
+  let folder = '';
+  if (targetClass && targetClass.trim() && targetClass.trim() !== 'main') {
+    const cleanFolder = targetClass.trim();
+    if (
+      cleanFolder === '.' ||
+      cleanFolder === '..' ||
+      cleanFolder.includes('..') ||
+      cleanFolder.includes('/') ||
+      cleanFolder.includes('\\') ||
+      !SAFE_FOLDER_REGEX.test(cleanFolder)
+    ) {
+      return {
+        ok: false,
+        error: 'Neplatný název cílové složky pro publikaci.',
+      };
+    }
+    folder = cleanFolder;
+  }
+
+  const filePath = folder ? `${folder}/${cleanName}` : cleanName;
+  return { ok: true, filePath, folder, filename: cleanName };
+}
+
+export const publishWithPersonalPat = async (
+  filename: string,
+  contentStr: string,
+  targetClass?: string
+): Promise<string> => {
+  const pathCheck = validatePublishPath(filename, targetClass);
+  if (!pathCheck.ok) {
+    throw new Error(pathCheck.error);
+  }
+
   const token = getStoredGitHubToken();
   const { owner, repo, branch: defaultBranch } = getEffectivePublishConfig();
 
   if (!token) {
-    throw new Error('Chybí GitHub token. Vložte Personal Access Token (PAT) nebo se přihlaste přes GitHub.');
+    throw new Error('Chybí GitHub token. Vložte Personal Access Token (PAT) nebo použijte školní proxy.');
   }
 
-  // Uložíme do podsložky (např. 4OP/), pokud to není main
-  const isSubfolder = targetClass && targetClass !== 'main';
-  const filePath = isSubfolder ? `${targetClass}/${filename}` : filename;
+  const { filePath } = pathCheck;
 
   const apiUrl = `https://api.github.com/repos/${owner}/${repo}/contents/${filePath}`;
   const headers = {
@@ -257,13 +308,10 @@ export const publishToGitHubPages = async (filename: string, contentStr: string,
     throw new Error(`Chyba při publikaci na GitHub: ${errData.message || putRes.statusText}`);
   }
 
-  // GitHub Pages nyní nativně funguje pro všechny třídy díky složkám
-  if (isSubfolder) {
-    return `https://${owner}.github.io/${repo}/${targetClass}/${filename}`;
-  } else {
-    return `https://${owner}.github.io/${repo}/${filename}`;
-  }
+  return `https://${owner}.github.io/${repo}/${filePath}`;
 };
+
+export const publishToGitHubPages = publishWithPersonalPat;
 
 export interface GitHubFile {
   name: string;

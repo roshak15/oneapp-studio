@@ -12,8 +12,71 @@ import {
   loadWorkspaceBundle,
   saveWorkspaceBundle,
   saveWorkspaceMeta,
+  upsertCoalescedOutboxItem,
 } from '../../services/storage/idbClient';
 import { createWorkspaceFromSample } from '../../services/storage/sampleGallery';
+import { withWorkspaceStorageLock } from '../../services/storage/workspaceLock';
+import { computeBundleContentHash } from '../../services/sync/bundleHash';
+import { getOutboxProcessorInstance, useAuthSyncStore } from './useAuthSyncStore';
+
+async function prepareAndSaveBundleUnlocked(
+  bundle: WorkspaceBundle
+): Promise<{ nextBundle: WorkspaceBundle; enqueued: boolean }> {
+  const authState = useAuthSyncStore.getState();
+  const isAuthedTeacher =
+    authState.authStatus === 'authenticated' &&
+    authState.isTeacherVerified &&
+    Boolean(authState.user);
+
+  const hash = computeBundleContentHash(bundle);
+  const nextBundle: WorkspaceBundle = {
+    ...bundle,
+    workspace: {
+      ...bundle.workspace,
+      sync: {
+        ...bundle.workspace.sync,
+        contentHash: hash,
+        ...(isAuthedTeacher && authState.user && bundle.workspace.sync.ownerUid === 'guest'
+          ? { ownerUid: authState.user.uid }
+          : {}),
+      },
+    },
+  };
+
+  await saveWorkspaceBundle(nextBundle);
+
+  let enqueued = false;
+  if (isAuthedTeacher && nextBundle.workspace.sync.syncStatus !== 'conflict') {
+    await upsertCoalescedOutboxItem({
+      id: createUuid(),
+      entityType: 'workspace',
+      entityId: nextBundle.workspace.id,
+      workspaceId: nextBundle.workspace.id,
+      operation: 'UPSERT',
+      payload: {
+        workspaceId: nextBundle.workspace.id,
+        expectedBaseRevision: nextBundle.workspace.sync.baseRevision,
+        contentHash: hash,
+      },
+      createdAt: nextBundle.workspace.sync.updatedAt,
+      retryCount: 0,
+    });
+    enqueued = true;
+  }
+
+  return { nextBundle, enqueued };
+}
+
+async function prepareAndMaybeEnqueueUpsert(bundle: WorkspaceBundle): Promise<WorkspaceBundle> {
+  const { nextBundle, enqueued } = await withWorkspaceStorageLock(bundle.workspace.id, () =>
+    prepareAndSaveBundleUnlocked(bundle)
+  );
+  if (enqueued) {
+    await useAuthSyncStore.getState().refreshOutboxCount();
+    getOutboxProcessorInstance().scheduleDrain();
+  }
+  return nextBundle;
+}
 
 interface LibraryState {
   items: WorkspaceSummary[];
@@ -150,15 +213,15 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
       localRevision: 1,
     });
 
-    await saveWorkspaceBundle(bundle);
-    get().upsertSummaryFromBundle(bundle);
-    return bundle;
+    const prepared = await prepareAndMaybeEnqueueUpsert(bundle);
+    get().upsertSummaryFromBundle(prepared);
+    return prepared;
   },
 
   createWorkspaceFromCanonicalBundle: async (bundle) => {
-    await saveWorkspaceBundle(bundle);
-    get().upsertSummaryFromBundle(bundle);
-    return bundle;
+    const prepared = await prepareAndMaybeEnqueueUpsert(bundle);
+    get().upsertSummaryFromBundle(prepared);
+    return prepared;
   },
 
   createWorkspaceFromImport: async (input) => {
@@ -184,9 +247,9 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
       localRevision: 1,
     });
 
-    await saveWorkspaceBundle(bundle);
-    get().upsertSummaryFromBundle(bundle);
-    return bundle;
+    const prepared = await prepareAndMaybeEnqueueUpsert(bundle);
+    get().upsertSummaryFromBundle(prepared);
+    return prepared;
   },
 
   cloneFromSample: async (sampleId, teacherName) => {
@@ -194,26 +257,66 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
       teacherName,
       ownerUid: 'guest',
     });
-    await saveWorkspaceBundle(bundle);
-    get().upsertSummaryFromBundle(bundle);
-    return bundle;
+    const prepared = await prepareAndMaybeEnqueueUpsert(bundle);
+    get().upsertSummaryFromBundle(prepared);
+    return prepared;
   },
 
   duplicateLesson: async (id) => {
-    const source = await loadWorkspaceBundle(id);
+    const source = await withWorkspaceStorageLock(id, () => loadWorkspaceBundle(id));
     if (!source) return null;
 
     const legacy = canonicalToLegacyBundle(source);
     const clonedTitle = `${source.workspace.title} (kopie)`;
     legacy.deck.title = clonedTitle;
     legacy.document.title = clonedTitle;
-    legacy.document.id = createUuid();
+    const newWorkspaceId = createUuid();
+    const newDocId = createUuid();
+    legacy.document.id = newDocId;
+
+    const newSourceId = source.sourceMaterial ? createUuid() : undefined;
+    const clonedSourceMaterial = source.sourceMaterial
+      ? {
+          ...structuredClone(source.sourceMaterial),
+          id: newSourceId!,
+          projectId: newWorkspaceId,
+        }
+      : null;
+
+    const clonedDocument = {
+      ...structuredClone(source.document),
+      id: newDocId,
+      projectId: newWorkspaceId,
+      ...(newSourceId ? { sourceId: newSourceId } : {}),
+      title: clonedTitle,
+    };
+
+    const clonedDecks = source.decks.map((d, idx) => ({
+      ...structuredClone(d),
+      id: createUuid(),
+      projectId: newWorkspaceId,
+      ...(newSourceId && d.sourceId ? { sourceId: newSourceId } : {}),
+      ...(idx === 0 ? { title: clonedTitle } : {}),
+    }));
+
+    const clonedQuizBank = source.quizBank
+      ? {
+          ...structuredClone(source.quizBank),
+          id: createUuid(),
+          projectId: newWorkspaceId,
+          title: `Test: ${clonedTitle}`,
+        }
+      : null;
 
     const duplicated = legacyBundleToCanonical({
-      id: createUuid(),
+      id: newWorkspaceId,
       title: clonedTitle,
       deck: legacy.deck,
       document: legacy.document,
+      existingDecks: clonedDecks,
+      existingDocument: clonedDocument,
+      existingQuizBank: clonedQuizBank,
+      sourceMaterial: clonedSourceMaterial,
       curriculumRefs: [...source.workspace.curriculumRefs],
       ownerUid: 'guest',
       syncStatus: 'local',
@@ -221,13 +324,33 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
       localRevision: 1,
     });
 
-    await saveWorkspaceBundle(duplicated);
-    get().upsertSummaryFromBundle(duplicated);
-    return duplicated;
+    const prepared = await prepareAndMaybeEnqueueUpsert(duplicated);
+    get().upsertSummaryFromBundle(prepared);
+    return prepared;
   },
 
   deleteLesson: async (id) => {
-    await deleteWorkspace(id);
+    const authState = useAuthSyncStore.getState();
+    const isAuthedTeacher =
+      authState.authStatus === 'authenticated' &&
+      authState.isTeacherVerified &&
+      Boolean(authState.user);
+
+    const shouldSyncDelete = await withWorkspaceStorageLock(id, async () => {
+      const existing = await loadWorkspaceBundle(id);
+      const syncDelete =
+        isAuthedTeacher && Boolean(existing && existing.workspace.sync.baseRevision > 0);
+      await deleteWorkspace(
+        id,
+        syncDelete ? { soft: true, enqueueOutbox: true } : undefined
+      );
+      return syncDelete;
+    });
+
+    if (shouldSyncDelete) {
+      await authState.refreshOutboxCount();
+      getOutboxProcessorInstance().scheduleDrain();
+    }
     const meta = await getWorkspaceMeta();
     if (meta && meta.lastOpenedProjectId === id) {
       await saveWorkspaceMeta({
@@ -243,24 +366,38 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
   renameLesson: async (id, title) => {
     const cleanTitle = title.trim();
     if (!cleanTitle) return null;
-    const existing = await loadWorkspaceBundle(id);
-    if (!existing) return null;
 
-    const legacy = canonicalToLegacyBundle(existing);
-    legacy.deck.title = cleanTitle;
-    legacy.document.title = cleanTitle;
+    const result = await withWorkspaceStorageLock(id, async () => {
+      const existing = await loadWorkspaceBundle(id);
+      if (!existing) return null;
 
-    const updated = legacyBundleToCanonical({
-      id,
-      title: cleanTitle,
-      deck: legacy.deck,
-      document: legacy.document,
-      existingWorkspace: existing.workspace,
+      const legacy = canonicalToLegacyBundle(existing);
+      legacy.deck.title = cleanTitle;
+      legacy.document.title = cleanTitle;
+
+      const updated = legacyBundleToCanonical({
+        id,
+        title: cleanTitle,
+        deck: legacy.deck,
+        document: legacy.document,
+        existingWorkspace: existing.workspace,
+        existingDecks: existing.decks,
+        existingDocument: existing.document,
+        existingQuizBank: existing.quizBank || null,
+        sourceMaterial: existing.sourceMaterial || null,
+        curriculumRefs: [...existing.workspace.curriculumRefs],
+      });
+
+      return prepareAndSaveBundleUnlocked(updated);
     });
 
-    await saveWorkspaceBundle(updated);
-    get().upsertSummaryFromBundle(updated);
-    return updated;
+    if (!result) return null;
+    if (result.enqueued) {
+      await useAuthSyncStore.getState().refreshOutboxCount();
+      getOutboxProcessorInstance().scheduleDrain();
+    }
+    get().upsertSummaryFromBundle(result.nextBundle);
+    return result.nextBundle;
   },
 
   upsertSummaryFromBundle: (bundle) => {

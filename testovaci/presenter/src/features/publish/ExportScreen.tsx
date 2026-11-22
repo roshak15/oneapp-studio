@@ -82,7 +82,7 @@ export const ExportScreen: React.FC<ExportScreenProps> = ({
               letterSpacing: '0.1em',
             }}
           >
-            KROK 3 Z 3
+            SDÍLENÍ & EXPORT
           </span>
         </div>
 
@@ -105,7 +105,7 @@ export const ExportScreen: React.FC<ExportScreenProps> = ({
             color: 'var(--text-secondary)',
           }}
         >
-          Studio vygeneruje všechny podklady ze zdrojového JSONu — snímky, skripta, testy i integraci
+          Studio vygeneruje všechny podklady ze zdrojových podkladů — snímky, skripta, testy i integraci
           do Google Classroom.
         </p>
 

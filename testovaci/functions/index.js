@@ -6,9 +6,25 @@
 const functions = require("firebase-functions");
 const admin = require("firebase-admin");
 const { Timestamp, FieldValue } = require("firebase-admin/firestore");
+const { createSubmitQuizAttemptFunction } = require("./quizHandlers");
+const { createPublishToGitHubPagesFunction } = require("./publishToGitHubPages");
 
 admin.initializeApp();
 const db = admin.firestore();
+
+async function isAuthorizedTeacher(auth) {
+  if (!auth || !auth.token || !auth.token.email) return false;
+  const email = String(auth.token.email).trim().toLowerCase();
+  if (!email.endsWith("@skolakrizik.cz") || auth.token.email_verified === false) {
+    return false;
+  }
+  const teacherSnap = await db.collection("teachers").doc(email).get();
+  if (teacherSnap.exists && teacherSnap.data()?.active === true) {
+    return true;
+  }
+  const legacyAdminSnap = await db.collection("admins").doc(auth.uid).get();
+  return legacyAdminSnap.exists;
+}
 
 const CANDIDATE_MODELS = [
   "gemini-2.5-flash",
@@ -153,8 +169,7 @@ exports.generateAIQuestions = functions.https.onCall(async (data, context) => {
     throw new functions.https.HttpsError("unauthenticated", "Musíte být přihlášeni.");
   }
 
-  const isTeacher = context.auth.token.email === "filip.hanel@skolakrizik.cz" ||
-    (await db.collection("admins").doc(context.auth.uid).get()).exists;
+  const isTeacher = await isAuthorizedTeacher(context.auth);
 
   if (!isTeacher) {
     throw new functions.https.HttpsError("permission-denied", "AI Generátor může spouštět pouze učitel.");
@@ -349,8 +364,7 @@ exports.chatWithAssistant = functions.https.onCall(async (data, context) => {
   if (!context.auth || !context.auth.token.email) {
     throw new functions.https.HttpsError("unauthenticated", "Musíte být přihlášeni.");
   }
-  const isTeacher = context.auth.token.email === "filip.hanel@skolakrizik.cz" ||
-    (await db.collection("admins").doc(context.auth.uid).get()).exists;
+  const isTeacher = await isAuthorizedTeacher(context.auth);
   if (!isTeacher) {
     throw new functions.https.HttpsError("permission-denied", "Chatbota může používat pouze učitel.");
   }
@@ -569,5 +583,12 @@ exports.deleteChatSession = functions.https.onCall(async (data, context) => {
   }
   await db.collection("admins").doc(context.auth.uid).collection("chats").doc(sessionId).delete();
   return { status: "deleted" };
+});
+
+exports.submitQuizAttempt = createSubmitQuizAttemptFunction({ db, FieldValue });
+
+exports.publishToGitHubPages = createPublishToGitHubPagesFunction({
+  adminAuth: admin.auth(),
+  db,
 });
 

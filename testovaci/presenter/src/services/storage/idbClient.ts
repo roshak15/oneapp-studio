@@ -99,6 +99,7 @@ export interface StorageClient {
   deletePlan(planId: string): Promise<void>;
   listOutbox(): Promise<SyncOutboxItem[]>;
   enqueueOutbox(item: SyncOutboxItem): Promise<void>;
+  upsertCoalescedOutboxItem?(item: SyncOutboxItem): Promise<void>;
   removeOutbox(id: string): Promise<void>;
 }
 
@@ -155,8 +156,19 @@ class IndexedDbStorageDriver implements StorageClient {
     );
     await tx.objectStore('workspaces').put(cloneData(bundle.workspace));
     await tx.objectStore('documents').put(cloneData(bundle.document));
+
+    // Prune stale decks whose IDs are no longer part of bundle.decks
+    const deckStore = tx.objectStore('decks');
+    const existingDecks = await deckStore.index('by-projectId').getAll(bundle.workspace.id);
+    const keepDeckIds = new Set(bundle.decks.map((d) => d.id));
+    for (const existingDeck of existingDecks) {
+      if (!keepDeckIds.has(existingDeck.id)) {
+        await deckStore.delete(existingDeck.id);
+      }
+    }
+
     for (const deck of bundle.decks) {
-      await tx.objectStore('decks').put(cloneData(deck));
+      await deckStore.put(cloneData(deck));
     }
     if (bundle.quizBank) {
       await tx.objectStore('quizBanks').put(cloneData(bundle.quizBank));
@@ -264,10 +276,18 @@ class IndexedDbStorageDriver implements StorageClient {
       const tx = this.db.transaction(['workspaces', 'syncOutbox'], 'readwrite');
       await tx.objectStore('workspaces').put(updated);
       if (options?.enqueueOutbox) {
-        await tx.objectStore('syncOutbox').put({
+        const outboxStore = tx.objectStore('syncOutbox');
+        const existingOutbox = await outboxStore.index('by-entityId').getAll(workspaceId);
+        for (const entry of existingOutbox) {
+          if (entry.entityType === 'workspace') {
+            await outboxStore.delete(entry.id);
+          }
+        }
+        await outboxStore.put({
           id: createUuid(),
           entityType: 'workspace',
           entityId: workspaceId,
+          workspaceId,
           operation: 'DELETE',
           payload: { id: workspaceId, deletedAt: now },
           createdAt: now,
@@ -341,6 +361,46 @@ class IndexedDbStorageDriver implements StorageClient {
     await this.db.put('syncOutbox', cloneData(item));
   }
 
+  async upsertCoalescedOutboxItem(item: SyncOutboxItem): Promise<void> {
+    const tx = this.db.transaction('syncOutbox', 'readwrite');
+    const store = tx.objectStore('syncOutbox');
+    const matching = await store.index('by-entityId').getAll(item.entityId);
+    const sameType = matching.filter((entry) => entry.entityType === item.entityType);
+
+    if (item.operation === 'DELETE') {
+      for (const existing of sameType) {
+        await store.delete(existing.id);
+      }
+      await store.put(cloneData(item));
+      await tx.done;
+      return;
+    }
+
+    const existingUpsert = sameType.find((entry) => entry.operation === 'UPSERT');
+    if (existingUpsert) {
+      const nextId =
+        item.id && item.id !== existingUpsert.id ? item.id : createUuid();
+      await store.delete(existingUpsert.id);
+      await store.put(
+        cloneData({
+          ...existingUpsert,
+          id: nextId,
+          workspaceId: item.workspaceId ?? existingUpsert.workspaceId,
+          payload: item.payload,
+          createdAt: item.createdAt,
+          retryCount: 0,
+          lastError: undefined,
+          nextRetryAt: undefined,
+        })
+      );
+      await tx.done;
+      return;
+    }
+
+    await store.put(cloneData(item));
+    await tx.done;
+  }
+
   async removeOutbox(id: string): Promise<void> {
     await this.db.delete('syncOutbox', id);
   }
@@ -376,6 +436,14 @@ export function createInMemoryStorageDriver(): StorageClient {
       const cloned = cloneData(bundle);
       workspaces.set(cloned.workspace.id, cloned.workspace);
       documents.set(cloned.document.id, cloned.document);
+
+      const keepDeckIds = new Set(cloned.decks.map((d) => d.id));
+      for (const [deckId, existingDeck] of decks.entries()) {
+        if (existingDeck.projectId === cloned.workspace.id && !keepDeckIds.has(deckId)) {
+          decks.delete(deckId);
+        }
+      }
+
       for (const deck of cloned.decks) {
         decks.set(deck.id, deck);
       }
@@ -450,11 +518,17 @@ export function createInMemoryStorageDriver(): StorageClient {
           },
         });
         if (options?.enqueueOutbox) {
+          for (const [entryId, entry] of outbox.entries()) {
+            if (entry.entityType === 'workspace' && entry.entityId === workspaceId) {
+              outbox.delete(entryId);
+            }
+          }
           const outboxId = createUuid();
           outbox.set(outboxId, {
             id: outboxId,
             entityType: 'workspace',
             entityId: workspaceId,
+            workspaceId,
             operation: 'DELETE',
             payload: { id: workspaceId, deletedAt: now },
             createdAt: now,
@@ -510,6 +584,43 @@ export function createInMemoryStorageDriver(): StorageClient {
     },
 
     async enqueueOutbox(item: SyncOutboxItem): Promise<void> {
+      outbox.set(item.id, cloneData(item));
+    },
+
+    async upsertCoalescedOutboxItem(item: SyncOutboxItem): Promise<void> {
+      const sameEntity = Array.from(outbox.values()).filter(
+        (entry) => entry.entityId === item.entityId && entry.entityType === item.entityType
+      );
+
+      if (item.operation === 'DELETE') {
+        for (const existing of sameEntity) {
+          outbox.delete(existing.id);
+        }
+        outbox.set(item.id, cloneData(item));
+        return;
+      }
+
+      const existingUpsert = sameEntity.find((entry) => entry.operation === 'UPSERT');
+      if (existingUpsert) {
+        const nextId =
+          item.id && item.id !== existingUpsert.id ? item.id : createUuid();
+        outbox.delete(existingUpsert.id);
+        outbox.set(
+          nextId,
+          cloneData({
+            ...existingUpsert,
+            id: nextId,
+            workspaceId: item.workspaceId ?? existingUpsert.workspaceId,
+            payload: item.payload,
+            createdAt: item.createdAt,
+            retryCount: 0,
+            lastError: undefined,
+            nextRetryAt: undefined,
+          })
+        );
+        return;
+      }
+
       outbox.set(item.id, cloneData(item));
     },
 
@@ -665,4 +776,41 @@ export async function saveCurriculumPlan(plan: CurriculumPlan): Promise<void> {
 export async function deleteCurriculumPlan(planId: string): Promise<void> {
   const client = await getStorageClient();
   await client.deletePlan(planId);
+}
+
+export async function upsertCoalescedOutboxItem(item: SyncOutboxItem): Promise<void> {
+  const client = await getStorageClient();
+  if (typeof client.upsertCoalescedOutboxItem === 'function') {
+    await client.upsertCoalescedOutboxItem(item);
+    return;
+  }
+  const existing = await client.listOutbox();
+  const matching = existing.filter(
+    (entry) => entry.entityId === item.entityId && entry.entityType === item.entityType
+  );
+  if (item.operation === 'DELETE') {
+    for (const entry of matching) {
+      await client.removeOutbox(entry.id);
+    }
+    await client.enqueueOutbox(item);
+    return;
+  }
+  const existingUpsert = matching.find((entry) => entry.operation === 'UPSERT');
+  if (existingUpsert) {
+    const nextId =
+      item.id && item.id !== existingUpsert.id ? item.id : createUuid();
+    await client.removeOutbox(existingUpsert.id);
+    await client.enqueueOutbox({
+      ...existingUpsert,
+      id: nextId,
+      workspaceId: item.workspaceId ?? existingUpsert.workspaceId,
+      payload: item.payload,
+      createdAt: item.createdAt,
+      retryCount: 0,
+      lastError: undefined,
+      nextRetryAt: undefined,
+    });
+    return;
+  }
+  await client.enqueueOutbox(item);
 }

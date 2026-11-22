@@ -25,6 +25,10 @@ import type { MaterialState } from '../../core/state/materialReducer';
 import type { WorkspaceBundle } from '../../core/types/workspace';
 import { fireConfetti } from '../../shared/ui/confetti';
 import { useNotifications } from '../../shared/ui/notifications';
+import { useAuthSyncStore } from '../../core/store/useAuthSyncStore';
+import { useLibraryStore } from '../../core/store/useLibraryStore';
+import { parsePortablePackage } from '../../services/sync/portablePackage';
+import { importPortablePackage } from '../../services/sync/mergeEngine';
 
 // Ukázková data z Perplexity a Antigravity pro okamžité otestování jedním klikem
 const SAMPLE_PERPLEXITY = `# Počítačové sítě: IP Adresace a VLSM
@@ -221,6 +225,30 @@ export const UniversalIngestHub: React.FC<UniversalIngestHubProps> = ({
     if (!inputText.trim()) return null;
 
     try {
+      // 0. Zkouška, zda nejde o přenositelný balíček .oneapp.json
+      if (inputText.includes('"oneapp-krz-package"')) {
+        const portable = parsePortablePackage(inputText);
+        if (portable.ok) {
+          const ws = portable.pkg.workspaces[0];
+          return {
+            isJson: true,
+            slidesCount: ws?.decks.reduce((s, d) => s + d.slides.length, 0) ?? 0,
+            sectionsCount: ws?.document.sections.length ?? 0,
+            questionsCount: ws?.quizBank?.questions.length ?? 0,
+            tablesCount: 0,
+            terminalCount: 0,
+            codeCount: 0,
+            hasTerminal: false,
+            hasMermaid: false,
+            citationsCleaned: 0,
+            citationsCount: ws?.sourceMaterial?.citations.length ?? 0,
+            linksExtracted: 0,
+            detectedScope: ws?.sourceMaterial?.detectedScope,
+            splitPlan: null,
+          };
+        }
+      }
+
       // 1. Zkouška, zda nejde o čistý nebo opravený JSON (fallback)
       const rawTrimmed = inputText.trim();
       if (rawTrimmed.startsWith('{') || rawTrimmed.startsWith('[')) {
@@ -286,6 +314,23 @@ export const UniversalIngestHub: React.FC<UniversalIngestHubProps> = ({
     }
 
     try {
+      // 0. Přenositelný balíček .oneapp.json
+      if (inputText.includes('"oneapp-krz-package"')) {
+        const portable = parsePortablePackage(inputText);
+        if (!portable.ok) {
+          throw new Error(portable.error);
+        }
+        const currentUser = useAuthSyncStore.getState().user;
+        const res = await importPortablePackage(portable.pkg, { currentUser });
+        await useLibraryStore.getState().loadLibrary();
+        fireConfetti();
+        notifications.success(
+          `Importováno ${res.importedWorkspaceIds.length} lekcí z balíčku .oneapp.json!`
+        );
+        onMaterialsCreated();
+        return;
+      }
+
       // 1. JSON Fallback
       const rawTrimmed = inputText.trim();
       if (rawTrimmed.startsWith('{') || rawTrimmed.startsWith('[')) {
@@ -495,7 +540,7 @@ export const UniversalIngestHub: React.FC<UniversalIngestHubProps> = ({
             type="file"
             ref={fileInputRef}
             onChange={handleFileInputChange}
-            accept=".md,.txt,.markdown"
+            accept=".md,.txt,.markdown,.oneapp.json,.json"
             className="hidden"
           />
           <button
@@ -503,7 +548,7 @@ export const UniversalIngestHub: React.FC<UniversalIngestHubProps> = ({
             className="btn-secondary px-3 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer"
           >
             <Upload className="w-3.5 h-3.5" />
-            <span>Nahrát soubor (.md, .txt)</span>
+            <span>Nahrát soubor (.md, .txt, .oneapp.json)</span>
           </button>
         </div>
       </div>

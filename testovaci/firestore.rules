@@ -3,76 +3,293 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     // ── Pomocné funkce pro autentizaci a autorizaci ───────────
-    
-    // Zkontroluje, zda je uživatel přihlášen
+
     function isSignedIn() {
       return request.auth != null;
     }
 
-    // Zkontroluje, zda je e-mail z ověřené školní domény @skolakrizik.cz
     function isSchoolUser() {
       return isSignedIn() &&
         request.auth.token.email != null &&
-        request.auth.token.email.matches('.*@skolakrizik\\.cz$') &&
-        request.auth.token.email_verified == true;
+        request.auth.token.email_verified == true &&
+        request.auth.token.email.lower().matches('^[^@]+@skolakrizik\\.cz$');
     }
 
-    // Zkontroluje, zda je přihlášený uživatel schválený Administrátor
+    function teacherDocPath() {
+      return /databases/$(database)/documents/teachers/$(request.auth.token.email.lower());
+    }
+
+    function isTeacher() {
+      return isSchoolUser() &&
+        exists(teacherDocPath()) &&
+        get(teacherDocPath()).data.active == true;
+    }
+
     function isAdmin() {
-      return isSchoolUser() && request.auth.token.email == "filip.hanel@skolakrizik.cz";
+      return isTeacher() && get(teacherDocPath()).data.role == 'admin';
     }
 
-    // Zkontroluje vlastnictví dokumentu
     function isOwner(uid) {
       return isSchoolUser() && request.auth.uid == uid;
     }
 
-    // ── KOLEKCE: /users/{userId} ──────────────────────────────
-    match /users/{userId} {
-      // Číst svůj profil může vlastní uživatel nebo Admin
-      allow read: if isOwner(userId) || isAdmin();
-      
-      // Vytvořit nový záznam profilu může přihlášený žák pro sebe
-      allow create: if isOwner(userId);
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
 
-      // Aktualizovat profil může Admin, nebo žák (jen vlastní čítač pokusů)
-      allow update: if isAdmin() || (
-        isOwner(userId) && 
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['attemptCount'])
-      );
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
 
-      // Mazat uživatelské profily může pouze Admin
+    function validStringLen(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function immutableOwnerUid() {
+      return request.resource.data.ownerUid == resource.data.ownerUid;
+    }
+
+    // ── Validátory kolekcí ────────────────────────────────────
+
+    function isValidTeacherDoc(email) {
+      let data = request.resource.data;
+      return hasRequiredFields(data, ['email', 'role', 'active']) &&
+        hasOnlyAllowedFields(data, ['email', 'displayName', 'role', 'active', 'updatedAt', 'createdAt']) &&
+        data.email is string &&
+        data.email.lower() == email &&
+        data.role in ['teacher', 'admin'] &&
+        data.active is bool;
+    }
+
+    function isValidWorkspace(data) {
+      return hasRequiredFields(data, ['id', 'title', 'ownerUid', 'visibility', 'serverRevision', 'sync']) &&
+        hasOnlyAllowedFields(data, [
+          'id', 'title', 'subjectTheme', 'authors', 'tags', 'curriculumRefs',
+          'sourceIds', 'documentIds', 'deckIds', 'quizBankId', 'cmdLabAssignments',
+          'publishedTargets', 'sync', 'serverRevision', 'contentHash', 'ownerUid',
+          'visibility', 'updatedAt', 'updatedByEmail', 'deletedAt'
+        ]) &&
+        validStringLen(data.id, 1, 128) &&
+        validStringLen(data.title, 1, 300) &&
+        data.subjectTheme in ['os', 'net', 'cyber'] &&
+        data.visibility in ['private', 'school_shared', 'published'] &&
+        data.serverRevision is int && data.serverRevision >= 1 &&
+        data.authors is list && data.authors.size() <= 20 &&
+        data.tags is list && data.tags.size() <= 50 &&
+        data.curriculumRefs is list && data.curriculumRefs.size() <= 50;
+    }
+
+    function isValidWorkspaceChild(subcol, workspaceId) {
+      let data = request.resource.data;
+      return (subcol in ['sources', 'documents', 'decks', 'quizBanks', 'plans']) &&
+        hasRequiredFields(data, ['id', 'projectId']) &&
+        validStringLen(data.id, 1, 128) &&
+        data.projectId == workspaceId;
+    }
+
+    function isValidCurriculumPlan(data) {
+      return hasRequiredFields(data, ['id', 'classCode', 'subjectName', 'ownerUid', 'units', 'labs']) &&
+        validStringLen(data.id, 1, 128) &&
+        validStringLen(data.classCode, 1, 32) &&
+        validStringLen(data.subjectName, 1, 200) &&
+        data.units is list && data.units.size() <= 100 &&
+        data.labs is list && data.labs.size() <= 100;
+    }
+
+    function isValidPublicQuiz(data) {
+      return hasRequiredFields(data, ['quizId', 'title', 'isActive', 'requireSchoolAuth', 'settings', 'questions', 'ownerUid']) &&
+        hasOnlyAllowedFields(data, [
+          'quizId', 'workspaceId', 'pin', 'title', 'subject', 'targetClass',
+          'isActive', 'requireSchoolAuth', 'maxAttempts', 'settings',
+          'questions', 'ownerUid', 'ownerEmail', 'publishedAt'
+        ]) &&
+        !('answerKey' in data) &&
+        !('answers' in data) &&
+        !('correctIndex' in data) &&
+        !('correctIndices' in data) &&
+        !('expectedText' in data) &&
+        validStringLen(data.quizId, 1, 128) &&
+        validStringLen(data.title, 1, 300) &&
+        data.isActive is bool &&
+        data.requireSchoolAuth is bool &&
+        data.questions is list && data.questions.size() <= 100;
+    }
+
+    function isValidQuizPin(data, pin) {
+      return hasRequiredFields(data, ['pin', 'quizId', 'isActive', 'ownerUid']) &&
+        hasOnlyAllowedFields(data, ['pin', 'quizId', 'title', 'isActive', 'requireSchoolAuth', 'ownerUid', 'updatedAt']) &&
+        data.pin == pin &&
+        pin.matches('^\\d{6}$') &&
+        validStringLen(data.quizId, 1, 128) &&
+        data.isActive is bool;
+    }
+
+    function isValidAnswerKeyDoc(data) {
+      return hasRequiredFields(data, ['quizId', 'ownerUid', 'answers']) &&
+        hasOnlyAllowedFields(data, ['quizId', 'ownerUid', 'ownerEmail', 'updatedAt', 'answers']) &&
+        validStringLen(data.quizId, 1, 128) &&
+        data.answers is list && data.answers.size() <= 100;
+    }
+
+    function isValidSharedDocument(data) {
+      return hasRequiredFields(data, ['shareId', 'ownerUid', 'isActive', 'document']) &&
+        hasOnlyAllowedFields(data, ['shareId', 'workspaceId', 'ownerUid', 'isActive', 'quizPin', 'publishedAt', 'document']) &&
+        !('quiz_bank' in data) &&
+        !('quiz_bank' in data.document) &&
+        !('quiz_settings' in data.document) &&
+        validStringLen(data.shareId, 1, 128) &&
+        data.isActive is bool;
+    }
+
+    // ── KOLEKCE: /teachers/{email} ────────────────────────────
+    match /teachers/{email} {
+      allow get: if isSchoolUser() && (request.auth.token.email.lower() == email || isTeacher());
+      allow list: if isTeacher();
+      allow create, update: if isAdmin() && isValidTeacherDoc(email);
       allow delete: if isAdmin();
     }
 
-    // ── KOLEKCE: /tests/{testId} ──────────────────────────────
-    match /tests/{testId} {
-      // Studenti čtou pouze AKTIVNÍ testy, skryté testy vidí jen Admin
-      allow read: if isAdmin() || (isSchoolUser() && resource.data.isActive == true);
+    // ── KOLEKCE: /workspaces/{workspaceId} ────────────────────
+    match /workspaces/{workspaceId} {
+      function parentWorkspace() {
+        return get(/databases/$(database)/documents/workspaces/$(workspaceId)).data;
+      }
 
-      // Vytvářet, upravovat a mazat testy může VÝHRADNĚ Admin
-      allow create, update, delete: if isAdmin();
+      function parentWorkspaceAfter() {
+        return getAfter(/databases/$(database)/documents/workspaces/$(workspaceId)).data;
+      }
+
+      allow read: if isTeacher() && (
+        resource.data.ownerUid == request.auth.uid ||
+        resource.data.visibility in ['school_shared', 'published']
+      );
+
+      allow create: if isTeacher() &&
+        request.resource.data.ownerUid == request.auth.uid &&
+        isValidWorkspace(request.resource.data);
+
+      allow update: if isTeacher() &&
+        resource.data.ownerUid == request.auth.uid &&
+        immutableOwnerUid() &&
+        isValidWorkspace(request.resource.data);
+
+      allow delete: if isTeacher() && (resource.data.ownerUid == request.auth.uid || isAdmin());
+
+      match /{subcol}/{docId} {
+        allow read: if isTeacher() &&
+          exists(/databases/$(database)/documents/workspaces/$(workspaceId)) &&
+          (parentWorkspace().ownerUid == request.auth.uid ||
+           parentWorkspace().visibility in ['school_shared', 'published']);
+
+        allow create, update: if isTeacher() &&
+          existsAfter(/databases/$(database)/documents/workspaces/$(workspaceId)) &&
+          parentWorkspaceAfter().ownerUid == request.auth.uid &&
+          isValidWorkspaceChild(subcol, workspaceId);
+
+        allow delete: if isTeacher() &&
+          exists(/databases/$(database)/documents/workspaces/$(workspaceId)) &&
+          (parentWorkspace().ownerUid == request.auth.uid || isAdmin());
+      }
+    }
+
+    // ── KOLEKCE: /plans/{planId} ──────────────────────────────
+    match /plans/{planId} {
+      allow read: if isTeacher();
+      allow create: if isTeacher() &&
+        request.resource.data.ownerUid == request.auth.uid &&
+        isValidCurriculumPlan(request.resource.data);
+      allow update: if isTeacher() &&
+        (resource.data.ownerUid == request.auth.uid || isAdmin()) &&
+        immutableOwnerUid() &&
+        isValidCurriculumPlan(request.resource.data);
+      allow delete: if isAdmin() || (isTeacher() && resource.data.ownerUid == request.auth.uid);
+    }
+
+    // ── KOLEKCE: /quizzes/{quizId} (BEZ answerKey) ────────────
+    match /quizzes/{quizId} {
+      allow get: if resource.data.isActive == true || isTeacher();
+      allow list: if isTeacher() && (resource.data.ownerUid == request.auth.uid || isAdmin());
+      allow create: if isTeacher() &&
+        request.resource.data.ownerUid == request.auth.uid &&
+        isValidPublicQuiz(request.resource.data);
+      allow update: if isTeacher() &&
+        (resource.data.ownerUid == request.auth.uid || isAdmin()) &&
+        immutableOwnerUid() &&
+        isValidPublicQuiz(request.resource.data);
+      allow delete: if isTeacher() && (resource.data.ownerUid == request.auth.uid || isAdmin());
+    }
+
+    // ── KOLEKCE: /quizPins/{pin} ──────────────────────────────
+    match /quizPins/{pin} {
+      allow get: if true;
+      allow list: if isTeacher() && (resource.data.ownerUid == request.auth.uid || isAdmin());
+      allow create: if isTeacher() &&
+        request.resource.data.ownerUid == request.auth.uid &&
+        isValidQuizPin(request.resource.data, pin);
+      allow update: if isTeacher() &&
+        (resource.data.ownerUid == request.auth.uid || isAdmin()) &&
+        immutableOwnerUid() &&
+        isValidQuizPin(request.resource.data, pin);
+      allow delete: if isTeacher() && (resource.data.ownerUid == request.auth.uid || isAdmin());
+    }
+
+    // ── KOLEKCE: /quizAnswerKeys/{quizId} (POUZE UČITELÉ) ─────
+    match /quizAnswerKeys/{quizId} {
+      allow read: if isTeacher() && (resource.data.ownerUid == request.auth.uid || isAdmin());
+      allow create: if isTeacher() &&
+        request.resource.data.ownerUid == request.auth.uid &&
+        isValidAnswerKeyDoc(request.resource.data);
+      allow update: if isTeacher() &&
+        (resource.data.ownerUid == request.auth.uid || isAdmin()) &&
+        immutableOwnerUid() &&
+        isValidAnswerKeyDoc(request.resource.data);
+      allow delete: if isTeacher() && (resource.data.ownerUid == request.auth.uid || isAdmin());
     }
 
     // ── KOLEKCE: /attempts/{attemptId} ────────────────────────
     match /attempts/{attemptId} {
-      // Žák vidí pouze své vlastní výsledky, Admin vidí všechny výsledky
-      allow read: if isAdmin() || (isSchoolUser() && resource.data.uid == request.auth.uid);
-
-      // ZÁPIS POUZE PRO ADMINA / CLOUD FUNCTIONS (Přímý klientský create pro žáky zakázán!)
-      allow create, update, delete: if isAdmin();
+      allow read: if (isTeacher() && (resource.data.ownerUid == request.auth.uid || isAdmin())) ||
+        (isSchoolUser() && (resource.data.studentUid == request.auth.uid || resource.data.uid == request.auth.uid));
+      // Zápisy probíhají výhradně přes Cloud Function submitQuizAttempt (Admin SDK)
+      allow create, update, delete: if false;
     }
 
-    // ── KOLEKCE: /admins/{adminId}/chats/{sessionId} ──────────
+    // ── KOLEKCE: /sharedDocuments/{shareId} ───────────────────
+    match /sharedDocuments/{shareId} {
+      allow get: if resource.data.isActive == true || isTeacher();
+      allow list: if isTeacher() && (resource.data.ownerUid == request.auth.uid || isAdmin());
+      allow create: if isTeacher() &&
+        request.resource.data.ownerUid == request.auth.uid &&
+        isValidSharedDocument(request.resource.data);
+      allow update: if isTeacher() &&
+        (resource.data.ownerUid == request.auth.uid || isAdmin()) &&
+        immutableOwnerUid() &&
+        isValidSharedDocument(request.resource.data);
+      allow delete: if isTeacher() && (resource.data.ownerUid == request.auth.uid || isAdmin());
+    }
+
+    // ── STARŠÍ KOLEKCE (přechodová kompatibilita bez hardcoded emailů) ──
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isTeacher();
+      allow create: if isOwner(userId);
+      allow update: if isAdmin() || (
+        isOwner(userId) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['attemptCount'])
+      );
+      allow delete: if isAdmin();
+    }
+
+    match /tests/{testId} {
+      allow read: if isTeacher() || (isSchoolUser() && resource.data.isActive == true);
+      allow create, update, delete: if isTeacher();
+    }
+
     match /admins/{adminId}/chats/{sessionId} {
-      // Chatovou historii asistenta smí číst a zapisovat výhradně Admin
-      allow read, write: if isAdmin() && request.auth.uid == adminId;
+      allow read, write: if isTeacher() && request.auth.uid == adminId;
     }
 
-    // ── KOLEKCE: /testAnswers/{testId} ────────────────────────
     match /testAnswers/{testId} {
-      // Tajný klíč správných odpovědí smí číst a zapisovat výhradně Admin
-      allow read, write: if isAdmin();
+      allow read, write: if isTeacher();
     }
   }
 }

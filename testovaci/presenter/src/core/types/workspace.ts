@@ -29,6 +29,10 @@ export interface SyncMetadata {
   localRevision: number;
   updatedAt: string;
   syncStatus: SyncStatus;
+  lastSyncedHash?: string;
+  lastSyncedAt?: string;
+  importedSourceHash?: string;
+  importedResultHash?: string;
   conflictRemoteSnapshot?: ConflictRemoteSnapshot;
   deletedAt?: string | null;
 }
@@ -51,6 +55,14 @@ export interface ProjectWorkspace {
     githubPagesUrls?: string[];
     classroomLastSharedAt?: string;
     studentQuizPin?: string;
+    studentQuizId?: string;
+    studentQuizActive?: boolean;
+    studentQuizRequireSchoolAuth?: boolean;
+    studentQuizPublishedAt?: string;
+    studentQuizPublishMode?: 'cloud' | 'local_fallback';
+    studentShareId?: string;
+    studentSharePublishedAt?: string;
+    studentSharePublishMode?: 'cloud' | 'local_fallback';
   };
   sync: SyncMetadata;
   /** Phase 1 lossless bridge for existing editors/exporters until Phase 2 multi-block UI */
@@ -122,8 +134,11 @@ export interface SyncOutboxItem {
   id: string;
   entityType: 'workspace' | 'document' | 'deck' | 'quizBank' | 'source' | 'plan';
   entityId: string;
+  workspaceId?: string;
   operation: 'UPSERT' | 'DELETE';
   payload: unknown;
   createdAt: string;
   retryCount: number;
+  lastError?: string;
+  nextRetryAt?: string;
 }

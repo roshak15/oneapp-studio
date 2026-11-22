@@ -107,6 +107,8 @@ export interface QuizQuestion {
   correct_index?: number; // for multiple_choice (single correct)
   correct_indices?: number[]; // for multiple_select (multiple correct)
   correct_answer?: string; // for short_answer and open_ended (rubric/expected)
+  accepted_variants?: string[]; // for short_answer accepted variations
+  code_snippet?: { language: string; code: string };
   points: number;
   feedback?: string; // shown after answering
 }

@@ -132,6 +132,8 @@ export interface QuizBank {
     maxBlurWarnings: number;
     timeLimitMinutes?: number;
     passingScorePercent: number;
+    requireSchoolAuth?: boolean;
+    maxAttempts?: number;
   };
   questions: QuizQuestion[];
   sync: SyncMetadata;

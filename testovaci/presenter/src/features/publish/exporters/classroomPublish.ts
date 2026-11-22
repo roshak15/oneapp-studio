@@ -8,7 +8,7 @@
  *  3. otevřít sdílecí odkaz Classroom
  */
 
-import { publishToGitHubPages } from '../githubPublisher';
+import { publishContentToGitHubPages } from '../githubPublishClient';
 
 const LIVE_CHECK_ATTEMPTS = 5;
 const LIVE_CHECK_INTERVAL_MS = 1500;
@@ -79,12 +79,20 @@ export async function publishHtmlToClassroom(
   targetBranch?: string,
   deckJson?: string
 ): Promise<ClassroomPublishResult> {
-  const publicUrl = await publishToGitHubPages(filename, html, targetBranch);
-  
+  const publicUrl = await publishContentToGitHubPages({
+    filename,
+    content: html,
+    targetClass: targetBranch,
+  });
+
   if (deckJson) {
     const jsonFilename = filename.replace('.html', '.json');
     try {
-      await publishToGitHubPages(jsonFilename, deckJson, targetBranch);
+      await publishContentToGitHubPages({
+        filename: jsonFilename,
+        content: deckJson,
+        targetClass: targetBranch,
+      });
     } catch (err) {
       console.warn('Failed to upload JSON to GitHub', err);
     }

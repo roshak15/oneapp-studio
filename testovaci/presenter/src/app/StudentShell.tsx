@@ -3,15 +3,18 @@ import { Link, Outlet } from 'react-router-dom';
 import { GraduationCap, Moon, Sun, Terminal, KeyRound } from 'lucide-react';
 import { OP2_BLUE, OP2_LOGO_PNG_DATA_URI } from '../shared/theme/op2Brand';
 import { useSettingsStore } from '../core/store/useSettingsStore';
+import { useAuthSyncStore } from '../core/store/useAuthSyncStore';
 
 export const StudentShell: React.FC = () => {
   const colorScheme = useSettingsStore((s) => s.settings.colorScheme);
   const setColorScheme = useSettingsStore((s) => s.setColorScheme);
   const hydrateSettings = useSettingsStore((s) => s.hydrateSettings);
+  const initStudentAuthListeners = useAuthSyncStore((s) => s.initStudentAuthListeners);
 
   useEffect(() => {
     void hydrateSettings();
-  }, [hydrateSettings]);
+    return initStudentAuthListeners();
+  }, [hydrateSettings, initStudentAuthListeners]);
 
   const isDark =
     colorScheme === 'dark' ||

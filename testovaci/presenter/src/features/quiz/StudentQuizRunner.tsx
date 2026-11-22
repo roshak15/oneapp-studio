@@ -13,8 +13,10 @@ import {
   FileCheck,
   Printer,
   Sparkles,
+  Loader2,
 } from 'lucide-react';
 import type { StudyDocument } from '../../core/types/document';
+import { legacyQuizQuestionToCanonical } from '../../core/types/legacy';
 import { fireConfetti } from '../../shared/ui/confetti';
 import {
   resolveAntiCheatSettings,
@@ -23,31 +25,114 @@ import {
   type AntiCheatIncident,
   type AntiCheatMode,
 } from './antiCheat';
+import type { PublicQuizPayload, PublicQuizQuestion, QuizReviewItem } from './quizPayload';
+import {
+  getOrCreateStudentSessionId,
+  gradeQuizLocally,
+  prepareStudentQuizSession,
+  type ClientQuizSubmission,
+  type GradedQuizResult,
+} from './quizGradingService';
 
 interface StudentQuizRunnerProps {
-  document: StudyDocument;
+  document?: StudyDocument;
+  quizPayload?: PublicQuizPayload;
+  gradedMode?: boolean;
+  onSubmitAttempt?: (submission: ClientQuizSubmission) => Promise<GradedQuizResult>;
+  initialStudentName?: string;
   onExit?: () => void;
 }
 
-export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({ document: doc, onExit }) => {
-  const rawQuestions = React.useMemo(() => doc.quiz_bank || [], [doc.quiz_bank]);
-  const initialAntiCheat = React.useMemo(
-    () => resolveAntiCheatSettings(doc.quiz_settings),
-    [doc.quiz_settings]
+function formatAnswerLabel(
+  type: PublicQuizQuestion['type'],
+  value: number | number[] | string | undefined,
+  options?: string[]
+): string {
+  if (value === undefined || value === null || value === '') return 'Bez odpovědi';
+  if (type === 'multiple_choice' && typeof value === 'number') {
+    const optText = options?.[value];
+    return optText !== undefined
+      ? `${String.fromCharCode(65 + value)}) ${optText}`
+      : String(value);
+  }
+  if (type === 'multiple_select' && Array.isArray(value)) {
+    if (value.length === 0) return 'Nic nevybráno';
+    return value
+      .map((idx) => {
+        const optText = options?.[idx];
+        return optText !== undefined ? `${String.fromCharCode(65 + idx)}) ${optText}` : String(idx);
+      })
+      .join(', ');
+  }
+  if (type === 'true_false') {
+    const isTrue =
+      typeof value === 'number'
+        ? value === 0
+        : ['true', 'pravda', 'ano', '1'].includes(String(value).trim().toLowerCase());
+    return isTrue ? 'Pravda (True)' : 'Nepravda (False)';
+  }
+  return String(value);
+}
+
+export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({
+  document: doc,
+  quizPayload,
+  gradedMode = false,
+  onSubmitAttempt,
+  initialStudentName = '',
+  onExit,
+}) => {
+  const effectiveTitle = quizPayload?.title || doc?.title || 'Ověřovací test znalostí';
+  const effectiveSubject = quizPayload?.subject || doc?.subject || 'Informační technologie';
+  const effectiveClass = quizPayload?.targetClass || doc?.targetClass || 'IT';
+  const effectiveSettings = React.useMemo(
+    () => quizPayload?.settings || doc?.quiz_settings,
+    [quizPayload?.settings, doc?.quiz_settings]
   );
 
-  // Quiz lifecycle phase: 'intro' | 'active' | 'finished'
+  const basePublicQuestions = React.useMemo<PublicQuizQuestion[]>(() => {
+    if (quizPayload?.questions) {
+      return quizPayload.questions;
+    }
+    return (doc?.quiz_bank || []).map((q, idx) => ({
+      id: q.id,
+      order: idx,
+      type: q.type,
+      prompt: q.text,
+      ...(q.code_snippet ? { codeSnippet: q.code_snippet } : {}),
+      ...(q.options ? { options: [...q.options] } : {}),
+      points: q.points || 1,
+    }));
+  }, [quizPayload, doc]);
+
+  const canonicalQuestions = React.useMemo(() => {
+    return (doc?.quiz_bank || []).map((q, idx) => legacyQuizQuestionToCanonical(q, idx));
+  }, [doc]);
+
+  const initialAntiCheat = React.useMemo(
+    () => resolveAntiCheatSettings(effectiveSettings),
+    [effectiveSettings]
+  );
+
   const [phase, setPhase] = useState<'intro' | 'active' | 'finished'>('intro');
   const [currentIdx, setCurrentIdx] = useState(0);
+  const [shuffledSessionQuestions, setShuffledSessionQuestions] = useState<
+    PublicQuizQuestion[] | null
+  >(null);
+  const sessionQuestions = shuffledSessionQuestions ?? basePublicQuestions;
+  const [optionOrders, setOptionOrders] = useState<Record<string, number[]>>({});
 
-  // User answers: key is question id, value is student's choice
+  // Student identity (for zero-auth graded mode)
+  const [studentName, setStudentName] = useState(initialStudentName);
+  const [studentClass, setStudentClass] = useState('');
+
+  // User answers: key is question id
   const [answers, setAnswers] = useState<Record<string, number | number[] | string>>({});
 
-  // Timer: uses configured timeLimitMinutes or defaults to 90s/question (min 5 min)
   const defaultDurationSeconds =
-    doc.quiz_settings?.timeLimitMinutes && doc.quiz_settings.timeLimitMinutes > 0
-      ? Math.round(doc.quiz_settings.timeLimitMinutes * 60)
-      : Math.max(300, rawQuestions.length * 90);
+    effectiveSettings?.timeLimitMinutes && effectiveSettings.timeLimitMinutes > 0
+      ? Math.round(effectiveSettings.timeLimitMinutes * 60)
+      : Math.max(300, basePublicQuestions.length * 90);
   const [timeLeft, setTimeLeft] = useState(defaultDurationSeconds);
   const [isTimerRunning, setIsTimerRunning] = useState(false);
 
@@ -62,14 +147,40 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({ document: 
   const [disqualificationReason, setDisqualificationReason] = useState<string | null>(null);
   const [showSubmitConfirm, setShowSubmitConfirm] = useState(false);
 
-  // Review mode filter: all vs mistakes only
+  // Submission state
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [gradedResult, setGradedResult] = useState<GradedQuizResult | null>(null);
   const [reviewFilter, setReviewFilter] = useState<'all' | 'mistakes'>('all');
 
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const startedAtMsRef = useRef<number>(0);
   const warningCountRef = useRef(0);
+  const answersRef = useRef(answers);
+  const optionOrdersRef = useRef(optionOrders);
+  const incidentsRef = useRef(incidents);
+  const timeLeftRef = useRef(timeLeft);
+  const isSubmittingRef = useRef(false);
+  const hasSubmittedRef = useRef(false);
+
   useEffect(() => {
     warningCountRef.current = warningCount;
   }, [warningCount]);
+  useEffect(() => {
+    answersRef.current = answers;
+  }, [answers]);
+  useEffect(() => {
+    optionOrdersRef.current = optionOrders;
+  }, [optionOrders]);
+  useEffect(() => {
+    incidentsRef.current = incidents;
+  }, [incidents]);
+  useEffect(() => {
+    timeLeftRef.current = timeLeft;
+  }, [timeLeft]);
+
+  const activeQuizId = quizPayload?.quizId || doc?.id || 'local';
+  const activeQuizPin = quizPayload?.pin;
 
   const activeBlurRef = useRef<{
     startedAtMs: number;
@@ -78,27 +189,129 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({ document: 
     graceTimer: ReturnType<typeof setTimeout> | null;
   } | null>(null);
 
+  const submitAndFinish = useCallback(
+    async (opts?: {
+      timedOut?: boolean;
+      cheated?: boolean;
+      cheatReason?: string | null;
+      latestIncidents?: AntiCheatIncident[];
+    }) => {
+      if (isSubmittingRef.current || hasSubmittedRef.current) {
+        return;
+      }
+      isSubmittingRef.current = true;
+      setIsTimerRunning(false);
+      setShowSubmitConfirm(false);
+      setSubmitError(null);
+
+      const cheatedFlag = Boolean(opts?.cheated || isDisqualified);
+      const cheatReasonVal = opts?.cheatReason ?? disqualificationReason;
+      const finalIncidents = opts?.latestIncidents || incidentsRef.current;
+      const elapsedFromStart =
+        startedAtMsRef.current > 0
+          ? Math.round((Date.now() - startedAtMsRef.current) / 1000)
+          : 0;
+      const elapsedSec = Math.max(
+        0,
+        Math.min(
+          defaultDurationSeconds,
+          elapsedFromStart || defaultDurationSeconds - timeLeftRef.current
+        )
+      );
+
+      if (!onSubmitAttempt) {
+        hasSubmittedRef.current = true;
+        isSubmittingRef.current = false;
+        setPhase('finished');
+        if (!cheatedFlag) {
+          fireConfetti();
+        }
+        return;
+      }
+
+      setIsSubmitting(true);
+      try {
+        const submission: ClientQuizSubmission = {
+          quizId: activeQuizId,
+          ...(activeQuizPin ? { pin: activeQuizPin } : {}),
+          answers: answersRef.current,
+          optionOrders: optionOrdersRef.current,
+          durationSec: elapsedSec,
+          timedOut: Boolean(opts?.timedOut),
+          studentName: studentName.trim() || undefined,
+          studentClass: studentClass.trim() || undefined,
+          studentSessionId: getOrCreateStudentSessionId(),
+          antiCheat: {
+            mode: antiCheatMode,
+            maxBlurWarnings,
+            cheated: cheatedFlag,
+            cheatReason: cheatReasonVal || null,
+            incidents: finalIncidents,
+          },
+        };
+        const result = await onSubmitAttempt(submission);
+        hasSubmittedRef.current = true;
+        setGradedResult(result);
+        if (result.cheated) {
+          setIsDisqualified(true);
+          setDisqualificationReason(result.cheatReason);
+        }
+        setPhase('finished');
+        if (!result.cheated && result.grade <= 2) {
+          fireConfetti();
+        }
+      } catch (err) {
+        setSubmitError(
+          err instanceof Error ? err.message : 'Nepodařilo se odeslat test na server.'
+        );
+      } finally {
+        isSubmittingRef.current = false;
+        setIsSubmitting(false);
+      }
+    },
+    [
+      activeQuizId,
+      activeQuizPin,
+      antiCheatMode,
+      defaultDurationSeconds,
+      disqualificationReason,
+      isDisqualified,
+      maxBlurWarnings,
+      onSubmitAttempt,
+      studentClass,
+      studentName,
+    ]
+  );
+
   const commitAntiCheatOutcome = useCallback(
     (outcome: ReturnType<typeof evaluateBlurEpisodeReturn>) => {
-      setIncidents((prev) => [...prev, outcome.incident]);
+      const nextIncidents = [...incidentsRef.current, outcome.incident];
+      incidentsRef.current = nextIncidents;
+      setIncidents(nextIncidents);
+
       if (!outcome.penalized) return;
 
       setWarningCount(outcome.nextWarningCount);
       warningCountRef.current = outcome.nextWarningCount;
 
       if (outcome.disqualify) {
+        const reason = outcome.reason || outcome.incident.reason;
         setIsDisqualified(true);
-        setDisqualificationReason(outcome.reason || outcome.incident.reason);
+        setDisqualificationReason(reason);
         setActiveWarningBanner(null);
-        setPhase('finished');
-        setIsTimerRunning(false);
+        void submitAndFinish({
+          timedOut: false,
+          cheated: true,
+          cheatReason: reason,
+          latestIncidents: nextIncidents,
+        });
       } else {
         setActiveWarningBanner(
           `Varování ${outcome.nextWarningCount} z ${maxBlurWarnings}: ${outcome.incident.reason}`
         );
       }
     },
-    [maxBlurWarnings]
+    [maxBlurWarnings, submitAndFinish]
   );
 
   // Anti-cheat Event Listeners with grace window + blur/visibility coalescing
@@ -108,7 +321,7 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({ document: 
     const settings = { antiCheatMode, maxBlurWarnings, graceMs };
 
     const startBlurEpisode = (reason: string) => {
-      if (activeBlurRef.current) return; // coalesce simultaneous blur + visibilitychange
+      if (activeBlurRef.current) return;
       const startedAtMs = Date.now();
       const graceTimer = setTimeout(() => {
         const current = activeBlurRef.current;
@@ -206,9 +419,7 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({ document: 
     timerRef.current = setInterval(() => {
       setTimeLeft((prev) => {
         if (prev <= 1) {
-          clearInterval(timerRef.current!);
-          setIsTimerRunning(false);
-          setPhase('finished');
+          if (timerRef.current) clearInterval(timerRef.current);
           return 0;
         }
         return prev - 1;
@@ -220,37 +431,52 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({ document: 
     };
   }, [isTimerRunning]);
 
+  useEffect(() => {
+    if (phase === 'active' && isTimerRunning && timeLeft === 0) {
+      const timer = setTimeout(() => {
+        void submitAndFinish({ timedOut: true });
+      }, 0);
+      return () => clearTimeout(timer);
+    }
+    return undefined;
+  }, [phase, isTimerRunning, timeLeft, submitAndFinish]);
+
   const startQuiz = () => {
+    isSubmittingRef.current = false;
+    hasSubmittedRef.current = false;
+    const prepared = prepareStudentQuizSession(basePublicQuestions, effectiveSettings);
+    setShuffledSessionQuestions(prepared.questions);
+    setOptionOrders(prepared.optionOrders);
+    optionOrdersRef.current = prepared.optionOrders;
+
+    startedAtMsRef.current = Date.now();
     setPhase('active');
     setCurrentIdx(0);
     setAnswers({});
+    answersRef.current = {};
     setTimeLeft(defaultDurationSeconds);
     setIsTimerRunning(true);
     setIncidents([]);
+    incidentsRef.current = [];
     setWarningCount(0);
     warningCountRef.current = 0;
     setActiveWarningBanner(null);
     setIsDisqualified(false);
     setDisqualificationReason(null);
     setShowSubmitConfirm(false);
+    setGradedResult(null);
+    setSubmitError(null);
   };
 
-  const finishQuiz = () => {
-    setIsTimerRunning(false);
-    setPhase('finished');
-    if (!isDisqualified) {
-      fireConfetti();
-    }
-  };
-
-  // Answer change handlers
   const handleSelectOption = (qId: string, optIdx: number) => {
     setAnswers((prev) => ({ ...prev, [qId]: optIdx }));
   };
 
   const handleToggleMultipleSelect = (qId: string, optIdx: number) => {
-    const current: number[] = Array.isArray(answers[qId]) ? answers[qId] : [];
-    const next = current.includes(optIdx) ? current.filter((i) => i !== optIdx) : [...current, optIdx];
+    const current: number[] = Array.isArray(answers[qId]) ? (answers[qId] as number[]) : [];
+    const next = current.includes(optIdx)
+      ? current.filter((i) => i !== optIdx)
+      : [...current, optIdx];
     setAnswers((prev) => ({ ...prev, [qId]: next }));
   };
 
@@ -258,79 +484,36 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({ document: 
     setAnswers((prev) => ({ ...prev, [qId]: text }));
   };
 
-  // Evaluation & Scoring Logic
-  const evaluation = React.useMemo(() => {
-    const questionResults = rawQuestions.map((q) => {
-      const qPoints = q.points || 1;
-      const userAns = answers[q.id];
-      let isCorrect = false;
+  const localEvaluation = React.useMemo(() => {
+    if (gradedResult) return null;
+    if (canonicalQuestions.length === 0) return null;
+    return gradeQuizLocally(
+      canonicalQuestions,
+      answers,
+      effectiveSettings,
+      {
+        mode: antiCheatMode,
+        maxBlurWarnings,
+        cheated: isDisqualified,
+        cheatReason: disqualificationReason,
+        incidents,
+      },
+      optionOrders
+    );
+  }, [
+    gradedResult,
+    canonicalQuestions,
+    answers,
+    effectiveSettings,
+    antiCheatMode,
+    maxBlurWarnings,
+    isDisqualified,
+    disqualificationReason,
+    incidents,
+    optionOrders,
+  ]);
 
-      if (q.type === 'multiple_choice') {
-        const target = q.correct_index ?? 0;
-        isCorrect = userAns === target;
-      } else if (q.type === 'multiple_select') {
-        const correctSet = new Set(Array.isArray(q.correct_indices) ? q.correct_indices : [0]);
-        const userSet = new Set(Array.isArray(userAns) ? userAns : []);
-        isCorrect = correctSet.size === userSet.size && [...correctSet].every((x) => userSet.has(x));
-      } else if (q.type === 'true_false') {
-        if (userAns === undefined || userAns === null || userAns === '') {
-          isCorrect = false;
-        } else {
-          const correctVal =
-            typeof q.correct_index === 'number'
-              ? q.correct_index === 0
-              : ['true', 'pravda', 'ano', '1'].includes(String(q.correct_answer || '').toLowerCase());
-          const userVal =
-            typeof userAns === 'number' ? userAns === 0 : ['true', 'pravda', 'ano', '1'].includes(String(userAns).toLowerCase());
-          isCorrect = userVal === correctVal;
-        }
-      } else if (q.type === 'short_answer') {
-        const expected = String(q.correct_answer || '').trim().toLowerCase();
-        const actual = String(userAns || '').trim().toLowerCase();
-        isCorrect = expected.length > 0 && expected === actual;
-      } else if (q.type === 'open_ended') {
-        // Open ended is self-reviewed; if user filled at least 15 chars, award full points
-        isCorrect = String(userAns || '').trim().length >= 15;
-      }
-
-      return {
-        question: q,
-        userAnswer: userAns,
-        isCorrect,
-        earnedPoints: isCorrect ? qPoints : 0,
-        maxPoints: qPoints,
-      };
-    });
-
-    const earnedPoints = questionResults.reduce((sum, r) => sum + r.earnedPoints, 0);
-    const maxPoints = questionResults.reduce((sum, r) => sum + r.maxPoints, 0);
-
-    const percent = maxPoints > 0 ? Math.round((earnedPoints / maxPoints) * 100) : 0;
-
-    // Czech grading scale: 1 (>=91%), 2 (>=75%), 3 (>=58%), 4 (>=41%), 5 (<41%)
-    let grade = 5;
-    if (percent >= 91) grade = 1;
-    else if (percent >= 75) grade = 2;
-    else if (percent >= 58) grade = 3;
-    else if (percent >= 41) grade = 4;
-
-    const gradeLabels: Record<number, string> = {
-      1: 'Výborně (1)',
-      2: 'Chvalitebně (2)',
-      3: 'Dobře (3)',
-      4: 'Dostatečně (4)',
-      5: 'Nedostatečně (5)',
-    };
-
-    return {
-      earnedPoints,
-      maxPoints,
-      percent,
-      grade: isDisqualified ? 5 : grade,
-      gradeLabel: isDisqualified ? 'Diskvalifikace (5)' : gradeLabels[grade],
-      results: questionResults,
-    };
-  }, [rawQuestions, answers, isDisqualified]);
+  const finalResult = gradedResult || localEvaluation;
 
   const formatTimer = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
@@ -338,14 +521,15 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({ document: 
     return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
   };
 
-  // If there are no questions
-  if (rawQuestions.length === 0) {
+  if (basePublicQuestions.length === 0) {
     return (
       <div className="max-w-2xl mx-auto py-16 px-6 text-center space-y-4">
         <div className="w-16 h-16 rounded-2xl bg-amber-500/10 text-amber-500 mx-auto flex items-center justify-center">
           <AlertTriangle className="w-8 h-8" />
         </div>
-        <h3 className="text-lg font-bold text-[var(--text-primary)]">Tento materiál nemá žádné testové otázky</h3>
+        <h3 className="text-lg font-bold text-[var(--text-primary)]">
+          Tento materiál nemá žádné testové otázky
+        </h3>
         <p className="text-sm text-[var(--text-secondary)]">
           Vraťte se do Studia materiálů nebo Universal Ingest Hubu a vložte či vygenerujte otázky.
         </p>
@@ -372,17 +556,26 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({ document: 
               Studentský testovací portál SPŠE
             </span>
             <h2 className="text-2xl font-black mt-3 text-[var(--text-primary)]">
-              {doc.title || 'Ověřovací test znalostí'}
+              {effectiveTitle}
             </h2>
             <p className="text-xs text-[var(--text-secondary)] mt-1">
-              Předmět: <strong>{doc.subject}</strong> · Cílová třída: <strong>{doc.targetClass || 'IT'}</strong>
+              Předmět: <strong>{effectiveSubject}</strong> · Cílová třída:{' '}
+              <strong>{effectiveClass}</strong>
+              {quizPayload?.pin && (
+                <>
+                  {' '}
+                  · PIN: <strong className="font-mono">{quizPayload.pin}</strong>
+                </>
+              )}
             </p>
           </div>
 
           <div className="grid grid-cols-3 gap-3 p-4 rounded-xl bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] text-xs">
             <div>
               <div className="text-[var(--text-muted)] text-[11px]">Počet otázek</div>
-              <div className="font-bold text-base text-[var(--text-primary)] mt-0.5">{rawQuestions.length}</div>
+              <div className="font-bold text-base text-[var(--text-primary)] mt-0.5">
+                {basePublicQuestions.length}
+              </div>
             </div>
             <div>
               <div className="text-[var(--text-muted)] text-[11px]">Časový limit</div>
@@ -393,10 +586,39 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({ document: 
             <div>
               <div className="text-[var(--text-muted)] text-[11px]">Max. bodů</div>
               <div className="font-bold text-base text-[var(--text-primary)] mt-0.5">
-                {rawQuestions.reduce((a, b) => a + (b.points || 1), 0)} b.
+                {basePublicQuestions.reduce((a, b) => a + (b.points || 1), 0)} b.
               </div>
             </div>
           </div>
+
+          {gradedMode && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left">
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-[var(--text-secondary)]">
+                  Jméno a příjmení studenta
+                </label>
+                <input
+                  type="text"
+                  value={studentName}
+                  onChange={(e) => setStudentName(e.target.value)}
+                  placeholder="Např. Jan Novák"
+                  className="input-field w-full px-3 py-2 text-xs rounded-xl"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-[var(--text-secondary)]">
+                  Třída (volitelné)
+                </label>
+                <input
+                  type="text"
+                  value={studentClass}
+                  onChange={(e) => setStudentClass(e.target.value)}
+                  placeholder="Např. 3Op"
+                  className="input-field w-full px-3 py-2 text-xs rounded-xl"
+                />
+              </div>
+            </div>
+          )}
 
           {/* Anti-cheat Options */}
           <div className="p-4 rounded-xl border border-amber-500/30 bg-amber-500/5 text-left text-xs space-y-2">
@@ -407,21 +629,32 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({ document: 
             <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
               Krátké náhodné přepnutí do {Math.round(graceMs / 100) / 10} s (notifikace systému apod.) se toleruje bez penalizace. Delší opuštění okna testu se zapíše do protokolu.
             </p>
-            <div className="flex flex-wrap items-center gap-2 pt-1">
-              <span className="font-semibold text-[var(--text-primary)]">Režim ochrany:</span>
-              <select
-                aria-label="Režim ochrany testu"
-                value={antiCheatMode}
-                onChange={(e) => setAntiCheatMode(e.target.value as AntiCheatMode)}
-                className="input-field px-2.5 py-1 text-xs"
-              >
-                <option value="warn_threshold">
-                  Humánní ({maxBlurWarnings} varování před ukončením)
-                </option>
-                <option value="strict">Striktní (okamžitá diskvalifikace)</option>
-                <option value="off">Vypnuto (cvičný režim)</option>
-              </select>
-            </div>
+            {gradedMode ? (
+              <div className="text-[11px] font-semibold text-[var(--text-primary)] pt-1">
+                Zásady testu (nastavil učitel):{' '}
+                {antiCheatMode === 'off'
+                  ? 'Cvičný režim (ochrana vypnuta)'
+                  : antiCheatMode === 'strict'
+                    ? 'Striktní (okamžitá diskvalifikace)'
+                    : `Humánní (${maxBlurWarnings} varování před ukončením)`}
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <span className="font-semibold text-[var(--text-primary)]">Režim ochrany:</span>
+                <select
+                  aria-label="Režim ochrany testu"
+                  value={antiCheatMode}
+                  onChange={(e) => setAntiCheatMode(e.target.value as AntiCheatMode)}
+                  className="input-field px-2.5 py-1 text-xs"
+                >
+                  <option value="warn_threshold">
+                    Humánní ({maxBlurWarnings} varování před ukončením)
+                  </option>
+                  <option value="strict">Striktní (okamžitá diskvalifikace)</option>
+                  <option value="off">Vypnuto (cvičný režim)</option>
+                </select>
+              </div>
+            )}
           </div>
 
           <button
@@ -437,13 +670,12 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({ document: 
 
   // ACTIVE TEST TAKING PHASE
   if (phase === 'active') {
-    const currentQ = rawQuestions[currentIdx];
-    const totalQ = rawQuestions.length;
+    const currentQ = sessionQuestions[currentIdx] || sessionQuestions[0];
+    const totalQ = sessionQuestions.length;
     const progressPercent = Math.round(((currentIdx + 1) / totalQ) * 100);
 
     return (
       <div className="max-w-3xl mx-auto py-8 px-6 space-y-6">
-        {/* Top Floating Control Bar */}
         <div className="flex items-center justify-between p-4 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-default)] shadow-md">
           <div className="flex items-center gap-3">
             <span className="text-xs font-bold text-[var(--text-secondary)]">
@@ -457,7 +689,6 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({ document: 
             </div>
           </div>
 
-          {/* Countdown Timer with Warning Colors */}
           <div
             className={`flex items-center gap-2 px-3 py-1.5 rounded-xl font-mono text-xs font-bold ${
               timeLeft < 120
@@ -471,12 +702,27 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({ document: 
 
           <button
             type="button"
+            disabled={isSubmitting}
             onClick={() => setShowSubmitConfirm(true)}
-            className="btn-secondary px-3 py-1 text-xs font-bold text-red-500 hover:bg-red-500/10 border-red-500/20"
+            className="btn-secondary px-3 py-1 text-xs font-bold text-red-500 hover:bg-red-500/10 border-red-500/20 disabled:opacity-50"
           >
             Odevzdat test
           </button>
         </div>
+
+        {submitError && (
+          <div className="p-3.5 rounded-xl border border-red-500/40 bg-red-500/10 flex flex-wrap items-center justify-between gap-3 text-xs text-red-500">
+            <span>{submitError}</span>
+            <button
+              type="button"
+              disabled={isSubmitting}
+              onClick={() => void submitAndFinish({ timedOut: timeLeftRef.current === 0 })}
+              className="px-3 py-1 rounded-lg bg-red-600 text-white font-bold cursor-pointer"
+            >
+              Zkusit odevzdat znovu
+            </button>
+          </div>
+        )}
 
         {activeWarningBanner && (
           <div
@@ -510,7 +756,7 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({ document: 
                 Zodpovězeno{' '}
                 <strong>
                   {
-                    rawQuestions.filter((q) => {
+                    sessionQuestions.filter((q) => {
                       const val = answers[q.id];
                       if (Array.isArray(val)) return val.length > 0;
                       if (typeof val === 'number') return true;
@@ -531,12 +777,13 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({ document: 
                 </button>
                 <button
                   type="button"
+                  disabled={isSubmitting}
                   onClick={() => {
-                    setShowSubmitConfirm(false);
-                    finishQuiz();
+                    void submitAndFinish({ timedOut: false });
                   }}
-                  className="btn-primary px-3.5 py-1.5 text-xs font-bold"
+                  className="btn-primary px-3.5 py-1.5 text-xs font-bold inline-flex items-center gap-1.5"
                 >
+                  {isSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   Potvrdit odevzdání
                 </button>
               </div>
@@ -548,14 +795,19 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({ document: 
         <div className="p-6 md:p-8 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] shadow-lg space-y-6">
           <div className="flex items-start justify-between gap-4">
             <h3 className="text-base md:text-lg font-bold text-[var(--text-primary)] leading-snug">
-              {currentIdx + 1}. {currentQ.text}
+              {currentIdx + 1}. {currentQ.prompt}
             </h3>
             <span className="px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-[#1674bb]/10 text-[#1674bb] shrink-0">
               {currentQ.points || 1} b.
             </span>
           </div>
 
-          {/* MULTIPLE CHOICE (Radio buttons) */}
+          {currentQ.codeSnippet && (
+            <pre className="p-3.5 rounded-xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] text-xs font-mono overflow-x-auto text-[var(--text-primary)]">
+              <code>{currentQ.codeSnippet.code}</code>
+            </pre>
+          )}
+
           {currentQ.type === 'multiple_choice' && (
             <div className="space-y-2.5">
               {(currentQ.options || []).map((opt, oIdx) => {
@@ -587,7 +839,6 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({ document: 
             </div>
           )}
 
-          {/* MULTIPLE SELECT (Checkboxes) */}
           {currentQ.type === 'multiple_select' && (
             <div className="space-y-2.5">
               <p className="text-[11px] text-[var(--text-muted)] italic">
@@ -624,7 +875,6 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({ document: 
             </div>
           )}
 
-          {/* TRUE / FALSE */}
           {currentQ.type === 'true_false' && (
             <div className="grid grid-cols-2 gap-3">
               {[
@@ -649,10 +899,11 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({ document: 
             </div>
           )}
 
-          {/* SHORT ANSWER */}
           {currentQ.type === 'short_answer' && (
             <div className="space-y-2">
-              <label className="text-xs font-semibold text-[var(--text-muted)]">Vaše textová odpověď:</label>
+              <label className="text-xs font-semibold text-[var(--text-muted)]">
+                Vaše textová odpověď:
+              </label>
               <input
                 type="text"
                 value={typeof answers[currentQ.id] === 'string' ? (answers[currentQ.id] as string) : ''}
@@ -663,7 +914,6 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({ document: 
             </div>
           )}
 
-          {/* OPEN ENDED */}
           {currentQ.type === 'open_ended' && (
             <div className="space-y-2">
               <label className="text-xs font-semibold text-[var(--text-muted)]">
@@ -679,7 +929,6 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({ document: 
             </div>
           )}
 
-          {/* Navigation Controls */}
           <div className="flex items-center justify-between pt-4 border-t border-[var(--border-subtle)]">
             <button
               onClick={() => setCurrentIdx((p) => Math.max(0, p - 1))}
@@ -699,8 +948,9 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({ document: 
             ) : (
               <button
                 type="button"
+                disabled={isSubmitting}
                 onClick={() => setShowSubmitConfirm(true)}
-                className="px-5 py-2 rounded-lg text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 transition-colors shadow"
+                className="px-5 py-2 rounded-lg text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 transition-colors shadow disabled:opacity-50"
               >
                 Dokončit a odevzdat test
               </button>
@@ -712,25 +962,45 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({ document: 
   }
 
   // FINISHED / RESULTS PHASE
+  const displayScore = finalResult?.score ?? 0;
+  const displayMaxScore = finalResult?.maxScore ?? 0;
+  const displayPercent = finalResult?.percent ?? 0;
+  const displayGrade = isDisqualified ? 5 : (finalResult?.grade ?? 5);
+  const reviewMap = new Map<string, QuizReviewItem>();
+  for (const item of finalResult?.review || []) {
+    reviewMap.set(item.questionId, item);
+  }
+
+  const orderedReviewRows = sessionQuestions.map((q) => {
+    const rev = reviewMap.get(q.id);
+    return {
+      question: q,
+      review: rev,
+      userAnswer: answers[q.id],
+      isCorrect: rev?.isCorrect ?? false,
+      earnedPoints: rev?.earnedPoints ?? 0,
+      maxPoints: rev?.maxPoints ?? (q.points || 1),
+    };
+  });
+
   return (
     <div className="max-w-3xl mx-auto py-8 px-6 space-y-6">
-      {/* Result Card Banner */}
       <div
         className={`p-8 rounded-2xl border text-center space-y-4 shadow-xl ${
           isDisqualified
             ? 'border-red-500/40 bg-red-500/10'
-            : evaluation.grade <= 2
-            ? 'border-emerald-500/40 bg-emerald-500/5'
-            : 'border-[var(--border-default)] bg-[var(--bg-surface)]'
+            : displayGrade <= 2
+              ? 'border-emerald-500/40 bg-emerald-500/5'
+              : 'border-[var(--border-default)] bg-[var(--bg-surface)]'
         }`}
       >
         <div
           className={`w-16 h-16 rounded-2xl mx-auto flex items-center justify-center ${
             isDisqualified
               ? 'bg-red-500 text-white'
-              : evaluation.grade <= 2
-              ? 'bg-emerald-500 text-white'
-              : 'bg-[#1674bb] text-white'
+              : displayGrade <= 2
+                ? 'bg-emerald-500 text-white'
+                : 'bg-[#1674bb] text-white'
           }`}
         >
           {isDisqualified ? <ShieldAlert className="w-8 h-8" /> : <Award className="w-8 h-8" />}
@@ -741,7 +1011,7 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({ document: 
             {isDisqualified ? 'DISKVALIFIKACE PRO PODVÁDĚNÍ' : 'VÝSLEDKOVÁ LISTINA TESTU'}
           </h2>
           <p className="text-xs text-[var(--text-secondary)] mt-1">
-            {doc.title} · {doc.subject}
+            {effectiveTitle} · {effectiveSubject}
           </p>
         </div>
 
@@ -754,7 +1024,8 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({ document: 
         {incidents.length > 0 && (
           <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-xs text-left max-w-md mx-auto space-y-1">
             <div className="font-bold text-red-500 flex items-center gap-1">
-              <ShieldAlert className="w-3.5 h-3.5" /> Protokol událostí okna ({incidents.length}, penalizováno: {incidents.filter((i) => i.penalized).length}/{maxBlurWarnings}):
+              <ShieldAlert className="w-3.5 h-3.5" /> Protokol událostí okna ({incidents.length}, penalizováno:{' '}
+              {incidents.filter((i) => i.penalized).length}/{maxBlurWarnings}):
             </div>
             {incidents.map((inc, i) => (
               <div key={i} className="text-[11px] text-[var(--text-secondary)]">
@@ -770,42 +1041,42 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({ document: 
           </div>
         )}
 
-        {/* Score Grid */}
         <div className="grid grid-cols-3 gap-4 max-w-md mx-auto p-4 rounded-xl bg-[var(--bg-surface-2)] border border-[var(--border-subtle)]">
           <div>
             <div className="text-[11px] text-[var(--text-muted)]">Dosažené body</div>
             <div className="text-lg font-black text-[var(--text-primary)] mt-0.5">
-              {evaluation.earnedPoints} / {evaluation.maxPoints}
+              {displayScore} / {displayMaxScore}
             </div>
           </div>
           <div>
             <div className="text-[11px] text-[var(--text-muted)]">Úspěšnost</div>
-            <div className="text-lg font-black text-[#1674bb] mt-0.5">{evaluation.percent} %</div>
+            <div className="text-lg font-black text-[#1674bb] mt-0.5">{displayPercent} %</div>
           </div>
           <div>
             <div className="text-[11px] text-[var(--text-muted)]">Výsledná známka</div>
             <div
               className={`text-lg font-black mt-0.5 ${
-                evaluation.grade === 1
+                displayGrade === 1
                   ? 'text-emerald-500'
-                  : evaluation.grade === 5
-                  ? 'text-red-500'
-                  : 'text-amber-500'
+                  : displayGrade === 5
+                    ? 'text-red-500'
+                    : 'text-amber-500'
               }`}
             >
-              {evaluation.grade}
+              {displayGrade}
             </div>
           </div>
         </div>
 
-        {/* Action Buttons */}
         <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-          <button
-            onClick={startQuiz}
-            className="btn-secondary px-4 py-2 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
-          >
-            <RotateCcw className="w-4 h-4" /> Vyzkoušet test znovu
-          </button>
+          {(!gradedMode || (quizPayload?.maxAttempts ?? 0) !== 1) && (
+            <button
+              onClick={startQuiz}
+              className="btn-secondary px-4 py-2 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+            >
+              <RotateCcw className="w-4 h-4" /> Vyzkoušet test znovu
+            </button>
+          )}
           <button
             onClick={() => window.print()}
             className="btn-secondary px-4 py-2 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
@@ -814,7 +1085,7 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({ document: 
           </button>
           {onExit && (
             <button onClick={onExit} className="btn-primary px-4 py-2 text-xs font-bold">
-              Zpět do Studia
+              {gradedMode ? 'Zpět na portál' : 'Zpět do Studia'}
             </button>
           )}
         </div>
@@ -836,7 +1107,7 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({ document: 
                   : 'bg-[var(--bg-surface-2)] text-[var(--text-secondary)]'
               }`}
             >
-              Všechny ({evaluation.results.length})
+              Všechny ({orderedReviewRows.length})
             </button>
             <button
               onClick={() => setReviewFilter('mistakes')}
@@ -846,16 +1117,26 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({ document: 
                   : 'bg-[var(--bg-surface-2)] text-[var(--text-secondary)]'
               }`}
             >
-              Jen chyby ({evaluation.results.filter((r) => !r.isCorrect).length})
+              Jen chyby ({orderedReviewRows.filter((r) => !r.isCorrect).length})
             </button>
           </div>
         </div>
 
         <div className="space-y-3">
-          {evaluation.results
+          {orderedReviewRows
             .filter((r) => (reviewFilter === 'mistakes' ? !r.isCorrect : true))
             .map((res, i) => {
               const q = res.question;
+              const ak = res.review?.answerKey;
+              const order = optionOrders[q.id];
+
+              const resolveDisplayedIdx = (origIdx?: number): number | undefined => {
+                if (origIdx === undefined) return undefined;
+                if (!order) return origIdx;
+                const pos = order.indexOf(origIdx);
+                return pos >= 0 ? pos : origIdx;
+              };
+
               return (
                 <div
                   key={q.id}
@@ -872,7 +1153,7 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({ document: 
                       )}
                       <div>
                         <h4 className="text-sm font-bold text-[var(--text-primary)]">
-                          {i + 1}. {q.text}
+                          {i + 1}. {q.prompt}
                         </h4>
                         <div className="text-[11px] text-[var(--text-muted)] mt-0.5">
                           Typ: {q.type} · Získáno: {res.earnedPoints} z {res.maxPoints} b.
@@ -881,12 +1162,12 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({ document: 
                     </div>
                   </div>
 
-                  {/* Multiple Choice Options in Review */}
                   {q.type === 'multiple_choice' && (
                     <div className="space-y-1.5 ml-7 text-xs">
                       {(q.options || []).map((opt, oIdx) => {
                         const isStudentChoice = res.userAnswer === oIdx;
-                        const isRightAnswer = q.correct_index === oIdx;
+                        const rightDispIdx = resolveDisplayedIdx(ak?.correctIndex ?? 0);
+                        const isRightAnswer = rightDispIdx === oIdx;
                         return (
                           <div
                             key={oIdx}
@@ -894,8 +1175,8 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({ document: 
                               isRightAnswer
                                 ? 'bg-emerald-500/10 text-emerald-500 font-bold border border-emerald-500/20'
                                 : isStudentChoice
-                                ? 'bg-red-500/10 text-red-500 font-semibold border border-red-500/20'
-                                : 'text-[var(--text-secondary)]'
+                                  ? 'bg-red-500/10 text-red-500 font-semibold border border-red-500/20'
+                                  : 'text-[var(--text-secondary)]'
                             }`}
                           >
                             <span>
@@ -911,11 +1192,80 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({ document: 
                     </div>
                   )}
 
-                  {/* Feedback explanation if provided */}
-                  {q.feedback && (
+                  {q.type === 'multiple_select' && (
+                    <div className="space-y-1.5 ml-7 text-xs">
+                      {(q.options || []).map((opt, oIdx) => {
+                        const studentArr = Array.isArray(res.userAnswer) ? res.userAnswer : [];
+                        const isStudentChoice = studentArr.includes(oIdx);
+                        const rightDispIndices = (ak?.correctIndices || []).map((idx) =>
+                          resolveDisplayedIdx(idx)
+                        );
+                        const isRightAnswer = rightDispIndices.includes(oIdx);
+                        return (
+                          <div
+                            key={oIdx}
+                            className={`p-2 rounded-lg flex items-center justify-between ${
+                              isRightAnswer
+                                ? 'bg-emerald-500/10 text-emerald-500 font-bold border border-emerald-500/20'
+                                : isStudentChoice
+                                  ? 'bg-red-500/10 text-red-500 font-semibold border border-red-500/20'
+                                  : 'text-[var(--text-secondary)]'
+                            }`}
+                          >
+                            <span>
+                              {String.fromCharCode(65 + oIdx)}) {opt}
+                            </span>
+                            {isRightAnswer && <span className="text-[10px]">Správná volba</span>}
+                            {isStudentChoice && !isRightAnswer && (
+                              <span className="text-[10px]">Označeno navíc</span>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {(q.type === 'true_false' ||
+                    q.type === 'short_answer' ||
+                    q.type === 'open_ended') && (
+                    <div className="ml-7 space-y-1.5 text-xs">
+                      <div className="p-2 rounded-lg bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] text-[var(--text-secondary)]">
+                        <strong className="text-[var(--text-primary)]">Vaše odpověď:</strong>{' '}
+                        {formatAnswerLabel(q.type, res.userAnswer, q.options)}
+                      </div>
+                      {ak && (
+                        <div className="p-2 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400">
+                          <strong>
+                            {q.type === 'open_ended'
+                              ? 'Vzorová odpověď / kritéria:'
+                              : 'Správná odpověď:'}
+                          </strong>{' '}
+                          {q.type === 'true_false'
+                            ? (typeof ak.correctIndex === 'number'
+                                ? ak.correctIndex === 0
+                                : ['true', 'pravda', 'ano', '1'].includes(
+                                    String(ak.expectedText || '').trim().toLowerCase()
+                                  ))
+                              ? 'Pravda (True)'
+                              : 'Nepravda (False)'
+                            : ak.expectedText || '—'}
+                          {ak.acceptedVariants && ak.acceptedVariants.length > 0 && (
+                            <span className="text-[11px] opacity-80">
+                              {' '}
+                              (akceptované varianty: {ak.acceptedVariants.join(', ')})
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {res.review?.explanation && (
                     <div className="ml-7 p-3 rounded-lg bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] text-xs text-[var(--text-secondary)]">
-                      <strong className="text-[var(--text-primary)]">Vysvětlení / Didaktický komentář:</strong>{' '}
-                      {q.feedback}
+                      <strong className="text-[var(--text-primary)]">
+                        Vysvětlení / Didaktický komentář:
+                      </strong>{' '}
+                      {res.review.explanation}
                     </div>
                   )}
                 </div>

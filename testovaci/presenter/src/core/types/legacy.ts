@@ -50,6 +50,8 @@ export function createSyncMetadata(
     localRevision: overrides?.localRevision ?? 1,
     updatedAt: overrides?.updatedAt || now,
     syncStatus: overrides?.syncStatus || 'local',
+    ...(overrides?.lastSyncedHash ? { lastSyncedHash: overrides.lastSyncedHash } : {}),
+    ...(overrides?.lastSyncedAt ? { lastSyncedAt: overrides.lastSyncedAt } : {}),
     ...(overrides?.conflictRemoteSnapshot
       ? { conflictRemoteSnapshot: overrides.conflictRemoteSnapshot }
       : {}),
@@ -66,6 +68,7 @@ export function legacyQuizQuestionToCanonical(
     order,
     type: q.type,
     prompt: q.text,
+    ...(q.code_snippet ? { codeSnippet: cloneValue(q.code_snippet) } : {}),
     options: q.options ? [...q.options] : undefined,
     points: q.points || 1,
     difficulty: 'medium',
@@ -73,6 +76,7 @@ export function legacyQuizQuestionToCanonical(
       ...(q.correct_index !== undefined ? { correctIndex: q.correct_index } : {}),
       ...(q.correct_indices ? { correctIndices: [...q.correct_indices] } : {}),
       ...(q.correct_answer !== undefined ? { expectedText: q.correct_answer } : {}),
+      ...(q.accepted_variants?.length ? { acceptedVariants: [...q.accepted_variants] } : {}),
     },
     ...(q.feedback ? { explanation: q.feedback } : {}),
   };
@@ -83,10 +87,14 @@ export function canonicalQuizQuestionToLegacy(q: CanonicalQuizQuestion): LegacyQ
     id: q.id,
     text: q.prompt,
     type: q.type,
+    ...(q.codeSnippet ? { code_snippet: cloneValue(q.codeSnippet) } : {}),
     ...(q.options ? { options: [...q.options] } : {}),
     ...(q.answerKey.correctIndex !== undefined ? { correct_index: q.answerKey.correctIndex } : {}),
     ...(q.answerKey.correctIndices ? { correct_indices: [...q.answerKey.correctIndices] } : {}),
     ...(q.answerKey.expectedText !== undefined ? { correct_answer: q.answerKey.expectedText } : {}),
+    ...(q.answerKey.acceptedVariants?.length
+      ? { accepted_variants: [...q.answerKey.acceptedVariants] }
+      : {}),
     points: q.points,
     ...(q.explanation ? { feedback: q.explanation } : {}),
   };
@@ -476,6 +484,11 @@ export function legacyBundleToCanonical(input: LegacyBundleInput): WorkspaceBund
     localRevision: input.localRevision ?? (existing ? existing.sync.localRevision + 1 : 1),
     updatedAt: input.updatedAt || new Date().toISOString(),
     syncStatus: input.syncStatus || existing?.sync.syncStatus || 'local',
+    ...(existing?.sync.lastSyncedHash ? { lastSyncedHash: existing.sync.lastSyncedHash } : {}),
+    ...(existing?.sync.lastSyncedAt ? { lastSyncedAt: existing.sync.lastSyncedAt } : {}),
+    ...(existing?.sync.conflictRemoteSnapshot
+      ? { conflictRemoteSnapshot: cloneValue(existing.sync.conflictRemoteSnapshot) }
+      : {}),
     deletedAt: existing?.sync.deletedAt ?? null,
   };
 

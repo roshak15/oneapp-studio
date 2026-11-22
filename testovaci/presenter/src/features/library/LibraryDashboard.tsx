@@ -1,8 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   BookOpen,
   Copy,
+  Download,
   FileText,
   FolderOpen,
   Layers,
@@ -19,11 +20,20 @@ import { CurriculumMatrixView } from '../curriculum/CurriculumMatrixView';
 import { useLibraryStore } from '../../core/store/useLibraryStore';
 import { useWorkspaceStore } from '../../core/store/useWorkspaceStore';
 import { useSettingsStore } from '../../core/store/useSettingsStore';
+import { useAuthSyncStore } from '../../core/store/useAuthSyncStore';
 import { SAMPLE_TEMPLATES, type SampleTemplate } from '../../services/storage/sampleGallery';
 import type { WorkspaceSummary } from '../../core/types/workspace';
 import type { SubjectTheme } from '../../shared/theme/subjectTheme';
 import { StatusBadge, type StatusBadgeVariant } from '../../shared/ui/StatusBadge';
 import { useNotifications } from '../../shared/ui/notifications';
+import {
+  downloadPortablePackage,
+  exportAllWorkspacesToPortablePackage,
+  exportWorkspaceToPortablePackage,
+  parsePortablePackage,
+} from '../../services/sync/portablePackage';
+import { importPortablePackage } from '../../services/sync/mergeEngine';
+import { ConflictResolutionModal } from './ConflictResolutionModal';
 
 type LibraryTab = 'matrix' | 'lessons' | 'templates';
 
@@ -86,6 +96,8 @@ export const LibraryDashboard: React.FC<LibraryDashboardProps> = ({
 
   const teacherName = useSettingsStore((s) => s.settings.teacherProfile.displayName || '');
   const defaultSubjectTheme = useSettingsStore((s) => s.settings.defaultSubjectTheme);
+  const currentUser = useAuthSyncStore((s) => s.user);
+  const loadLibrary = useLibraryStore((s) => s.loadLibrary);
 
   const [activeTab, setActiveTab] = useState<LibraryTab>(initialTab);
   const [searchQuery, setSearchQuery] = useState('');
@@ -94,6 +106,55 @@ export const LibraryDashboard: React.FC<LibraryDashboardProps> = ({
   const [isNewLessonOpen, setIsNewLessonOpen] = useState(false);
   const [newLessonTitle, setNewLessonTitle] = useState('');
   const [newLessonTheme, setNewLessonTheme] = useState<SubjectTheme>(defaultSubjectTheme);
+  const [conflictWorkspaceId, setConflictWorkspaceId] = useState<string | null>(null);
+  const portableInputRef = useRef<HTMLInputElement>(null);
+
+  const handleExportAllPortable = async () => {
+    try {
+      const pkg = await exportAllWorkspacesToPortablePackage();
+      downloadPortablePackage(pkg, 'oneapp-knihovna');
+      notifications.success(`Exportováno ${pkg.workspaces.length} lekcí do .oneapp.json.`);
+    } catch (err) {
+      notifications.error(err instanceof Error ? err.message : 'Export .oneapp.json selhal.');
+    }
+  };
+
+  const handleExportSinglePortable = async (id: string, title: string) => {
+    try {
+      const pkg = await exportWorkspaceToPortablePackage(id);
+      downloadPortablePackage(pkg, title);
+      notifications.success(`Lekce „${title}“ stažena jako .oneapp.json.`);
+    } catch (err) {
+      notifications.error(err instanceof Error ? err.message : 'Export .oneapp.json selhal.');
+    }
+  };
+
+  const handleImportPortableFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const raw = await file.text();
+      const parsed = parsePortablePackage(raw);
+      if (!parsed.ok) {
+        notifications.error(parsed.error);
+        return;
+      }
+      const res = await importPortablePackage(parsed.pkg, { currentUser });
+      await loadLibrary();
+      if (res.conflictsCount > 0) {
+        notifications.info(
+          `Importováno s ${res.conflictsCount} konfliktem verzí — klikněte na „Konflikt verzí“ na kartě lekce.`
+        );
+      } else {
+        notifications.success(
+          `Úspěšně importováno ${res.importedWorkspaceIds.length} lekcí z .oneapp.json.`
+        );
+      }
+    } catch (err) {
+      notifications.error(err instanceof Error ? err.message : 'Import .oneapp.json selhal.');
+    }
+  };
 
   const filteredItems = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -183,6 +244,13 @@ export const LibraryDashboard: React.FC<LibraryDashboardProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <input
+            ref={portableInputRef}
+            type="file"
+            accept=".oneapp.json,.json,application/json"
+            className="hidden"
+            onChange={(e) => void handleImportPortableFile(e)}
+          />
           <button
             type="button"
             onClick={() => setIsNewLessonOpen((prev) => !prev)}
@@ -197,6 +265,24 @@ export const LibraryDashboard: React.FC<LibraryDashboardProps> = ({
           >
             <Upload className="w-4 h-4" /> Importovat .md / .json
           </button>
+          <button
+            type="button"
+            onClick={() => portableInputRef.current?.click()}
+            className="btn-secondary px-3 py-2 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+            title="Importovat přenositelný balíček .oneapp.json"
+          >
+            <Upload className="w-3.5 h-3.5" /> Import .oneapp.json
+          </button>
+          {items.length > 0 && (
+            <button
+              type="button"
+              onClick={() => void handleExportAllPortable()}
+              className="btn-secondary px-3 py-2 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+              title="Exportovat všechny lokální lekce jako .oneapp.json"
+            >
+              <Download className="w-3.5 h-3.5" /> Export .oneapp.json
+            </button>
+          )}
         </div>
       </div>
 
@@ -373,7 +459,19 @@ export const LibraryDashboard: React.FC<LibraryDashboardProps> = ({
                         >
                           {badge.label}
                         </span>
-                        <StatusBadge variant={resolveWorkspaceBadge(item)} />
+                        <StatusBadge
+                          variant={resolveWorkspaceBadge(item)}
+                          onClick={
+                            item.sync.syncStatus === 'conflict'
+                              ? () => setConflictWorkspaceId(item.id)
+                              : undefined
+                          }
+                          title={
+                            item.sync.syncStatus === 'conflict'
+                              ? 'Kliknutím vyřešíte konflikt verzí'
+                              : undefined
+                          }
+                        />
                       </div>
 
                       <div>
@@ -464,6 +562,14 @@ export const LibraryDashboard: React.FC<LibraryDashboardProps> = ({
                           </button>
                           <button
                             type="button"
+                            onClick={() => void handleExportSinglePortable(item.id, item.title)}
+                            title="Exportovat lekci (.oneapp.json)"
+                            className="btn-secondary p-1.5 text-xs cursor-pointer"
+                          >
+                            <Download className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
                             onClick={() => setConfirmDeleteId(item.id)}
                             title="Smazat lekci"
                             className="p-1.5 rounded-lg border border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-red-500 hover:border-red-500/40 cursor-pointer"
@@ -549,6 +655,10 @@ export const LibraryDashboard: React.FC<LibraryDashboardProps> = ({
           </div>
         </div>
       )}
+      <ConflictResolutionModal
+        workspaceId={conflictWorkspaceId}
+        onClose={() => setConflictWorkspaceId(null)}
+      />
     </div>
   );
 };

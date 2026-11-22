@@ -27,9 +27,12 @@ import {
   loadWorkspaceBundle,
   saveWorkspaceBundle,
   saveWorkspaceMeta,
+  upsertCoalescedOutboxItem,
 } from '../../services/storage/idbClient';
+import { withWorkspaceStorageLock } from '../../services/storage/workspaceLock';
+import { computeBundleContentHash } from '../../services/sync/bundleHash';
 import { useLibraryStore } from './useLibraryStore';
-import { useAuthSyncStore } from './useAuthSyncStore';
+import { getOutboxProcessorInstance, useAuthSyncStore } from './useAuthSyncStore';
 
 export const AUTOSAVE_DEBOUNCE_MS = 400;
 const MAX_UNDO_STEPS = 30;
@@ -84,9 +87,14 @@ interface WorkspaceState {
     options?: { label?: string; skipHistory?: boolean }
   ) => void;
   updateCurriculumRefs: (refs: CurriculumRef[]) => void;
+  updatePublishedTargets: (
+    patch: Partial<NonNullable<ProjectWorkspace['publishedTargets']>>
+  ) => Promise<void>;
+  refreshActiveWorkspaceFromStorage: (options?: { force?: boolean }) => Promise<void>;
   undo: () => boolean;
   redo: () => boolean;
   flushPendingSave: () => Promise<void>;
+  discardPendingSave: () => Promise<void>;
   initWorkspaceLifecycleFlush: () => () => void;
   disposeLifecycleListeners: () => void;
   resetForTests: () => void;
@@ -187,6 +195,139 @@ function pushUndoEntry(
   return [...state.undoStack, entry].slice(-MAX_UNDO_STEPS);
 }
 
+function markAuthSyncLocalDraft(): void {
+  const authSync = useAuthSyncStore.getState();
+  if (authSync.syncStatus === 'synced') {
+    authSync.setSyncStatus('local');
+  }
+  authSync.setSyncBadge('local_draft');
+}
+
+function nextDirtySyncStatus(
+  status: ProjectWorkspace['sync']['syncStatus']
+): ProjectWorkspace['sync']['syncStatus'] {
+  return status === 'synced' ? 'local' : status;
+}
+
+function restoreWorkspaceWithLiveMeta(
+  targetWorkspace: ProjectWorkspace,
+  currentWorkspace: ProjectWorkspace
+): ProjectWorkspace {
+  const restored: ProjectWorkspace = {
+    ...cloneValue(targetWorkspace),
+    sync: {
+      ...cloneValue(currentWorkspace.sync),
+      updatedAt: new Date().toISOString(),
+      localRevision: currentWorkspace.sync.localRevision + 1,
+      syncStatus: nextDirtySyncStatus(currentWorkspace.sync.syncStatus),
+    },
+  };
+  if (currentWorkspace.publishedTargets !== undefined) {
+    restored.publishedTargets = cloneValue(currentWorkspace.publishedTargets);
+  } else {
+    delete restored.publishedTargets;
+  }
+  return restored;
+}
+
+function reconcilePersistedSyncMetadata(
+  currentSync: ProjectWorkspace['sync'],
+  persistedSync: ProjectWorkspace['sync'] | undefined,
+  options?: { isDirty?: boolean }
+): { sync: ProjectWorkspace['sync']; changed: boolean } {
+  if (!persistedSync) {
+    return { sync: currentSync, changed: false };
+  }
+
+  const nextBaseRevision = Math.max(currentSync.baseRevision, persistedSync.baseRevision);
+  const persistedHasNewerBaseRev = persistedSync.baseRevision > currentSync.baseRevision;
+  const persistedHasNewerSyncedAt = Boolean(
+    persistedSync.lastSyncedAt &&
+      persistedSync.baseRevision >= currentSync.baseRevision &&
+      (!currentSync.lastSyncedAt || persistedSync.lastSyncedAt > currentSync.lastSyncedAt)
+  );
+  const persistedHasNewerHash = Boolean(
+    persistedSync.lastSyncedHash &&
+      persistedSync.lastSyncedHash !== currentSync.lastSyncedHash &&
+      persistedSync.baseRevision >= currentSync.baseRevision
+  );
+  const shouldAdoptSyncedMeta =
+    persistedHasNewerBaseRev || persistedHasNewerSyncedAt || persistedHasNewerHash;
+
+  const nextOwnerUid =
+    persistedSync.ownerUid !== 'guest' &&
+    (currentSync.ownerUid === 'guest' || persistedSync.baseRevision >= currentSync.baseRevision)
+      ? persistedSync.ownerUid
+      : currentSync.ownerUid;
+
+  const nextLastSyncedHash = shouldAdoptSyncedMeta
+    ? (persistedSync.lastSyncedHash ?? currentSync.lastSyncedHash)
+    : currentSync.lastSyncedHash;
+
+  const nextLastSyncedAt = shouldAdoptSyncedMeta
+    ? (persistedSync.lastSyncedAt ?? currentSync.lastSyncedAt)
+    : currentSync.lastSyncedAt;
+
+  let nextSyncStatus = currentSync.syncStatus;
+  let nextConflictSnapshot = currentSync.conflictRemoteSnapshot;
+
+  if (persistedSync.syncStatus === 'conflict') {
+    nextSyncStatus = 'conflict';
+    nextConflictSnapshot = persistedSync.conflictRemoteSnapshot
+      ? cloneValue(persistedSync.conflictRemoteSnapshot)
+      : currentSync.conflictRemoteSnapshot
+        ? cloneValue(currentSync.conflictRemoteSnapshot)
+        : undefined;
+  } else if (
+    currentSync.syncStatus === 'conflict' &&
+    !persistedSync.conflictRemoteSnapshot &&
+    (persistedSync.baseRevision > currentSync.baseRevision ||
+      persistedSync.syncStatus === 'synced' ||
+      persistedSync.syncStatus === 'syncing')
+  ) {
+    nextSyncStatus = options?.isDirty ? 'local' : persistedSync.syncStatus;
+    nextConflictSnapshot = undefined;
+  }
+
+  const conflictSnapshotChanged =
+    Boolean(nextConflictSnapshot) !== Boolean(currentSync.conflictRemoteSnapshot) ||
+    nextConflictSnapshot?.contentHash !== currentSync.conflictRemoteSnapshot?.contentHash ||
+    nextConflictSnapshot?.revision !== currentSync.conflictRemoteSnapshot?.revision ||
+    nextConflictSnapshot?.updatedAt !== currentSync.conflictRemoteSnapshot?.updatedAt;
+
+  const changed =
+    nextBaseRevision !== currentSync.baseRevision ||
+    nextOwnerUid !== currentSync.ownerUid ||
+    nextLastSyncedHash !== currentSync.lastSyncedHash ||
+    nextLastSyncedAt !== currentSync.lastSyncedAt ||
+    nextSyncStatus !== currentSync.syncStatus ||
+    conflictSnapshotChanged;
+
+  if (!changed) {
+    return { sync: currentSync, changed: false };
+  }
+
+  const nextSync: ProjectWorkspace['sync'] = {
+    ...currentSync,
+    ownerUid: nextOwnerUid,
+    baseRevision: nextBaseRevision,
+    syncStatus: nextSyncStatus,
+    ...(nextLastSyncedHash ? { lastSyncedHash: nextLastSyncedHash } : {}),
+    ...(nextLastSyncedAt ? { lastSyncedAt: nextLastSyncedAt } : {}),
+  };
+
+  if (nextConflictSnapshot) {
+    nextSync.conflictRemoteSnapshot = nextConflictSnapshot;
+  } else {
+    delete nextSync.conflictRemoteSnapshot;
+  }
+
+  return {
+    changed: true,
+    sync: nextSync,
+  };
+}
+
 export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   activeWorkspaceId: null,
   workspace: null,
@@ -273,6 +414,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         lastSavedAt: bundle.workspace.sync.updatedAt,
         isHydrated: true,
       });
+      useAuthSyncStore.getState().setSyncStatus(bundle.workspace.sync.syncStatus);
       useAuthSyncStore.getState().markSavedOffline(bundle.workspace.sync.updatedAt);
       return bundle;
     } catch (err) {
@@ -303,7 +445,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         return null;
       }
 
-      const bundle = await loadWorkspaceBundle(id);
+      const bundle = await withWorkspaceStorageLock(id, () => loadWorkspaceBundle(id));
       if (!bundle) {
         return null;
       }
@@ -328,6 +470,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         lastSavedAt: bundle.workspace.sync.updatedAt,
         isHydrated: true,
       });
+      useAuthSyncStore.getState().setSyncStatus(bundle.workspace.sync.syncStatus);
       useAuthSyncStore.getState().markSavedOffline(bundle.workspace.sync.updatedAt);
       return bundle;
     } finally {
@@ -354,7 +497,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     }
 
     clearAutosaveTimer();
-    await saveWorkspaceBundle(bundle);
+    await withWorkspaceStorageLock(bundle.workspace.id, () => saveWorkspaceBundle(bundle));
     if (resetGeneration !== startResetGen || workspaceSwitchEpoch !== myEpoch) {
       return;
     }
@@ -377,6 +520,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       lastSavedAt: options?.markSaved === false ? null : savedAt,
       isHydrated: true,
     });
+    useAuthSyncStore.getState().setSyncStatus(bundle.workspace.sync.syncStatus);
     useAuthSyncStore.getState().markSavedOffline(savedAt);
   },
 
@@ -452,6 +596,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         ...state.workspace.sync,
         updatedAt: now,
         localRevision: state.workspace.sync.localRevision + 1,
+        syncStatus: nextDirtySyncStatus(state.workspace.sync.syncStatus),
       },
     };
 
@@ -495,7 +640,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       isDirty: true,
       saveError: null,
     });
-    useAuthSyncStore.getState().setSyncBadge('local_draft');
+    markAuthSyncLocalDraft();
     scheduleAutosave(get().flushPendingSave);
   },
 
@@ -519,6 +664,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         ...state.workspace.sync,
         updatedAt: now,
         localRevision: state.workspace.sync.localRevision + 1,
+        syncStatus: nextDirtySyncStatus(state.workspace.sync.syncStatus),
       },
     };
 
@@ -532,7 +678,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       isDirty: true,
       saveError: null,
     });
-    useAuthSyncStore.getState().setSyncBadge('local_draft');
+    markAuthSyncLocalDraft();
     scheduleAutosave(get().flushPendingSave);
   },
 
@@ -553,6 +699,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         ...state.workspace.sync,
         updatedAt: now,
         localRevision: state.workspace.sync.localRevision + 1,
+        syncStatus: nextDirtySyncStatus(state.workspace.sync.syncStatus),
       },
     };
 
@@ -598,7 +745,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       isDirty: true,
       saveError: null,
     });
-    useAuthSyncStore.getState().setSyncBadge('local_draft');
+    markAuthSyncLocalDraft();
     scheduleAutosave(get().flushPendingSave);
   },
 
@@ -617,6 +764,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
           ...state.workspace.sync,
           updatedAt: now,
           localRevision: state.workspace.sync.localRevision + 1,
+          syncStatus: nextDirtySyncStatus(state.workspace.sync.syncStatus),
         },
       },
       undoStack: nextUndo,
@@ -625,8 +773,98 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       canRedo: false,
       isDirty: true,
     });
-    useAuthSyncStore.getState().setSyncBadge('local_draft');
+    markAuthSyncLocalDraft();
     scheduleAutosave(get().flushPendingSave);
+  },
+
+  updatePublishedTargets: async (patch) => {
+    const state = get();
+    if (!state.workspace) return;
+    const now = new Date().toISOString();
+    const mergedTargets = {
+      ...(state.workspace.publishedTargets || {}),
+      ...patch,
+    };
+    set({
+      workspace: {
+        ...state.workspace,
+        publishedTargets: mergedTargets,
+        sync: {
+          ...state.workspace.sync,
+          updatedAt: now,
+          localRevision: state.workspace.sync.localRevision + 1,
+          syncStatus: nextDirtySyncStatus(state.workspace.sync.syncStatus),
+        },
+      },
+      isDirty: true,
+    });
+    await get().flushPendingSave();
+  },
+
+  refreshActiveWorkspaceFromStorage: async (options) => {
+    const activeId = get().activeWorkspaceId;
+    if (!activeId) return;
+    if (options?.force) {
+      clearAutosaveTimer();
+      if (activeFlushPromise) {
+        try {
+          await activeFlushPromise;
+        } catch {
+          /* ignore flush error before forced reload */
+        }
+      }
+      if (get().activeWorkspaceId !== activeId) return;
+    }
+
+    const bundle = await loadWorkspaceBundle(activeId);
+    if (!bundle) return;
+
+    const current = get();
+    if (current.activeWorkspaceId !== activeId) return;
+
+    if (!options?.force && (current.isDirty || current.isSaving)) {
+      if (!current.workspace) return;
+      const { sync: mergedSync, changed } = reconcilePersistedSyncMetadata(
+        current.workspace.sync,
+        bundle.workspace.sync,
+        { isDirty: current.isDirty }
+      );
+      if (changed) {
+        set({
+          workspace: {
+            ...current.workspace,
+            sync: mergedSync,
+          },
+        });
+        if (mergedSync.syncStatus === 'conflict') {
+          useAuthSyncStore.getState().setSyncStatus('conflict');
+        } else if (current.workspace.sync.syncStatus === 'conflict') {
+          useAuthSyncStore.getState().setSyncStatus(mergedSync.syncStatus);
+        }
+      }
+      return;
+    }
+
+    if (options?.force) {
+      workspaceSwitchEpoch += 1;
+    }
+
+    set({
+      ...applyBundleState(bundle),
+      ...(options?.force
+        ? {
+            undoStack: [],
+            redoStack: [],
+            canUndo: false,
+            canRedo: false,
+            isSaving: false,
+            saveError: null,
+          }
+        : {}),
+      isDirty: false,
+      lastSavedAt: bundle.workspace.sync.updatedAt,
+    });
+    useAuthSyncStore.getState().setSyncStatus(bundle.workspace.sync.syncStatus);
   },
 
   undo: () => {
@@ -660,21 +898,14 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       legacyDocument: cloneValue(previous.legacyDocument),
       decks: cloneValue(previous.decks),
       activeDeckId: previous.activeDeckId,
-      workspace: {
-        ...cloneValue(previous.workspace),
-        sync: {
-          ...previous.workspace.sync,
-          updatedAt: new Date().toISOString(),
-          localRevision: state.workspace.sync.localRevision + 1,
-        },
-      },
+      workspace: restoreWorkspaceWithLiveMeta(previous.workspace, state.workspace),
       undoStack: nextUndo,
       redoStack: nextRedo,
       canUndo: nextUndo.length > 0,
       canRedo: nextRedo.length > 0,
       isDirty: true,
     });
-    useAuthSyncStore.getState().setSyncBadge('local_draft');
+    markAuthSyncLocalDraft();
     scheduleAutosave(get().flushPendingSave);
     return true;
   },
@@ -710,21 +941,14 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       legacyDocument: cloneValue(nextEntry.legacyDocument),
       decks: cloneValue(nextEntry.decks),
       activeDeckId: nextEntry.activeDeckId,
-      workspace: {
-        ...cloneValue(nextEntry.workspace),
-        sync: {
-          ...nextEntry.workspace.sync,
-          updatedAt: new Date().toISOString(),
-          localRevision: state.workspace.sync.localRevision + 1,
-        },
-      },
+      workspace: restoreWorkspaceWithLiveMeta(nextEntry.workspace, state.workspace),
       undoStack: nextUndo,
       redoStack: nextRedo,
       canUndo: nextUndo.length > 0,
       canRedo: nextRedo.length > 0,
       isDirty: true,
     });
-    useAuthSyncStore.getState().setSyncBadge('local_draft');
+    markAuthSyncLocalDraft();
     scheduleAutosave(get().flushPendingSave);
     return true;
   },
@@ -774,24 +998,92 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
 
           set({ isSaving: true, saveError: null });
           const now = new Date().toISOString();
-          const canonicalBundle = legacyBundleToCanonical({
-            id: capturedWorkspaceId,
-            title: capturedTitle,
-            deck: capturedDeck,
-            document: capturedDocument,
-            existingWorkspace: capturedWorkspace,
-            existingDecks: capturedDecks,
-            activeDeckId: capturedActiveDeckId,
-            existingDocument: capturedCanonicalDoc,
-            existingQuizBank: capturedQuizBank,
-            sourceMaterial: capturedSourceMaterial,
-            curriculumRefs: capturedWorkspace.curriculumRefs,
-            updatedAt: now,
-            localRevision: capturedRevision,
-          });
 
-          await saveWorkspaceBundle(canonicalBundle);
-          if (resetGeneration !== startResetGen) return;
+          const lockResult = await withWorkspaceStorageLock(
+            capturedWorkspaceId,
+            async () => {
+              if (resetGeneration !== startResetGen) {
+                return { aborted: true as const };
+              }
+
+              const latestPersisted = await loadWorkspaceBundle(capturedWorkspaceId);
+              if (resetGeneration !== startResetGen) {
+                return { aborted: true as const };
+              }
+
+              const { sync: reconciledSync } = reconcilePersistedSyncMetadata(
+                capturedWorkspace.sync,
+                latestPersisted?.workspace.sync,
+                { isDirty: true }
+              );
+              const workspaceForBundle: ProjectWorkspace = {
+                ...capturedWorkspace,
+                sync: reconciledSync,
+              };
+
+              const canonicalBundle = legacyBundleToCanonical({
+                id: capturedWorkspaceId,
+                title: capturedTitle,
+                deck: capturedDeck,
+                document: capturedDocument,
+                existingWorkspace: workspaceForBundle,
+                existingDecks: capturedDecks,
+                activeDeckId: capturedActiveDeckId,
+                existingDocument: capturedCanonicalDoc,
+                existingQuizBank: capturedQuizBank,
+                sourceMaterial: capturedSourceMaterial,
+                curriculumRefs: capturedWorkspace.curriculumRefs,
+                updatedAt: now,
+                localRevision: capturedRevision,
+              });
+              canonicalBundle.workspace.sync.contentHash =
+                computeBundleContentHash(canonicalBundle);
+
+              await saveWorkspaceBundle(canonicalBundle);
+              if (resetGeneration !== startResetGen) {
+                return { aborted: true as const };
+              }
+
+              const authState = useAuthSyncStore.getState();
+              const shouldScheduleDrain =
+                authState.authStatus === 'authenticated' &&
+                authState.isTeacherVerified &&
+                Boolean(authState.user) &&
+                canonicalBundle.workspace.sync.syncStatus !== 'conflict';
+
+              if (shouldScheduleDrain) {
+                await upsertCoalescedOutboxItem({
+                  id: createUuid(),
+                  entityType: 'workspace',
+                  entityId: canonicalBundle.workspace.id,
+                  workspaceId: canonicalBundle.workspace.id,
+                  operation: 'UPSERT',
+                  payload: {
+                    workspaceId: canonicalBundle.workspace.id,
+                    expectedBaseRevision: canonicalBundle.workspace.sync.baseRevision,
+                    localRevision: canonicalBundle.workspace.sync.localRevision,
+                    contentHash: canonicalBundle.workspace.sync.contentHash,
+                  },
+                  createdAt: now,
+                  retryCount: 0,
+                });
+              }
+
+              return {
+                aborted: false as const,
+                canonicalBundle,
+                shouldScheduleDrain,
+              };
+            }
+          );
+
+          if (lockResult.aborted || resetGeneration !== startResetGen) return;
+          const { canonicalBundle, shouldScheduleDrain } = lockResult;
+
+          if (shouldScheduleDrain) {
+            await useAuthSyncStore.getState().refreshOutboxCount();
+            getOutboxProcessorInstance().scheduleDrain();
+          }
 
           if (get().activeWorkspaceId === capturedWorkspaceId) {
             await ensureMetaWithLastOpened(canonicalBundle.workspace.id);
@@ -805,6 +1097,13 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
             latest.workspace?.sync.localRevision === capturedRevision;
 
           if (sameWorkspace && sameRevision) {
+            if (canonicalBundle.workspace.sync.syncStatus === 'conflict') {
+              useAuthSyncStore.getState().setSyncStatus('conflict');
+            } else if (useAuthSyncStore.getState().syncStatus === 'conflict') {
+              useAuthSyncStore
+                .getState()
+                .setSyncStatus(canonicalBundle.workspace.sync.syncStatus);
+            }
             useAuthSyncStore.getState().markSavedOffline(now);
             set({
               workspace: canonicalBundle.workspace,
@@ -821,11 +1120,40 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
               return;
             }
           } else {
-            set({
-              isSaving: false,
-              lastSavedAt: sameWorkspace ? now : latest.lastSavedAt,
-              saveError: null,
-            });
+            if (sameWorkspace && latest.workspace) {
+              const { sync: mergedLatestSync, changed } = reconcilePersistedSyncMetadata(
+                latest.workspace.sync,
+                canonicalBundle.workspace.sync,
+                { isDirty: latest.isDirty }
+              );
+              if (changed && mergedLatestSync.syncStatus === 'conflict') {
+                useAuthSyncStore.getState().setSyncStatus('conflict');
+              } else if (
+                changed &&
+                latest.workspace.sync.syncStatus === 'conflict'
+              ) {
+                useAuthSyncStore.getState().setSyncStatus(mergedLatestSync.syncStatus);
+              }
+              set({
+                ...(changed
+                  ? {
+                      workspace: {
+                        ...latest.workspace,
+                        sync: mergedLatestSync,
+                      },
+                    }
+                  : {}),
+                isSaving: false,
+                lastSavedAt: now,
+                saveError: null,
+              });
+            } else {
+              set({
+                isSaving: false,
+                lastSavedAt: latest.lastSavedAt,
+                saveError: null,
+              });
+            }
             if (sameWorkspace && latest.isDirty) {
               clearAutosaveTimer();
               continue;
@@ -853,6 +1181,30 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       activeFlushPromise = selfPromise;
     }
     return selfPromise;
+  },
+
+  discardPendingSave: async () => {
+    clearAutosaveTimer();
+    flushRequestedAgain = false;
+    set((state) => ({
+      isDirty: false,
+      lastSavedAt:
+        state.lastSavedAt ?? state.workspace?.sync.updatedAt ?? new Date().toISOString(),
+    }));
+    if (activeFlushPromise) {
+      try {
+        await activeFlushPromise;
+      } catch {
+        /* ignore error from discarded pending flush */
+      }
+    }
+    clearAutosaveTimer();
+    flushRequestedAgain = false;
+    set((state) => ({
+      isDirty: false,
+      lastSavedAt:
+        state.lastSavedAt ?? state.workspace?.sync.updatedAt ?? new Date().toISOString(),
+    }));
   },
 
   initWorkspaceLifecycleFlush: () => {

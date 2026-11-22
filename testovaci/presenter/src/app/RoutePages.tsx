@@ -17,9 +17,23 @@ import {
   resolveCmdLabPackFromSearch,
   CMDLAB_PACK_IDS,
   CMDLAB_PACK_LABELS,
+  type CurriculumClassId,
 } from '../features/cmdlab/packCatalog';
 import { SAMPLE_DECKS } from '../services/storage/sampleDecks';
 import { SAMPLE_DOCUMENTS } from '../services/storage/sampleDocuments';
+import { useAuthSyncStore } from '../core/store/useAuthSyncStore';
+import { isVerifiedSchoolEmail } from '../services/auth/authService';
+import {
+  lookupQuizByPinOrId,
+  normalizePin,
+  submitQuizAttemptClient,
+  type QuizLookupResult,
+} from '../features/quiz/quizGradingService';
+import {
+  buildStudentQuizShareUrl,
+  lookupSharedDocument,
+  type SharedDocumentRecord,
+} from '../features/publish/studentShareService';
 import { useNotifications } from '../shared/ui/notifications';
 
 const App = lazy(() => import('./App').then((m) => ({ default: m.App })));
@@ -52,6 +66,11 @@ const ExportScreen = lazy(() =>
 );
 const ExportModal = lazy(() =>
   import('../features/publish/ExportModal').then((m) => ({ default: m.ExportModal }))
+);
+const StudentSharePanel = lazy(() =>
+  import('../features/publish/StudentSharePanel').then((m) => ({
+    default: m.StudentSharePanel,
+  }))
 );
 const StudentQuizRunner = lazy(() =>
   import('../features/quiz/StudentQuizRunner').then((m) => ({ default: m.StudentQuizRunner }))
@@ -348,6 +367,7 @@ export function LessonPresentPage() {
   const { deck, isReady, isMissing } = useLoadedLessonForRoute();
   const [searchParams, setSearchParams] = useSearchParams();
   const decks = useWorkspaceStore((s) => s.decks);
+  const workspace = useWorkspaceStore((s) => s.workspace);
   const activeDeckId = useWorkspaceStore((s) => s.activeDeckId);
   const selectActiveDeck = useWorkspaceStore((s) => s.selectActiveDeck);
   const activeWorkspaceId = useWorkspaceStore((s) => s.activeWorkspaceId);
@@ -359,6 +379,7 @@ export function LessonPresentPage() {
   const setActiveSlideIndex = (index: number) =>
     setSlideState({ deckId: activeDeckId, index });
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [showPresentPin, setShowPresentPin] = useState(false);
 
   const requestedDeckId = searchParams.get('deckId');
   useEffect(() => {
@@ -395,6 +416,9 @@ export function LessonPresentPage() {
     return <RouteLoader label="Připravuji projekci..." />;
   }
 
+  const studentPin = workspace?.publishedTargets?.studentQuizPin;
+  const studentShareId = workspace?.publishedTargets?.studentShareId;
+
   return (
     <div className="flex-1 flex flex-col p-4 max-w-[1600px] w-full mx-auto">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -429,8 +453,46 @@ export function LessonPresentPage() {
           </div>
         )}
 
-        <span className="text-xs font-semibold text-[var(--text-secondary)]">{deck.title}</span>
+        <div className="flex items-center gap-2">
+          {(studentPin || studentShareId) && (
+            <button
+              type="button"
+              onClick={() => setShowPresentPin((v) => !v)}
+              className="px-2.5 py-1 rounded-lg border border-[#1674bb]/40 bg-[#1674bb]/10 text-[#1674bb] text-xs font-bold cursor-pointer"
+            >
+              {studentPin ? `PIN pro třídu: ${studentPin}` : 'Odkaz pro studenty'}
+            </button>
+          )}
+          <span className="text-xs font-semibold text-[var(--text-secondary)]">{deck.title}</span>
+        </div>
       </div>
+
+      {showPresentPin && (studentPin || studentShareId) && (
+        <div className="mb-3 p-3.5 rounded-xl border border-[#1674bb]/30 bg-[#1674bb]/5 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="flex flex-wrap items-center gap-4">
+            {studentPin && (
+              <div>
+                <span className="text-[var(--text-muted)] mr-1.5">PIN kvízu (/play):</span>
+                <strong className="font-mono text-base text-[#1674bb]">{studentPin}</strong>
+              </div>
+            )}
+            {studentShareId && (
+              <div>
+                <span className="text-[var(--text-muted)] mr-1.5">Výpisky:</span>
+                <code className="font-mono text-[#1674bb]">/play/read/{studentShareId}</code>
+              </div>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowPresentPin(false)}
+            className="btn-ghost px-2.5 py-1 text-xs cursor-pointer"
+          >
+            Skrýt
+          </button>
+        </div>
+      )}
+
       <div className="flex-1 min-h-[600px]">
         <Suspense fallback={<RouteLoader label="Načítání projekce..." />}>
           <PresentationViewer
@@ -450,6 +512,9 @@ export function LessonSharePage() {
   const navigate = useNavigate();
   const { deck, document, isReady, isMissing } = useLoadedLessonForRoute();
   const activeWorkspaceId = useWorkspaceStore((s) => s.activeWorkspaceId);
+  const workspace = useWorkspaceStore((s) => s.workspace);
+  const quizBank = useWorkspaceStore((s) => s.quizBank);
+  const updatePublishedTargets = useWorkspaceStore((s) => s.updatePublishedTargets);
   const [isExportOpen, setIsExportOpen] = useState(false);
   const [exportTab, setExportTab] = useState<'slides' | 'document' | 'classroom' | 'tests'>('slides');
 
@@ -470,6 +535,11 @@ export function LessonSharePage() {
 
   return (
     <div className="flex-1 flex flex-col">
+      {workspace && (
+        <Suspense fallback={null}>
+          <StudentSharePanel key={workspace.id} workspace={workspace} quizBank={quizBank} document={document} />
+        </Suspense>
+      )}
       <Suspense fallback={<RouteLoader label="Načítání exportního centra..." />}>
         <ExportScreen
           deck={deck}
@@ -489,6 +559,16 @@ export function LessonSharePage() {
             deck={deck}
             document={document}
             initialTab={exportTab}
+            onPublished={(info) => {
+              const prevUrls = workspace?.publishedTargets?.githubPagesUrls || [];
+              const nextUrls = prevUrls.includes(info.publicUrl)
+                ? prevUrls
+                : [info.publicUrl, ...prevUrls];
+              void updatePublishedTargets({
+                githubPagesUrls: nextUrls,
+                classroomLastSharedAt: new Date().toISOString(),
+              });
+            }}
           />
         </Suspense>
       )}
@@ -499,13 +579,52 @@ export function LessonSharePage() {
 export function StudentPlayLanding() {
   const navigate = useNavigate();
   const [pinInput, setPinInput] = useState('');
+  const [readInput, setReadInput] = useState('');
+  const [pinError, setPinError] = useState<string | null>(null);
+  const [isLookingUp, setIsLookingUp] = useState(false);
   const activeDoc = useWorkspaceStore((s) => s.legacyDocument);
 
-  const handlePinSubmit = (e: React.FormEvent) => {
+  const handlePinSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const clean = pinInput.trim();
+    setPinError(null);
     if (!clean) return;
-    navigate(`/play/quiz/${encodeURIComponent(clean)}`);
+
+    if (clean === 'current') {
+      navigate('/play/quiz/current');
+      return;
+    }
+
+    if (clean.startsWith('read:')) {
+      const shareId = clean.slice(5).trim();
+      if (shareId) navigate(`/play/read/${encodeURIComponent(shareId)}`);
+      return;
+    }
+
+    const pin = normalizePin(clean);
+    if (!pin) {
+      setPinError('Zadejte platný 6místný číselný PIN kód (např. 482910).');
+      return;
+    }
+
+    setIsLookingUp(true);
+    try {
+      const res = await lookupQuizByPinOrId(pin);
+      if (res.status === 'found') {
+        navigate(`/play/quiz/${encodeURIComponent(pin)}`);
+      } else {
+        setPinError(res.message);
+      }
+    } finally {
+      setIsLookingUp(false);
+    }
+  };
+
+  const handleReadSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const clean = readInput.trim();
+    if (!clean) return;
+    navigate(`/play/read/${encodeURIComponent(clean)}`);
   };
 
   return (
@@ -516,16 +635,43 @@ export function StudentPlayLanding() {
           Zadejte 6místný PIN kód z tabule nebo spusťte praktický trenažér CmdLab bez nutnosti přihlášení.
         </p>
 
-        <form onSubmit={handlePinSubmit} className="flex flex-wrap justify-center gap-2 max-w-md mx-auto pt-2">
+        <form onSubmit={(e) => void handlePinSubmit(e)} className="flex flex-wrap justify-center gap-2 max-w-md mx-auto pt-2">
           <input
             type="text"
+            inputMode="numeric"
             value={pinInput}
-            onChange={(e) => setPinInput(e.target.value)}
-            placeholder="PIN kvízu (např. 482910) nebo 'current'"
+            onChange={(e) => {
+              setPinInput(e.target.value);
+              if (pinError) setPinError(null);
+            }}
+            placeholder="6místný PIN kvízu (např. 482910)"
             className="input-field flex-1 min-w-[200px] px-4 py-2.5 text-sm font-mono rounded-xl"
           />
-          <button type="submit" className="btn-primary px-5 py-2.5 text-sm font-bold cursor-pointer">
-            Spustit kvíz
+          <button
+            type="submit"
+            disabled={isLookingUp}
+            className="btn-primary px-5 py-2.5 text-sm font-bold cursor-pointer disabled:opacity-50"
+          >
+            {isLookingUp ? 'Ověřuji PIN...' : 'Spustit kvíz'}
+          </button>
+        </form>
+
+        {pinError && (
+          <div role="alert" className="max-w-md mx-auto p-2.5 rounded-xl bg-red-500/10 border border-red-500/30 text-xs text-red-500 font-semibold">
+            {pinError}
+          </div>
+        )}
+
+        <form onSubmit={handleReadSubmit} className="flex flex-wrap justify-center gap-2 max-w-md mx-auto pt-1">
+          <input
+            type="text"
+            value={readInput}
+            onChange={(e) => setReadInput(e.target.value)}
+            placeholder="Nebo ID sdílených studijních výpisků..."
+            className="input-field flex-1 min-w-[200px] px-3.5 py-2 text-xs font-mono rounded-xl"
+          />
+          <button type="submit" className="btn-secondary px-4 py-2 text-xs font-bold cursor-pointer">
+            Otevřít výpisky
           </button>
         </form>
 
@@ -562,104 +708,188 @@ export function StudentPlayLanding() {
 export function StudentQuizPage() {
   const { quizIdOrPin } = useParams<{ quizIdOrPin: string }>();
   const navigate = useNavigate();
-  const activeDoc = useWorkspaceStore((s) => s.legacyDocument);
-  const activeId = useWorkspaceStore((s) => s.activeWorkspaceId);
-  const openWorkspace = useWorkspaceStore((s) => s.openWorkspace);
-  const [loadedForId, setLoadedForId] = useState<string | null>(null);
+  const user = useAuthSyncStore((s) => s.user);
+  const authStatus = useAuthSyncStore((s) => s.authStatus);
+  const studentUser = useAuthSyncStore((s) => s.studentUser);
+  const studentAuthError = useAuthSyncStore((s) => s.studentAuthError);
+  const isStudentSigningIn = useAuthSyncStore((s) => s.isStudentSigningIn);
+  const signInStudentSchoolGoogle = useAuthSyncStore((s) => s.signInStudentSchoolGoogle);
+  const dismissStudentAuthError = useAuthSyncStore((s) => s.dismissStudentAuthError);
+  const [lookupState, setLookupState] = useState<{
+    id: string;
+    result: QuizLookupResult;
+  } | null>(null);
 
-  const needsLoad = Boolean(
-    quizIdOrPin &&
-      quizIdOrPin !== 'current' &&
-      activeId !== quizIdOrPin &&
-      loadedForId !== quizIdOrPin
-  );
+  const isLoading = Boolean(quizIdOrPin && lookupState?.id !== quizIdOrPin);
 
   useEffect(() => {
-    if (!needsLoad || !quizIdOrPin) return;
+    if (!quizIdOrPin) return;
     let cancelled = false;
-    void openWorkspace(quizIdOrPin).finally(() => {
-      if (!cancelled) setLoadedForId(quizIdOrPin);
+    void lookupQuizByPinOrId(quizIdOrPin).then((result) => {
+      if (!cancelled) {
+        setLookupState({ id: quizIdOrPin, result });
+      }
     });
     return () => {
       cancelled = true;
     };
-  }, [needsLoad, quizIdOrPin, openWorkspace]);
+  }, [quizIdOrPin]);
 
-  if (needsLoad) {
+  if (!quizIdOrPin || isLoading || !lookupState) {
     return <RouteLoader label="Načítám studentský kvíz..." />;
   }
 
-  if (!activeDoc || (quizIdOrPin !== 'current' && activeId !== quizIdOrPin)) {
+  const res = lookupState.result;
+  if (res.status !== 'found') {
     return (
       <div className="max-w-lg mx-auto my-12 p-8 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] text-center space-y-4">
         <h2 className="text-lg font-bold text-[var(--text-primary)]">
-          Kvíz „{quizIdOrPin}“ není v lokálním prohlížeči
+          {res.status === 'closed' ? 'Test je uzavřen' : `Kvíz „${quizIdOrPin}“ nebyl nalezen`}
         </h2>
-        <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-          Vyhledávání sdílených cloudových PIN kódů mezi zařízeními bude dostupné ve Fázi 3 (Firestore + Cloud Functions).
-        </p>
+        <p className="text-xs text-[var(--text-secondary)] leading-relaxed">{res.message}</p>
         <Link to="/play" className="btn-primary inline-block px-4 py-2 text-xs font-bold">
           Zpět na Studentský portál
         </Link>
+      </div>
+    );
+  }
+
+  const requiresSchool = Boolean(res.payload.requireSchoolAuth);
+  const verifiedStudentUser =
+    studentUser && isVerifiedSchoolEmail(studentUser.email, studentUser.emailVerified)
+      ? studentUser
+      : null;
+  const verifiedTeacherUser =
+    authStatus === 'authenticated' &&
+    user &&
+    isVerifiedSchoolEmail(user.email, user.emailVerified)
+      ? user
+      : null;
+  const activeSchoolUser = verifiedStudentUser || verifiedTeacherUser;
+  const hasSchoolSession = Boolean(activeSchoolUser);
+
+  if (requiresSchool && res.source === 'cloud_graded' && !hasSchoolSession) {
+    return (
+      <div className="max-w-lg mx-auto my-12 p-8 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] text-center space-y-4">
+        <h2 className="text-lg font-bold text-[var(--text-primary)]">
+          Zkouškový test vyžaduje školní účet
+        </h2>
+        <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+          Učitel nastavil tento test jako hodnocenou zkoušku. Přihlaste se prosím svým školním účtem{' '}
+          <strong>@skolakrizik.cz</strong>.
+        </p>
+        {studentAuthError && (
+          <div
+            role="alert"
+            className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-xs text-red-500 font-semibold flex items-center justify-between gap-2 text-left"
+          >
+            <span>{studentAuthError}</span>
+            <button
+              type="button"
+              onClick={() => dismissStudentAuthError()}
+              className="underline text-[11px] shrink-0 cursor-pointer"
+            >
+              Zavřít
+            </button>
+          </div>
+        )}
+        <div className="flex flex-wrap justify-center gap-2">
+          <button
+            type="button"
+            disabled={isStudentSigningIn}
+            onClick={() => void signInStudentSchoolGoogle()}
+            className="btn-primary px-4 py-2 text-xs font-bold cursor-pointer disabled:opacity-50"
+          >
+            {isStudentSigningIn ? 'Přihlašuji...' : 'Přihlásit se @skolakrizik.cz'}
+          </button>
+          <Link to="/play" className="btn-secondary px-4 py-2 text-xs font-bold">
+            Zpět na portál
+          </Link>
+        </div>
       </div>
     );
   }
 
   return (
     <Suspense fallback={<RouteLoader label="Spouštím kvíz..." />}>
-      <StudentQuizRunner document={activeDoc} onExit={() => navigate('/play')} />
+      <StudentQuizRunner
+        document={res.localDocument}
+        quizPayload={res.payload}
+        gradedMode={res.source === 'cloud_graded'}
+        initialStudentName={activeSchoolUser?.displayName || ''}
+        onSubmitAttempt={(submission) =>
+          submitQuizAttemptClient({
+            source: res.source,
+            submission,
+            localQuestions: res.canonicalQuestions,
+            localSettings: res.payload.settings,
+          })
+        }
+        onExit={() => navigate('/play')}
+      />
     </Suspense>
   );
 }
+
+const VALID_LAB_CLASSES = new Set<CurriculumClassId>(['2Op', '3Op', '4Op', '4Ky']);
 
 export function StudentLabPage() {
   const { packId } = useParams<{ packId: string }>();
   const location = useLocation();
   const navigate = useNavigate();
   const resolvedPack = packId || resolveCmdLabPackFromSearch(location.search);
+  const classParam = new URLSearchParams(location.search).get('class') || '';
+  const selectedClass = VALID_LAB_CLASSES.has(classParam as CurriculumClassId)
+    ? (classParam as CurriculumClassId)
+    : undefined;
 
   return (
     <Suspense fallback={<RouteLoader label="Načítání simulátoru CmdLab..." />}>
-      <CmdLabWorkspace initialPackId={resolvedPack} onClose={() => navigate('/play')} />
+      <CmdLabWorkspace
+        initialPackId={resolvedPack}
+        selectedClass={selectedClass}
+        onClose={() => navigate('/play')}
+      />
     </Suspense>
   );
 }
 
 export function StudentReadPage() {
   const { shareId } = useParams<{ shareId: string }>();
-  const activeDoc = useWorkspaceStore((s) => s.legacyDocument);
-  const activeId = useWorkspaceStore((s) => s.activeWorkspaceId);
-  const openWorkspace = useWorkspaceStore((s) => s.openWorkspace);
-  const [loadedForId, setLoadedForId] = useState<string | null>(null);
+  const [lookupState, setLookupState] = useState<{
+    id: string;
+    record: SharedDocumentRecord | null;
+  } | null>(null);
 
-  const needsLoad = Boolean(
-    shareId &&
-      shareId !== 'current' &&
-      activeId !== shareId &&
-      loadedForId !== shareId
-  );
+  const isLoading = Boolean(shareId && lookupState?.id !== shareId);
 
   useEffect(() => {
-    if (!needsLoad || !shareId) return;
+    if (!shareId) return;
     let cancelled = false;
-    void openWorkspace(shareId).finally(() => {
-      if (!cancelled) setLoadedForId(shareId);
+    void lookupSharedDocument(shareId).then(async (record) => {
+      if (cancelled) return;
+      if (record?.workspaceId) {
+        await useWorkspaceStore.getState().openWorkspace(record.workspaceId).catch(() => null);
+      }
+      if (!cancelled) {
+        setLookupState({ id: shareId, record });
+      }
     });
     return () => {
       cancelled = true;
     };
-  }, [needsLoad, shareId, openWorkspace]);
+  }, [shareId]);
 
-  if (needsLoad) {
+  if (!shareId || isLoading || !lookupState) {
     return <RouteLoader label="Načítám studijní výpisky..." />;
   }
 
-  if (!activeDoc || (shareId !== 'current' && activeId !== shareId)) {
+  if (!lookupState.record) {
     return (
       <div className="max-w-lg mx-auto my-12 p-8 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] text-center space-y-4">
-        <h2 className="text-lg font-bold">Studijní výpisky nejsou lokálně načteny</h2>
+        <h2 className="text-lg font-bold">Studijní výpisky nebyly nalezeny</h2>
         <p className="text-xs text-[var(--text-secondary)]">
-          Veřejné sdílené odkazy přes cloud budou dostupné ve Fázi 3.
+          Zkontrolujte zadaný odkaz nebo požádejte učitele o aktuální odkaz ke sdílení.
         </p>
         <Link to="/play" className="btn-primary inline-block px-4 py-2 text-xs font-bold">
           Zpět na Studentský portál
@@ -668,10 +898,26 @@ export function StudentReadPage() {
     );
   }
 
+  const { document: sharedDoc, quizPin } = lookupState.record;
+
   return (
-    <div className="max-w-5xl mx-auto w-full p-4 md:p-6">
+    <div className="max-w-5xl mx-auto w-full p-4 md:p-6 space-y-4">
+      {quizPin && (
+        <div className="p-3.5 rounded-xl border border-[#1674bb]/30 bg-[#1674bb]/10 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <span>
+            K těmto výpiskům je připojen interaktivní kvíz (PIN{' '}
+            <strong className="font-mono">{quizPin}</strong>).
+          </span>
+          <a
+            href={buildStudentQuizShareUrl(quizPin)}
+            className="btn-primary px-3.5 py-1.5 text-xs font-bold"
+          >
+            Spustit kvíz →
+          </a>
+        </div>
+      )}
       <Suspense fallback={<RouteLoader label="Načítání výpisků..." />}>
-        <DocumentViewer document={activeDoc} />
+        <DocumentViewer document={sharedDoc} />
       </Suspense>
     </div>
   );

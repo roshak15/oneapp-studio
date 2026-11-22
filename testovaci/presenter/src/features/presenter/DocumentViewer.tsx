@@ -213,7 +213,7 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
   });
 
   return (
-    <div className="h-full flex flex-col panel overflow-hidden relative">
+    <div className="h-full min-h-[75vh] flex flex-col panel overflow-hidden relative">
       {/* Top Toolbar */}
       <div className="panel-header px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 z-10">
         <div className="flex items-center gap-2">
