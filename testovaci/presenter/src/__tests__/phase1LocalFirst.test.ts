@@ -335,6 +335,7 @@ describe('Phase 1: Local-First Core, Storage, Migration, Stores, Routing & UI', 
         'os_processes',
         'ps_sockets',
         'www_servers',
+        'www_servers_v2',
       ]);
       const originalTitle = SAMPLE_DECKS.os_processes.title;
       const preview = getSampleTemplatePreview('os_processes');

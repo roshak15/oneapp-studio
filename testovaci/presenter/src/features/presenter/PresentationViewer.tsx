@@ -210,7 +210,7 @@ export const PresentationViewer: React.FC<PresentationViewerProps> = ({
     <div
       ref={rootRef}
       tabIndex={-1}
-      className={`h-full flex flex-col panel overflow-hidden relative transition-all outline-none ${
+      className={`h-full flex-1 flex flex-col panel overflow-hidden relative transition-all outline-none ${
         isFullscreen ? 'fixed inset-0 z-50 rounded-none border-none [background:var(--bg-main)]!' : ''
       }`}
     >

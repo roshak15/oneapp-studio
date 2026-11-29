@@ -23,7 +23,9 @@ async function loadHljs(): Promise<HLJSApi> {
         xml,
         css,
         sql,
-        markdown
+        markdown,
+        apache,
+        nginx
       ] = await Promise.all([
         import('highlight.js/lib/core'),
         import('highlight.js/lib/languages/c'),
@@ -35,6 +37,8 @@ async function loadHljs(): Promise<HLJSApi> {
         import('highlight.js/lib/languages/css'),
         import('highlight.js/lib/languages/sql'),
         import('highlight.js/lib/languages/markdown'),
+        import('highlight.js/lib/languages/apache'),
+        import('highlight.js/lib/languages/nginx'),
       ]);
 
       const core = (coreModule.default || coreModule) as unknown as HLJSApi;
@@ -53,6 +57,8 @@ async function loadHljs(): Promise<HLJSApi> {
       core.registerLanguage('sql', sql.default || sql);
       core.registerLanguage('markdown', markdown.default || markdown);
       core.registerLanguage('md', markdown.default || markdown);
+      core.registerLanguage('apache', apache.default || apache);
+      core.registerLanguage('nginx', nginx.default || nginx);
 
       return core;
     })();

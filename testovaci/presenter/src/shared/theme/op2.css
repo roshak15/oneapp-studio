@@ -117,8 +117,8 @@ ul[data-bullet-markers="hidden"] > li::marker {
   aspect-ratio: 16 / 9;
   container-type: inline-size;
   flex: none;
-  width: min(100%, calc((100cqh - 3rem) * 16 / 9));
-  max-height: none;
+  width: 100%;
+  max-height: 100%;
   isolation: isolate;
   font-family: "Segoe UI", Calibri, sans-serif;
 }

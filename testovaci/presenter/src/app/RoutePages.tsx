@@ -268,9 +268,11 @@ export function CreateWorkspacePage() {
                 const sampleId =
                   key === 'ps_sockets'
                     ? 'ps_sockets'
-                    : key === 'www_servers'
-                      ? 'www_servers'
-                      : 'os_processes';
+                    : key === 'www_servers_v2'
+                      ? 'www_servers_v2'
+                      : key === 'www_servers'
+                        ? 'www_servers'
+                        : 'os_processes';
                 const bundle = await cloneFromSample(sampleId, teacherName || undefined);
                 await openWorkspace(bundle.workspace.id);
                 notifications.success(`Šablona „${bundle.workspace.title}“ byla zkopírována.`);
@@ -498,7 +500,7 @@ export function LessonPresentPage() {
         </div>
       )}
 
-      <div className="flex-1 min-h-[600px]">
+      <div className="flex-1 h-[calc(100vh-140px)] min-h-[600px] flex flex-col">
         <Suspense fallback={<RouteLoader label="Načítání projekce..." />}>
           <PresentationViewer
             deck={deck}
