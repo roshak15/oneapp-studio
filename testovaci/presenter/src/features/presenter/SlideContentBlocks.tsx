@@ -37,8 +37,8 @@ function MermaidDiagram({ diagram, theme = 'dark' }: { diagram?: string; theme?:
   }, [diagram, theme]);
 
   return (
-    <div className="w-full flex items-center justify-center p-4 rounded-xl panel">
-      <div ref={mermaidRef} className="w-full flex justify-center text-center">
+    <div className="op2-mermaid-frame w-full flex-1 min-h-0 flex items-center justify-center p-4 rounded-2xl panel">
+      <div ref={mermaidRef} className="w-full h-full flex items-center justify-center text-center">
         <span className="text-xs flex items-center gap-2 text-[var(--text-muted)]">
           <RefreshCw className="w-4 h-4 animate-spin text-amber-400" />
           Vykresluji síťový diagram Mermaid...

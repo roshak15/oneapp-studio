@@ -507,12 +507,77 @@ ul[data-bullet-markers="hidden"] > li::marker {
 }
 
 /* Úprava Mermaid diagramů pro OP2 šablonu (jak světlou, tak modrou) */
-.reveal .op2-slide .mermaid {
-  line-height: 1.2;
+.reveal .op2-slide .mermaid,
+.op2-slide .op2-mermaid-frame {
+  line-height: 1.25;
 }
 
-.op2-slide .mermaid svg {
+.op2-slide .op2-mermaid-frame {
+  background: #f8fafc !important;
+  border: 1px solid #dbe5f0 !important;
+  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.04);
+}
+
+.op2-slide[data-op2-scheme="blue"] .op2-mermaid-frame {
+  background: rgba(6, 30, 51, 0.55) !important;
+  border: 1px solid rgba(125, 211, 252, 0.25) !important;
+}
+
+.op2-slide .mermaid svg,
+.op2-slide .op2-mermaid-frame svg {
   overflow: visible !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  height: auto !important;
+}
+
+.op2-slide[data-op2-scheme="white"] .op2-mermaid-frame svg .node rect,
+.op2-slide[data-op2-scheme="white"] .op2-mermaid-frame svg .cluster rect {
+  rx: 10px;
+  ry: 10px;
+}
+
+.op2-slide[data-op2-scheme="white"] .op2-mermaid-frame svg .actor {
+  rx: 8px;
+  ry: 8px;
+}
+
+.op2-slide[data-op2-scheme="white"] .op2-mermaid-frame svg .edgeLabel rect {
+  fill: #ffffff !important;
+  opacity: 0.92 !important;
+  rx: 6px;
+}
+
+.op2-slide[data-op2-scheme="white"] .op2-mermaid-frame svg .edgeLabel foreignObject {
+  overflow: visible !important;
+}
+
+.op2-slide[data-op2-scheme="white"] .op2-mermaid-frame svg .edgeLabel .labelBkg {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 1px 6px;
+  white-space: nowrap;
+}
+
+.op2-slide[data-op2-scheme="white"] .op2-mermaid-frame svg .edgeLabel,
+.op2-slide[data-op2-scheme="white"] .op2-mermaid-frame svg .edgeLabel span,
+.op2-slide[data-op2-scheme="white"] .op2-mermaid-frame svg .edgeLabel p,
+.op2-slide[data-op2-scheme="white"] .op2-mermaid-frame svg .edgeLabel div {
+  color: #0f172a !important;
+  fill: #0f172a !important;
+  font-weight: 600 !important;
+  font-size: 13px !important;
+}
+
+.op2-slide[data-op2-scheme="white"] .op2-mermaid-frame svg .messageText {
+  font-weight: 600 !important;
+  fill: #0f172a !important;
+}
+
+.op2-slide[data-op2-scheme="white"] .op2-mermaid-frame svg .flowchart-link {
+  stroke-width: 2px !important;
 }
 
 .op2-slide[data-op2-scheme="blue"] .mermaid svg .node rect,

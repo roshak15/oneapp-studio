@@ -487,7 +487,7 @@ export const SAMPLE_DECKS: Record<string, LectureDeck> = {
         "type": "network_topology",
         "content": {
           "bullet_points": [],
-          "mermaid_diagram": "sequenceDiagram\n    participant K as PC-01 (192.168.10.11)\n    participant D as DNS / hosts\n    participant S as AlmaLinux (192.168.10.50)\n    participant B as Disk / Backend\n    K->>D: Překlad intranet.skola.local\n    D-->>K: 192.168.10.50\n    K->>S: TCP + TLS + HTTP GET / (Host: intranet.skola.local)\n    S->>B: Čtení /var/www/intranet nebo proxy_pass\n    B-->>S: HTML / JSON\n    S-->>K: HTTP/1.1 200 OK"
+          "mermaid_diagram": "sequenceDiagram\n    autonumber\n    participant K as Klient PC-01<br/>192.168.10.11\n    participant D as DNS / hosts<br/>překlad jména\n    participant S as AlmaLinux<br/>192.168.10.50\n    participant B as Disk / Backend<br/>/var/www · :3000\n    rect rgba(22, 116, 187, 0.08)\n        K->>D: Dotaz A: intranet.skola.local\n        D-->>K: IP adresa 192.168.10.50\n    end\n    rect rgba(15, 23, 42, 0.05)\n        K->>+S: TCP :443 + TLS 1.3 + HTTP GET / (Host: intranet.skola.local)\n        S->>+B: Čtení /var/www/intranet nebo proxy_pass\n        B-->>-S: HTML / JSON data\n        S-->>-K: HTTP/1.1 200 OK\n    end"
         },
         "teacher_notes": "Čas: 3 min | Otázka pro třídu: Který účastník diagramu vrací HTML a který jen překládá jméno na IP? | Častá chyba: Záměna role DNS (pouze překlad jména na IP) s HTTP serverem. | Vzorová odpověď: DNS vrátí pouze IP 192.168.10.50; veškerá HTTP komunikace pak probíhá napřímo mezi PC-01 a AlmaLinuxem."
       },
@@ -711,13 +711,12 @@ export const SAMPLE_DECKS: Record<string, LectureDeck> = {
       {
         "id": "slide-www2-15",
         "title": "3. VirtualHost: Více webů na jedné IP",
-        "type": "theory",
+        "type": "network_topology",
         "content": {
           "bullet_points": [
-            "Domény na společné IP rozlišuje direktiva <code>ServerName</code>.",
-            "Každý web má izolovaný <code>DocumentRoot</code> (<code>/var/www/&lt;web&gt;</code>) a logy.",
-            "<strong>Fallback:</strong> První načtený VirtualHost obslouží neznámou doménu i IP."
-          ]
+            "Domény na jedné IP rozlišuje <code>ServerName</code> (hlavička <code>Host:</code>); 1. vhost = fallback pro IP."
+          ],
+          "mermaid_diagram": "flowchart LR\n    IP[\"AlmaLinux httpd<br/>192.168.10.50:80\"]:::edge\n    IP -->|\"Host: intranet.skola.local\"| V1[\"intranet.skola.local<br/>/var/www/intranet\"]:::primary\n    IP -->|\"Host: moodle.skola.local\"| V2[\"moodle.skola.local<br/>/var/www/moodle\"]:::secondary\n    IP -.->|\"Neznámá doména / IP\"| FB[\"1. načtený VirtualHost<br/>(výchozí fallback)\"]:::warn\n    classDef edge fill:#0f172a,stroke:#0f172a,color:#ffffff,font-weight:bold\n    classDef primary fill:#1674bb,stroke:#0e4c80,color:#ffffff,font-weight:bold\n    classDef secondary fill:#ebf4fc,stroke:#1674bb,color:#0f172a,font-weight:bold\n    classDef warn fill:#fef3c7,stroke:#d97706,color:#78350f,font-weight:bold"
         },
         "teacher_notes": "Čas: 3 min | Otázka pro třídu: Klient zadá přímo http://192.168.10.50 místo domény. Který ze dvou webů Apache vrátí? | Častá chyba: Studenti očekávají chybu 404. | Vzorová odpověď: Apache vrátí první definovaný VirtualHost v abecedním pořadí souborů (intranet.skola.local), protože slouží jako výchozí fallback."
       },
@@ -798,10 +797,9 @@ export const SAMPLE_DECKS: Record<string, LectureDeck> = {
         "type": "network_topology",
         "content": {
           "bullet_points": [
-            "Aplikace naslouchá jen na loopbacku <code>127.0.0.1:3000</code>.",
-            "Nginx řeší HTTPS, statiku, kompresi a <code>upstream</code>."
+            "Aplikace naslouchá jen na <code>127.0.0.1:3000</code>; Nginx řeší HTTPS, statiku i <code>upstream</code>."
           ],
-          "mermaid_diagram": "flowchart LR\n    K[Klient / Prohlížeč] -->|HTTPS :443| N[Nginx Reverse Proxy :443]\n    N -->|HTTP 127.0.0.1:3000| A[Node / Python App :3000]\n    N -->|Z disku| S[Statika /var/www/assets]"
+          "mermaid_diagram": "flowchart LR\n    K[\"Klient / Prohlížeč<br/>Školní LAN / Internet\"]:::client\n    subgraph SRV[\"AlmaLinux Server (firewalld + SELinux)\"]\n        direction LR\n        N[\"Nginx Reverse Proxy<br/>0.0.0.0:443 · TLS 1.3\"]:::proxy\n        A[\"Node / Python App<br/>127.0.0.1:3000 (bez root)\"]:::app\n        S[\"Statické soubory<br/>/var/www/assets\"]:::disk\n        N -->|\"proxy_pass HTTP\"| A\n        N -->|\"přímo z disku\"| S\n    end\n    K -->|\"HTTPS :443\"| N\n    classDef client fill:#ebf4fc,stroke:#1674bb,color:#0f172a,font-weight:bold\n    classDef proxy fill:#1674bb,stroke:#0e4c80,color:#ffffff,font-weight:bold\n    classDef app fill:#0f172a,stroke:#334155,color:#ffffff,font-weight:bold\n    classDef disk fill:#ecfdf5,stroke:#059669,color:#065f46,font-weight:bold"
         },
         "teacher_notes": "Čas: 4 min | Otázka pro třídu: V ss -tulpn běží Node na 127.0.0.1:3000 a Nginx na 0.0.0.0:443. Proč je to bezpečnější než Node přímo na :443? | Častá chyba: Aplikace běží pod rootem, aby mohla otevřít port < 1024. | Vzorová odpověď: Node běží bez root práv jen lokálně, TLS terminaci a omezení rychlosti/velikosti požadavků řeší odolný Nginx na hranici."
       },
@@ -838,14 +836,12 @@ export const SAMPLE_DECKS: Record<string, LectureDeck> = {
       {
         "id": "slide-www2-24",
         "title": "6. HTTPS (TLS 1.3), X.509 a Let's Encrypt",
-        "type": "theory",
+        "type": "network_topology",
         "content": {
           "bullet_points": [
-            "<strong>3 pilíře HTTPS (:443):</strong> důvěrnost, integrita a autentizace serveru.",
-            "Identitu ověřuje certifikát <code>X.509</code> od důvěryhodné CA.",
-            "<strong>Let's Encrypt:</strong> certifikáty zdarma na 90 dní (protokol <code>ACME</code>).",
-            "ACME vyžaduje veřejnou doménu dostupnou na <code>:80/:443</code>."
-          ]
+            "<strong>3 pilíře (:443):</strong> důvěrnost, integrita a autentizace serveru certifikátem <code>X.509</code> (Let's Encrypt / ACME = 90 dní zdarma)."
+          ],
+          "mermaid_diagram": "flowchart LR\n    C[\"1. Klient<br/>ClientHello\"]:::client -->|\"TLS 1.3 :443\"| S[\"2. WWW Server<br/>Certifikát X.509 + klíč\"]:::server\n    S -->|\"3. Ověření důvěry\"| CA[\"Důvěryhodná CA<br/>Let's Encrypt · ACME\"]:::ca\n    S -->|\"4. Šifrovaný tunel\"| OK[\"HTTPS 200 OK<br/>důvěrnost · integrita · identita\"]:::ok\n    classDef client fill:#ebf4fc,stroke:#1674bb,color:#0f172a,font-weight:bold\n    classDef server fill:#0f172a,stroke:#0f172a,color:#ffffff,font-weight:bold\n    classDef ca fill:#fef3c7,stroke:#d97706,color:#78350f,font-weight:bold\n    classDef ok fill:#059669,stroke:#047857,color:#ffffff,font-weight:bold"
         },
         "teacher_notes": "Čas: 4 min | Otázka pro třídu: Jaké 3 bezpečnostní vlastnosti zaručuje TLS oproti čistému HTTP? | Častá chyba: Záměna šifrování za ověření identity — self-signed certifikát šifruje, ale nedokazuje totožnost důvěryhodně. | Vzorová odpověď: Důvěrnost (šifrování), integritu dat (MAC/AEAD) a autentizaci serveru certifikátem od CA."
       },

@@ -51,6 +51,77 @@ async function loadMermaid() {
   }
 }
 
+const MERMAID_LIGHT_THEME_VARS = {
+  background: '#ffffff',
+  fontFamily: "'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif",
+  fontSize: '15px',
+  primaryColor: '#ebf4fc',
+  primaryTextColor: '#0f172a',
+  primaryBorderColor: '#1674bb',
+  secondaryColor: '#f1f5f9',
+  secondaryTextColor: '#0f172a',
+  secondaryBorderColor: '#64748b',
+  tertiaryColor: '#ecfdf5',
+  tertiaryTextColor: '#064e3b',
+  tertiaryBorderColor: '#059669',
+  lineColor: '#334155',
+  textColor: '#0f172a',
+  mainBkg: '#ebf4fc',
+  nodeBorder: '#1674bb',
+  clusterBkg: '#f8fafc',
+  clusterBorder: '#94a3b8',
+  edgeLabelBackground: '#ffffff',
+  actorBkg: '#1674bb',
+  actorBorder: '#0e4c80',
+  actorTextColor: '#ffffff',
+  actorLineColor: '#94a3b8',
+  signalColor: '#0f172a',
+  signalTextColor: '#0f172a',
+  labelBoxBkgColor: '#f8fafc',
+  labelBoxBorderColor: '#cbd5e1',
+  labelTextColor: '#0f172a',
+  noteBkgColor: '#fef3c7',
+  noteBorderColor: '#d97706',
+  noteTextColor: '#78350f',
+  activationBkgColor: '#dbeafe',
+  activationBorderColor: '#1674bb',
+  sequenceNumberColor: '#ffffff',
+};
+
+const MERMAID_DARK_THEME_VARS = {
+  background: '#0f172a',
+  fontFamily: "'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif",
+  fontSize: '15px',
+  primaryColor: '#1e3a5f',
+  primaryTextColor: '#f8fafc',
+  primaryBorderColor: '#38bdf8',
+  secondaryColor: '#1e293b',
+  secondaryTextColor: '#e2e8f0',
+  secondaryBorderColor: '#64748b',
+  tertiaryColor: '#064e3b',
+  tertiaryTextColor: '#ecfdf5',
+  tertiaryBorderColor: '#34d399',
+  lineColor: '#93c5fd',
+  textColor: '#f8fafc',
+  mainBkg: '#1e3a5f',
+  nodeBorder: '#38bdf8',
+  clusterBkg: '#0b1526',
+  clusterBorder: '#334155',
+  edgeLabelBackground: '#0f172a',
+  actorBkg: '#1674bb',
+  actorBorder: '#7dd3fc',
+  actorTextColor: '#ffffff',
+  actorLineColor: '#475569',
+  signalColor: '#e2e8f0',
+  signalTextColor: '#f8fafc',
+  noteBkgColor: '#451a03',
+  noteBorderColor: '#f59e0b',
+  noteTextColor: '#fef3c7',
+  activationBkgColor: '#1d4ed8',
+  activationBorderColor: '#93c5fd',
+  sequenceNumberColor: '#0f172a',
+};
+
 /**
  * Vykreslí (už vyčištěný nebo surový) Mermaid kód do SVG.
  * Vyhazuje chybu z Mermaidu dál – volající rozhodne, jak ji zobrazit.
@@ -61,13 +132,24 @@ export async function renderMermaidSvg(
 ): Promise<string> {
   try {
     const mermaid = await loadMermaid();
+    const isLight = options.theme === 'default';
     mermaid.initialize({
       startOnLoad: false,
-      theme: options.theme ?? 'dark',
+      theme: 'base',
+      themeVariables: isLight ? MERMAID_LIGHT_THEME_VARS : MERMAID_DARK_THEME_VARS,
       securityLevel: 'strict',
+      sequence: {
+        actorMargin: 44,
+        boxMargin: 10,
+        messageMargin: 34,
+        mirrorActors: true,
+        useMaxWidth: true,
+      },
       // SVG foreignObject labels taint canvas in Chromium. Raster exports use
       // native SVG text instead; normal on-screen diagrams retain HTML labels.
-      ...(options.htmlLabels === false ? { htmlLabels: false, flowchart: { htmlLabels: false } } : {}),
+      ...(options.htmlLabels === false
+        ? { htmlLabels: false, flowchart: { htmlLabels: false } }
+        : { flowchart: { curve: 'basis', nodeSpacing: 44, rankSpacing: 54, padding: 14, useMaxWidth: true } }),
     });
     const { svg } = await mermaid.render(createId(options.idPrefix ?? 'mermaid-svg'), cleanMermaid(diagram));
     return svg;
