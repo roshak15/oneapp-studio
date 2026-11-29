@@ -487,7 +487,7 @@ export const SAMPLE_DECKS: Record<string, LectureDeck> = {
         "type": "network_topology",
         "content": {
           "bullet_points": [],
-          "mermaid_diagram": "sequenceDiagram\n    autonumber\n    participant K as Klient PC-01<br/>192.168.10.11\n    participant D as DNS / hosts<br/>překlad jména\n    participant S as AlmaLinux<br/>192.168.10.50\n    participant B as Disk / Backend<br/>/var/www · :3000\n    rect rgba(22, 116, 187, 0.08)\n        K->>D: Dotaz A: intranet.skola.local\n        D-->>K: IP adresa 192.168.10.50\n    end\n    rect rgba(15, 23, 42, 0.05)\n        K->>+S: TCP :443 + TLS 1.3 + HTTP GET / (Host: intranet.skola.local)\n        S->>+B: Čtení /var/www/intranet nebo proxy_pass\n        B-->>-S: HTML / JSON data\n        S-->>-K: HTTP/1.1 200 OK\n    end"
+          "mermaid_diagram": "sequenceDiagram\n    autonumber\n    participant K as Klient PC-01<br/>192.168.10.11\n    participant D as DNS / hosts<br/>překlad jména\n    participant S as AlmaLinux<br/>192.168.10.50\n    participant B as Disk / Backend<br/>/var/www · :3000\n    rect rgba(22, 116, 187, 0.08)\n        K->>D: Dotaz A: intranet.skola.local\n        D-->>K: IP adresa 192.168.10.50\n    end\n    rect rgba(15, 23, 42, 0.05)\n        K->>+S: TCP :443 + TLS 1.3 + GET / (Host: intranet...)\n        S->>+B: Čtení /var/www/intranet nebo proxy_pass\n        B-->>-S: HTML / JSON data\n        S-->>-K: HTTP/1.1 200 OK\n    end"
         },
         "teacher_notes": "Čas: 3 min | Otázka pro třídu: Který účastník diagramu vrací HTML a který jen překládá jméno na IP? | Častá chyba: Záměna role DNS (pouze překlad jména na IP) s HTTP serverem. | Vzorová odpověď: DNS vrátí pouze IP 192.168.10.50; veškerá HTTP komunikace pak probíhá napřímo mezi PC-01 a AlmaLinuxem."
       },
@@ -714,7 +714,7 @@ export const SAMPLE_DECKS: Record<string, LectureDeck> = {
         "type": "network_topology",
         "content": {
           "bullet_points": [
-            "Domény na jedné IP rozlišuje <code>ServerName</code> (hlavička <code>Host:</code>); 1. vhost = fallback pro IP."
+            "Domény na jedné IP rozlišuje <code>ServerName</code> (hlavička <code>Host:</code>)."
           ],
           "mermaid_diagram": "flowchart LR\n    IP[\"AlmaLinux httpd<br/>192.168.10.50:80\"]:::edge\n    IP -->|\"Host: intranet.skola.local\"| V1[\"intranet.skola.local<br/>/var/www/intranet\"]:::primary\n    IP -->|\"Host: moodle.skola.local\"| V2[\"moodle.skola.local<br/>/var/www/moodle\"]:::secondary\n    IP -.->|\"Neznámá doména / IP\"| FB[\"1. načtený VirtualHost<br/>(výchozí fallback)\"]:::warn\n    classDef edge fill:#0f172a,stroke:#0f172a,color:#ffffff,font-weight:bold\n    classDef primary fill:#1674bb,stroke:#0e4c80,color:#ffffff,font-weight:bold\n    classDef secondary fill:#ebf4fc,stroke:#1674bb,color:#0f172a,font-weight:bold\n    classDef warn fill:#fef3c7,stroke:#d97706,color:#78350f,font-weight:bold"
         },
@@ -797,7 +797,7 @@ export const SAMPLE_DECKS: Record<string, LectureDeck> = {
         "type": "network_topology",
         "content": {
           "bullet_points": [
-            "Aplikace naslouchá jen na <code>127.0.0.1:3000</code>; Nginx řeší HTTPS, statiku i <code>upstream</code>."
+            "Backend běží bez root práv jen lokálně; hranici hlídá Nginx."
           ],
           "mermaid_diagram": "flowchart LR\n    K[\"Klient / Prohlížeč<br/>Školní LAN / Internet\"]:::client\n    subgraph SRV[\"AlmaLinux Server (firewalld + SELinux)\"]\n        direction LR\n        N[\"Nginx Reverse Proxy<br/>0.0.0.0:443 · TLS 1.3\"]:::proxy\n        A[\"Node / Python App<br/>127.0.0.1:3000 (bez root)\"]:::app\n        S[\"Statické soubory<br/>/var/www/assets\"]:::disk\n        N -->|\"proxy_pass HTTP\"| A\n        N -->|\"přímo z disku\"| S\n    end\n    K -->|\"HTTPS :443\"| N\n    classDef client fill:#ebf4fc,stroke:#1674bb,color:#0f172a,font-weight:bold\n    classDef proxy fill:#1674bb,stroke:#0e4c80,color:#ffffff,font-weight:bold\n    classDef app fill:#0f172a,stroke:#334155,color:#ffffff,font-weight:bold\n    classDef disk fill:#ecfdf5,stroke:#059669,color:#065f46,font-weight:bold"
         },
@@ -839,7 +839,7 @@ export const SAMPLE_DECKS: Record<string, LectureDeck> = {
         "type": "network_topology",
         "content": {
           "bullet_points": [
-            "<strong>3 pilíře (:443):</strong> důvěrnost, integrita a autentizace serveru certifikátem <code>X.509</code> (Let's Encrypt / ACME = 90 dní zdarma)."
+            "<strong>Let's Encrypt (ACME):</strong> veřejný certifikát zdarma na 90 dní."
           ],
           "mermaid_diagram": "flowchart LR\n    C[\"1. Klient<br/>ClientHello\"]:::client -->|\"TLS 1.3 :443\"| S[\"2. WWW Server<br/>Certifikát X.509 + klíč\"]:::server\n    S -->|\"3. Ověření důvěry\"| CA[\"Důvěryhodná CA<br/>Let's Encrypt · ACME\"]:::ca\n    S -->|\"4. Šifrovaný tunel\"| OK[\"HTTPS 200 OK<br/>důvěrnost · integrita · identita\"]:::ok\n    classDef client fill:#ebf4fc,stroke:#1674bb,color:#0f172a,font-weight:bold\n    classDef server fill:#0f172a,stroke:#0f172a,color:#ffffff,font-weight:bold\n    classDef ca fill:#fef3c7,stroke:#d97706,color:#78350f,font-weight:bold\n    classDef ok fill:#059669,stroke:#047857,color:#ffffff,font-weight:bold"
         },
@@ -872,7 +872,7 @@ export const SAMPLE_DECKS: Record<string, LectureDeck> = {
           "code": {
             "language": "nginx",
             "highlight_lines": "2-4,6-7",
-            "snippet": "# /etc/caddy/Caddyfile\nweb.skola.cz {                    # Statický web s auto HTTPS\n    root * /var/www/web\n    file_server\n}\napp.skola.cz {                    # Reverse proxy (v labu přidej: tls internal)\n    reverse_proxy 127.0.0.1:3000\n}"
+            "snippet": "# /etc/caddy/Caddyfile\nweb.skola.cz {                    # Statický web s auto HTTPS\n    root * /var/www/web\n    file_server\n}\napp.skola.cz {                    # Reverse proxy\n    reverse_proxy 127.0.0.1:3000\n}"
           }
         },
         "teacher_notes": "Čas: 4 min | Otázka pro třídu: Caddy zvládne HTTPS proxy na 3 řádcích místo ~25 řádků v Nginxu + Certbotu. Kdy přesto zvolíš Nginx? | Častá chyba: Zapomenuté tls internal na neveřejné doméně v labu. | Vzorová odpověď: Nginx vítězí při extrémním ladění výkonu, pokročilém kešování/rate-limitingu, velkých enterprise týmech a starších ekosystémech."

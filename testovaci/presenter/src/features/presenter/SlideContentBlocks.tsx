@@ -74,12 +74,6 @@ const blockRenderers: Record<Exclude<keyof SlideContent, 'blocks_style'>, Compon
     if (slide.type !== 'code_walkthrough' || !code) return null;
     return (
       <div className="w-full rounded-xl panel p-4 shadow-xl text-left overflow-x-auto">
-        {code.highlight_lines && (
-          <div className="text-[11px] font-mono mb-1.5 flex items-center gap-1.5 text-[var(--accent-cyan)]">
-            <span className="w-2 h-2 rounded-full animate-ping [background:var(--accent-cyan)]"></span>
-            Zvýrazněné řádky kroku: <code className="px-1.5 py-0.5 rounded [background:var(--bg-inset)] border border-[var(--border-default)]">{code.highlight_lines}</code>
-          </div>
-        )}
         <pre className="m-0 text-xs font-mono">
           <code className={`language-${code.language || 'cpp'}`}>
             {code.snippet}
