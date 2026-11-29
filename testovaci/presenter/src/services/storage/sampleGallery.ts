@@ -60,7 +60,7 @@ const RAW_SAMPLE_PAIRS: Record<
   www_servers_v2: {
     recommendedClass: '4Op',
     description:
-      'Verze II (po pedagogickém a Playwright auditu): 16 odlehčených snímků s aktivizací, diagnostikou curl/SELinux (403/502), zachovanými šablonami kódu a Bloomovým kvízem.',
+      'Verze II (po pedagogickém a Playwright auditu): 28 odlehčených snímků s aktivizací, diagnostikou curl/SELinux (403/502), zachovanými šablonami kódu a Bloomovým kvízem.',
     deck: SAMPLE_DECKS.www_servers_v2,
     document: SAMPLE_DOCUMENTS.www_servers_v2,
   },

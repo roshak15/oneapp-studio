@@ -127,32 +127,31 @@ export const SAMPLE_DECKS: Record<string, LectureDeck> = {
     slides: [
       {
         "id": "slide-www-0",
-        "title": "WWW servery v praxi — zadání a cíle dvouhodinovky",
+        "title": "WWW servery — zadání a cíle dvouhodinovky",
         "type": "theory",
         "content": {
           "bullet_points": [
-            "<strong>Reálný scénář:</strong> Jeden server AlmaLinux s jednou IP adresou musí bezpečně obsloužit statické weby, PHP intranet s <code>.htaccess</code> i Node.js aplikaci na <code>:3000</code> pod HTTPS.",
-            "<strong>Cíle (Aplikovat):</strong> Nakonfigurujete <code>httpd</code> (<code>httpd.conf</code>, <code>VirtualHost</code>, <code>.htaccess</code>) i <code>Nginx</code> (<code>server {}</code>, <code>root</code>, <code>proxy_pass</code>) a přepíšete nasazení do <code>Caddyfile</code>.",
-            "<strong>Cíle (Analyzovat &amp; Hodnotit):</strong> Odhalíte příčiny chyb <code>403</code>, <code>404</code> a <code>502</code> (včetně SELinuxu) a zdůvodníte volbu mezi Apache, Nginx a Caddy.",
-            "<strong>Vstupní rozcvička (1 min):</strong> Které TCP porty používá HTTP/HTTPS a jakou roli hraje před otevřením stránky záznam <code>A</code> v DNS?"
+            "<strong>Scénář:</strong> 1 server AlmaLinux, 1 IP — statika, PHP (<code>.htaccess</code>) i Node.js <code>:3000</code> pod HTTPS.",
+            "<strong>Nasadit (Aplikovat):</strong> Apache (<code>httpd</code>), Nginx (<code>server {}</code>, <code>proxy_pass</code>) a <code>Caddyfile</code>.",
+            "<strong>Řešit (Analyzovat):</strong> Odhalit chyby <code>403</code>, <code>404</code>, <code>502</code> (vč. SELinuxu) a zdůvodnit výběr.",
+            "<strong>Rozcvička (1 min):</strong> Které TCP porty používá HTTP/HTTPS a k čemu slouží DNS záznam <code>A</code>?"
           ]
         },
-        "teacher_notes": "Čas: 4 min (celkový blok 90 min s praktickou konfigurací) | Vstupní check: Porty 80/TCP a 443/TCP, DNS A/AAAA překládá doménu na IP adresu serveru."
+        "teacher_notes": "Čas: 4 min (celkový blok 90 min s praktickou konfigurací) | Vstupní check: Porty 80/TCP a 443/TCP, DNS A/AAAA překládá doménu na IP adresu serveru. | Kontext: Jeden server musí bezpečně obsloužit statické weby, PHP intranet s .htaccess i Node.js aplikaci pod HTTPS."
       },
       {
         "id": "slide-www-1",
-        "title": "1. Architektura klient–server a průběh HTTP/HTTPS požadavku",
+        "title": "1. Architektura klient–server a HTTP/HTTPS spojení",
         "type": "network_topology",
         "content": {
           "bullet_points": [
-            "<strong>Asymetrie rolí:</strong> Klient (prohlížeč / CLI) spojení aktivně zahajuje; WWW server pasivně naslouchá na <code>80/TCP</code> (HTTP) nebo <code>443/TCP</code> (HTTPS).",
-            "<strong>4 kroky spojení:</strong> 1) DNS překlad domény na IP → 2) TCP 3-way handshake → 3) TLS handshake (u HTTPS) → 4) <code>HTTP Request</code> a <code>HTTP Response</code>.",
-            "<strong>Hlavička <code>Host:</code> (HTTP/1.1):</strong> Povinný identifikátor, podle kterého jeden server na jedné IP pozná, který virtuální web má vrátit.",
-            "<strong>Otázka:</strong> Proč na jednom portu <code>:80</code> nemůže naslouchat Apache i Nginx současně, ale jediný z nich obslouží 50 různých domén?"
+            "<strong>Role:</strong> Klient spojení zahajuje; server naslouchá na <code>80/TCP</code> nebo <code>443/TCP</code>.",
+            "<strong>Postup:</strong> DNS → TCP handshake → TLS (HTTPS) → HTTP požadavek a odpověď.",
+            "<strong>Hlavička <code>Host:</code>:</strong> Určí virtuální web na sdílené IP adrese serveru."
           ],
-          "mermaid_diagram": "sequenceDiagram\n    participant K as Klient (Prohlížeč / curl)\n    participant D as DNS Server\n    participant S as WWW Server (:80 / :443)\n    participant B as DocumentRoot / Backend\n    K->>D: 1. DNS dotaz www.skola.local (A / AAAA)\n    D-->>K: IP adresa serveru\n    K->>S: 2. TCP 3-way handshake (+ 3. TLS handshake u :443)\n    K->>S: 4. HTTP/1.1 GET / (Host: www.skola.local)\n    S->>B: Čtení ze složky webu nebo proxy_pass\n    B-->>S: Soubor / JSON odpověď\n    S-->>K: HTTP/1.1 200 OK + obsah stránky"
+          "mermaid_diagram": "flowchart LR\n    D[1. DNS A/AAAA] --> K[2. Klient: TCP + TLS]\n    K -->|3. GET + Host:| S[4. WWW Server]\n    S -->|5. Čtení / proxy| B[Disk / Backend]"
         },
-        "teacher_notes": "Čas: 5 min | Vzorová odpověď: Port 80 na jedné IP adrese může v jádře držet jen jedna služba (socket), ale uvnitř HTTP požadavku si tato služba přečte hlavičku Host: a vybere správný VirtualHost."
+        "teacher_notes": "Čas: 5 min | Aktivizační otázka: Proč na jednom portu :80 nemůže naslouchat Apache i Nginx současně, ale jediný z nich obslouží 50 různých domén? | Vzorová odpověď: Port 80 na jedné IP adrese může v jádře držet jen jedna služba (socket), ale uvnitř HTTP požadavku si tato služba přečte hlavičku Host: a vybere správný VirtualHost."
       },
       {
         "id": "slide-www-2",
@@ -160,271 +159,290 @@ export const SAMPLE_DECKS: Record<string, LectureDeck> = {
         "type": "table",
         "content": {
           "bullet_points": [
-            "<strong>Kontext statistik (StatCounter Global, vč. mobilů):</strong> Dominuje jádro <code>Blink</code>; na desktopu v ČR má Safari nižší podíl a Firefox vyšší než globálně.",
-            "<strong>Nástroje správce mimo tabulku prohlížečů:</strong> <code>curl -I</code> a <code>wget</code> pro kontrolu HTTP hlaviček a TLS v terminálu, Postman/Insomnia pro REST API.",
-            "<strong>Mini-úkol:</strong> Kdy při ladění serveru použijete <code>curl -vI http://domena</code> místo běžného prohlížeče?"
+            "<strong>StatCounter Global:</strong> Dominuje <code>Blink</code>; v ČR na desktopu silnější Firefox.",
+            "<strong>CLI nástroje správce:</strong> <code>curl -vI</code> a <code>wget</code> pro kontrolu hlaviček a TLS přes SSH."
           ],
           "table": {
             "headers": [
               "WWW prohlížeč",
-              "Vykreslovací + JS jádro",
-              "Podíl (StatCounter Global)",
-              "Typické uplatnění v praxi"
+              "Jádro + JS engine",
+              "Podíl",
+              "Typické uplatnění"
             ],
             "rows": [
               [
                 "Google Chrome / Chromium",
                 "Blink + V8",
                 "~65 %",
-                "Dominantní multiplatformní prohlížeč, silné DevTools (záložka Network)."
+                "Multiplatformní standard, DevTools (Network)"
               ],
               [
                 "Apple Safari",
                 "WebKit + JavaScriptCore",
                 "~18 %",
-                "Výchozí prohlížeč na iOS, iPadOS a macOS; klíčový mobilní podíl."
+                "Výchozí na iOS, iPadOS a macOS"
               ],
               [
                 "Microsoft Edge",
                 "Blink + V8",
                 "~5 %",
-                "Firemní stanice s Windows, integrace s Active Directory / Microsoft 365."
+                "Firemní Windows, integrace M365 / AD"
               ],
               [
                 "Mozilla Firefox",
                 "Gecko + SpiderMonkey",
                 "~3 %",
-                "Nezávislý open-source prohlížeč, standard na Linuxu, důraz na soukromí."
+                "Nezávislý open-source, standard na Linuxu"
               ]
             ]
           }
         },
-        "teacher_notes": "Čas: 4 min | Odpověď na mini-úkol: Na serveru bez GUI přes SSH, pro okamžité ověření stavového kódu (301/403/502) bez mezipaměti (cache) prohlížeče."
+        "teacher_notes": "Čas: 4 min | Mini-úkol: Kdy při ladění serveru použijete curl -vI http://domena místo běžného prohlížeče? | Vzorová odpověď: Na serveru bez GUI přes SSH, pro okamžité ověření stavového kódu (301/403/502) bez mezipaměti (cache) prohlížeče. Pro testování REST API doplňte Postman/Insomnia."
       },
       {
         "id": "slide-www-3",
-        "title": "2. WWW servery — uplatnění a interpretace podílů (W3Techs)",
+        "title": "2. WWW servery — podíly (W3Techs) a uplatnění",
         "type": "table",
         "content": {
           "bullet_points": [
-            "<strong>Proč součet přesahuje 100 %:</strong> W3Techs měří obě vrstvy — <strong>Cloudflare</strong> je globální Edge CDN/reverzní proxy před cílovým origin serverem (často Nginx nebo Apache).",
-            "<strong>Otázka:</strong> Který server ze seznamu si na AlmaLinux jako běžný origin démon nenainstalujete a proč?"
+            "<strong>Součet &gt; 100 %:</strong> Cloudflare je Edge CDN/proxy před cílovým origin serverem."
           ],
           "table": {
             "headers": [
-              "WWW server / platforma",
-              "Podíl (W3Techs)",
+              "WWW server",
+              "Podíl",
               "Architektura",
-              "Kde se nejčastěji uplatňuje"
+              "Hlavní uplatnění"
             ],
             "rows": [
               [
                 "Nginx",
                 "~34 %",
-                "Event-driven (asynchronní)",
-                "Vysoká návštěvnost, statika, reverse proxy, load balancer, kontejnery."
+                "Event-driven",
+                "Vysoká zátěž, statika, reverse proxy"
               ],
               [
-                "Apache HTTP Server (httpd)",
+                "Apache (httpd)",
                 "~29 %",
-                "Modulární (MPM event/prefork)",
-                "Sdílený webhosting, PHP/CMS (WordPress), flexibilní .htaccess."
+                "Modulární (MPM)",
+                "Sdílený hosting, PHP/CMS, .htaccess"
               ],
               [
-                "Cloudflare Server",
+                "Cloudflare",
                 "~23 %",
-                "Globální Edge / CDN proxy",
-                "Ochrana před DDoS, WAF, kešování před koncovým origin serverem."
+                "Edge CDN / WAF",
+                "DDoS ochrana a kešování před originem"
               ],
               [
-                "LiteSpeed / OpenLiteSpeed",
+                "LiteSpeed / OpenLS",
                 "~13 %",
                 "Event-driven",
-                "Rychlý hosting s HTTP/3 (komerční edice plně čte Apache .htaccess, OpenLiteSpeed jen rewrite)."
+                "Rychlý hosting, HTTP/3, .htaccess (komerční)"
               ],
               [
                 "Microsoft IIS",
                 "~5 %",
-                "Součást Windows Serveru",
-                "Podnikové intranety, ASP.NET / .NET aplikace, autentizace přes AD."
+                "Windows Server",
+                "Podnikové intranety, ASP.NET, AD"
               ],
               [
                 "Caddy",
-                "< 1 % (rostoucí)",
-                "Go (moderní, auto-HTTPS)",
-                "Rychlé nasazení moderních aplikací a Dockeru s automatickým TLS."
+                "< 1 %",
+                "Go (auto-HTTPS)",
+                "Moderní weby, Docker, automatické TLS"
               ]
             ]
           }
         },
-        "teacher_notes": "Čas: 5 min | Odpověď: Cloudflare (cloudová proxy služba) a Microsoft IIS (vázaný na Windows Server)."
+        "teacher_notes": "Čas: 5 min | Otázka: Který server ze seznamu si na AlmaLinux jako běžný origin démon nenainstalujete a proč? | Vzorová odpověď: Cloudflare (cloudová proxy služba) a Microsoft IIS (vázaný na Windows Server). | Detail k LiteSpeed: Komerční edice plně čte Apache .htaccess, OpenLiteSpeed podporuje jen rewrite pravidla."
       },
       {
         "id": "slide-www-4",
-        "title": "3. Apache (httpd) na AlmaLinuxu — instalace, cesty a SELinux",
+        "title": "3. Apache (httpd) na AlmaLinuxu — instalace a cesty",
         "type": "terminal_output",
         "content": {
           "bullet_points": [
-            "<strong>RHEL / AlmaLinux jmenování:</strong> balíček i systémová služba se jmenují <code>httpd</code> (na Debianu/Ubuntu <code>apache2</code>).",
-            "<strong>Mapa cest:</strong> hlavní <code>/etc/httpd/conf/httpd.conf</code> | virtuální weby <code>/etc/httpd/conf.d/*.conf</code> | výchozí <strong>DocumentRoot</strong> <code>/var/www/html</code> | logy <code>/var/log/httpd/</code>.",
-            "<strong>Bezpečný postup:</strong> instalace → kontrola syntaxe <code>httpd -t</code> → spuštění služby → povolení ve <code>firewalld</code> → SELinux kontext <code>httpd_sys_content_t</code>."
+            "<strong>Název na RHEL/AlmaLinuxu:</strong> Balíček i služba <code>httpd</code> (na Debianu <code>apache2</code>).",
+            "<strong>Cesty:</strong> <code>/etc/httpd/conf/httpd.conf</code> | <code>conf.d/*.conf</code> | obsah <code>/var/www/html</code>.",
+            "<strong>Postup:</strong> <code>httpd -t</code> → <code>enable --now</code> → <code>firewalld</code> → <code>httpd_sys_content_t</code>."
           ],
           "terminal": {
             "command": "sudo dnf install -y httpd && sudo httpd -t && sudo systemctl enable --now httpd && sudo firewall-cmd --permanent --add-service={http,https} && sudo firewall-cmd --reload",
             "output": "Syntax OK\nCreated symlink /etc/systemd/system/multi-user.target.wants/httpd.service -> /usr/lib/systemd/system/httpd.service.\nsuccess\nsuccess"
           }
         },
-        "teacher_notes": "Čas: 6 min | Častá chyba: Studenti umístí web do /home/uzivatel/web a dostanou 403 Forbidden kvůli chybějícímu právu průchodu (+x) a SELinux kontextu user_home_t."
+        "teacher_notes": "Čas: 6 min | Logy: /var/log/httpd/ (error_log, access_log). | Častá chyba: Studenti umístí web do /home/uzivatel/web (nebo jej přesunou přes mv) a dostanou 403 Forbidden kvůli chybějícímu právu průchodu (+x) a SELinux kontextu user_home_t."
       },
       {
         "id": "slide-www-5",
-        "title": "3. Šablona /etc/httpd/conf/httpd.conf s popisem",
+        "title": "3. Hlavní konfigurace /etc/httpd/conf/httpd.conf",
         "type": "code_walkthrough",
         "content": {
           "bullet_points": [
-            "Výuková kostra klíčových direktiv (výchozí soubor na AlmaLinuxu má ~350 řádků s komentáři): <code>ServerRoot</code>, <code>Listen</code>, <code>User/Group</code> a <code>DocumentRoot</code>.",
-            "Blok <code>&lt;Directory&gt;</code> řídí přístupová práva (<code>Require all granted</code>) a povolení <code>.htaccess</code> (<code>AllowOverride</code>).",
-            "<code>IncludeOptional conf.d/*.conf</code> na konci souboru připojí všechny samostatné konfigurace virtuálních webů.",
-            "<strong>Otázka:</strong> Proč v produkčním <code>&lt;Directory&gt;</code> uvádíme <code>Options -Indexes</code> místo výchozího <code>Indexes</code>?"
+            "<strong>Základ:</strong> <code>ServerRoot</code>, <code>Listen 80</code>, účet <code>apache</code> a kořenová složka <code>DocumentRoot</code>.",
+            "<strong>Práva a weby:</strong> <code>&lt;Directory&gt;</code> řídí přístup a override; <code>IncludeOptional</code> načte <code>conf.d/</code>."
           ],
           "code": {
             "language": "apache",
-            "highlight_lines": "2,5,11,14-18,21",
-            "snippet": "# Kořen konfigurace a modulů Apache na AlmaLinuxu\nServerRoot \"/etc/httpd\"\n\n# TCP port (lze omezit i na konkrétní rozhraní, např. 192.168.10.5:80)\nListen 80\n\n# Neprivilegovaný účet a skupina pro worker procesy\nUser apache\nGroup apache\n\n# Výchozí kořenová složka webu na disku (DocumentRoot)\nDocumentRoot \"/var/www/html\"\n\n<Directory \"/var/www/html\">\n    Options -Indexes +FollowSymLinks   # Zakáže výpis obsahu složky bez indexu\n    AllowOverride None                 # Ignoruje .htaccess (vyšší výkon a bezpečnost)\n    Require all granted                # Povolí čtení webu klientům\n</Directory>\n\nDirectoryIndex index.html index.php    # Výchozí soubory v adresáři\nIncludeOptional conf.d/*.conf          # Načte všechny VirtualHost soubory"
+            "highlight_lines": "1,2,3,5,6,9",
+            "snippet": "ServerRoot \"/etc/httpd\"\nListen 80\nDocumentRoot \"/var/www/html\"\n<Directory \"/var/www/html\">\n    Options -Indexes +FollowSymLinks\n    AllowOverride None\n    Require all granted\n</Directory>\nIncludeOptional conf.d/*.conf"
           }
         },
-        "teacher_notes": "Čas: 7 min | Odpověď: Options -Indexes zabrání automatickému vypsání seznamu všech souborů ve složce (Directory Listing), pokud v ní chybí index.html."
+        "teacher_notes": "Čas: 7 min | Kontext: Výchozí soubor na AlmaLinuxu má ~350 řádků včetně User apache, Group apache a DirectoryIndex index.html index.php. | Otázka: Proč v produkčním <Directory> uvádíme Options -Indexes místo výchozího Indexes? | Vzorová odpověď: Zabrání automatickému vypsání seznamu všech souborů ve složce (Directory Listing), pokud v ní chybí index.html."
       },
       {
         "id": "slide-www-6",
-        "title": "3. Soubor .htaccess v Apache — přepis pravidel za běhu",
+        "title": "3. Soubor .htaccess — lokální pravidla bez restartu",
         "type": "code_walkthrough",
         "content": {
           "bullet_points": [
-            "<strong>Účel:</strong> Lokální úprava pravidel přímo ve složce webu <strong>bez restartu služby</strong> <code>httpd</code> (typické pro sdílený webhosting a CMS).",
-            "<strong>Nutná podmínka:</strong> V nadřazeném <code>&lt;Directory&gt;</code> musí být <code>AllowOverride All</code> (nebo např. <code>FileInfo</code>). Výchozí <code>None</code> soubor tiše ignoruje!",
-            "<strong>Výkonnostní daň:</strong> Apache při každém požadavku prohledává <code>.htaccess</code> ve všech nadřazených složkách → na vlastním serveru pište pravidla do <code>conf.d/*.conf</code>.",
-            "<strong>Predikce:</strong> Vložíte níže uvedený <code>.htaccess</code> do <code>/var/www/html</code> na čerstvém AlmaLinuxu. Přesměruje se HTTP na HTTPS?"
+            "<strong>Podmínka:</strong> Vyžaduje <code>AllowOverride All</code> (výchozí <code>None</code> soubor tiše ignoruje).",
+            "<strong>Výkon vs. praxe:</strong> Hledá se v každé složce — na vlastním serveru pište do <code>conf.d/</code>."
           ],
           "code": {
             "language": "apache",
-            "highlight_lines": "2,5-7,10-12,15,18",
-            "snippet": "# Zákaz výpisu obsahu adresáře\nOptions -Indexes\n\n# 1) Přesměrování z HTTP na HTTPS (vyžaduje mod_rewrite)\nRewriteEngine On\nRewriteCond %{HTTPS} !=on\nRewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]\n\n# 2) Čisté URL pro PHP router (pokud soubor/složka fyzicky neexistuje)\nRewriteCond %{REQUEST_FILENAME} !-f\nRewriteCond %{REQUEST_FILENAME} !-d\nRewriteRule ^ index.php [L]\n\n# 3) Vlastní chybová stránka\nErrorDocument 404 /chyby/404.html\n\n# 4) Omezení přístupu pouze ze školní podsítě\nRequire ip 192.168.10.0/24"
+            "highlight_lines": "1,2-4,5-7,8,9",
+            "snippet": "Options -Indexes\nRewriteEngine On\nRewriteCond %{HTTPS} !=on\nRewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]\nRewriteCond %{REQUEST_FILENAME} !-f\nRewriteCond %{REQUEST_FILENAME} !-d\nRewriteRule ^ index.php [L]\nErrorDocument 404 /chyby/404.html\nRequire ip 192.168.10.0/24"
           }
         },
-        "teacher_notes": "Čas: 6 min | Odpověď na predikci: Nepřesměruje! Čerstvý AlmaLinux má pro /var/www/html nastaveno AllowOverride None, takže .htaccess zcela ignoruje."
+        "teacher_notes": "Čas: 6 min | Predikce pro třídu: Vložíte tento .htaccess do /var/www/html na čerstvém AlmaLinuxu. Přesměruje se HTTP na HTTPS? | Vzorová odpověď: Nepřesměruje! Čerstvý AlmaLinux má pro /var/www/html nastaveno AllowOverride None, takže .htaccess zcela ignoruje. | Poznámka: Typické pro sdílený webhosting a CMS (WordPress)."
       },
       {
         "id": "slide-www-7",
-        "title": "3. VirtualHost a DocumentRoot v Apache (/etc/httpd/conf.d/)",
+        "title": "3. VirtualHost a DocumentRoot (/etc/httpd/conf.d/)",
         "type": "code_walkthrough",
         "content": {
           "bullet_points": [
-            "Jeden <code>httpd</code> obslouží desítky domén pomocí bloků <code>&lt;VirtualHost *:80&gt;</code> rozlišených direktivou <code>ServerName</code> (podle HTTP hlavičky <code>Host:</code>).",
-            "<strong>Kritické pravidlo na AlmaLinuxu:</strong> Každý nový <code>DocumentRoot</code> mimo <code>/var/www/html</code> <strong>musí mít vlastní blok <code>&lt;Directory&gt;</code></strong> s <code>Require all granted</code>, jinak vrací <code>403 Forbidden</code>!",
-            "Po vytvoření složky nezapomeňte na SELinux kontext: <code>sudo restorecon -Rv /var/www</code> a test <code>sudo httpd -t</code>.",
-            "<strong>Diagnostika:</strong> Web <code>moodle.skola.local</code> vrací <code>403 Forbidden</code>, i když <code>index.php</code> existuje. Jaké 2 věci zkontrolujete jako první?"
+            "<strong>Více webů na 1 IP:</strong> Bloky <code>&lt;VirtualHost *:80&gt;</code> rozliší <code>ServerName</code> dle <code>Host:</code>.",
+            "<strong>Pravidlo AlmaLinuxu:</strong> Mimo <code>/var/www/html</code> přidejte <code>&lt;Directory&gt;</code> a <code>restorecon -Rv</code>."
           ],
           "code": {
             "language": "apache",
-            "highlight_lines": "2-4,6-9,15-17,19-21",
-            "snippet": "# /etc/httpd/conf.d/skola-vhosts.conf\n<VirtualHost *:80>\n    ServerName intranet.skola.local\n    DocumentRoot \"/var/www/intranet\"\n\n    <Directory \"/var/www/intranet\">\n        AllowOverride All\n        Require all granted\n    </Directory>\n\n    ErrorLog  /var/log/httpd/intranet_error.log\n    CustomLog /var/log/httpd/intranet_access.log combined\n</VirtualHost>\n\n<VirtualHost *:80>\n    ServerName moodle.skola.local\n    DocumentRoot \"/var/www/moodle\"\n\n    <Directory \"/var/www/moodle\">\n        AllowOverride None\n        Require all granted\n    </Directory>\n</VirtualHost>"
+            "highlight_lines": "1-3,4-7,8,9",
+            "snippet": "<VirtualHost *:80>\n    ServerName intranet.skola.local\n    DocumentRoot \"/var/www/intranet\"\n    <Directory \"/var/www/intranet\">\n        AllowOverride All\n        Require all granted\n    </Directory>\n    ErrorLog  /var/log/httpd/intranet_error.log\n    CustomLog /var/log/httpd/intranet_access.log combined\n</VirtualHost>"
           }
         },
-        "teacher_notes": "Čas: 7 min | Odpověď na diagnostiku: 1) Zda nechybí <Directory \"/var/www/moodle\"> s Require all granted, 2) SELinux kontext (ls -Z /var/www/moodle -> restorecon) a oprávnění čtení pro uživatele apache."
+        "teacher_notes": "Čas: 7 min | Diagnostika: Web moodle.skola.local vrací 403 Forbidden, i když index.php existuje. Jaké 2 věci zkontrolujete jako první? | Vzorová odpověď: 1) Zda nechybí <Directory \"/var/www/moodle\"> s Require all granted, 2) SELinux kontext (ls -Z /var/www/moodle -> sudo restorecon -Rv /var/www) a oprávnění čtení pro uživatele apache. | Po úpravě otestujte syntaxi přes sudo httpd -t."
       },
       {
         "id": "slide-www-8",
-        "title": "4. Nginx na AlmaLinuxu — architektura a /etc/nginx/nginx.conf",
+        "title": "4. Nginx na AlmaLinuxu — model a nginx.conf",
         "type": "code_walkthrough",
         "content": {
           "bullet_points": [
-            "<strong>Event-driven model:</strong> 1 <code>master</code> proces + asynchronní <code>worker</code> procesy zvládnou tisíce spojení s minimální spotřebou RAM.",
-            "<strong>Slovníček Apache → Nginx:</strong> <code>&lt;VirtualHost&gt;</code> = <code>server {}</code> | <code>DocumentRoot</code> = <code>root</code> | <code>.htaccess</code> = <strong>nepodporuje se</strong> (vše centrálně v <code>conf.d</code>).",
-            "<strong>Past na AlmaLinuxu:</strong> Výchozí <code>/etc/nginx/nginx.conf</code> již obsahuje blok <code>server { listen 80 default_server; root /usr/share/nginx/html; }</code> — dbejte na přesný <code>server_name</code> ve vlastních souborech!"
+            "<strong>Event-driven:</strong> 1 <code>master</code> + asynchronní <code>worker</code> procesy; nepodporuje <code>.htaccess</code>.",
+            "<strong>AlmaLinux past:</strong> Výchozí <code>nginx.conf</code> obsahuje blok <code>default_server</code> na portu <code>:80</code>."
           ],
           "code": {
             "language": "nginx",
-            "highlight_lines": "1,2,9,13,15,16",
-            "snippet": "# Zkrácená kostra /etc/nginx/nginx.conf na AlmaLinuxu\nuser nginx;\nworker_processes auto;\nerror_log /var/log/nginx/error.log notice;\n\nevents {\n    worker_connections 1024;\n}\n\nhttp {\n    include       /etc/nginx/mime.types;\n    sendfile      on;\n    include       /etc/nginx/conf.d/*.conf;   # Načtení virtuálních webů\n\n    server {\n        listen       80 default_server;       # Výchozí fallback server!\n        root         /usr/share/nginx/html;\n    }\n}"
+            "highlight_lines": "1,2,3,6,7",
+            "snippet": "user nginx;\nworker_processes auto;\nevents { worker_connections 1024; }\nhttp {\n    include /etc/nginx/mime.types;\n    include /etc/nginx/conf.d/*.conf;\n    server { listen 80 default_server; root /usr/share/nginx/html; }\n}"
           }
         },
-        "teacher_notes": "Čas: 6 min | Praktická poznámka: Instalace na AlmaLinuxu: sudo dnf install -y nginx && sudo nginx -t && sudo systemctl enable --now nginx."
+        "teacher_notes": "Čas: 6 min | Slovníček Apache -> Nginx: <VirtualHost> = server {}, DocumentRoot = root, .htaccess = nepodporuje se (vše centrálně v conf.d). | Instalace na AlmaLinuxu: sudo dnf install -y nginx && sudo nginx -t && sudo systemctl enable --now nginx."
       },
       {
         "id": "slide-www-9",
-        "title": "4. Nginx — virtuální hostitelé server {} a direktiva root",
+        "title": "4. Nginx — blok server {}, root a try_files",
         "type": "code_walkthrough",
         "content": {
           "bullet_points": [
-            "Každý virtuální web má vlastní soubor v <code>/etc/nginx/conf.d/*.conf</code> s blokem <code>server {}</code>.",
-            "<code>root /var/www/web;</code> určuje kořenovou složku webu; každý příkaz v Nginxu <strong>musí končit středníkem <code>;</code></strong>.",
-            "<code>try_files $uri $uri/ =404;</code> ověří existenci souboru, pak složky, a jinak bezpečně vrátí chybu <code>404</code>.",
-            "<strong>Úkol:</strong> Kterými dvěma příkazy bezpečně ověříte a bez výpadku spojení nasadíte změnu v konfiguraci Nginxu?"
+            "<strong>Syntaxe:</strong> Soubory v <code>/etc/nginx/conf.d/*.conf</code>; každý příkaz končí středníkem <code>;</code>.",
+            "<strong>Směrování:</strong> <code>try_files $uri $uri/ =404;</code> ověří soubor či složku, jinak vrátí <code>404</code>."
           ],
           "code": {
             "language": "nginx",
-            "highlight_lines": "3,4,7,11,16",
-            "snippet": "# /etc/nginx/conf.d/web.skola.local.conf\nserver {\n    listen 80;\n    server_name web.skola.local www.web.skola.local;\n\n    # Kořenová složka webu (obdoba DocumentRoot v Apache)\n    root /var/www/web;\n    index index.html index.htm;\n\n    # Bezpečné směrování statických požadavků\n    location / {\n        try_files $uri $uri/ =404;\n    }\n\n    # Samostatné logy pro tento virtuální web\n    access_log /var/log/nginx/web_access.log;\n    error_log  /var/log/nginx/web_error.log;\n}"
+            "highlight_lines": "2,3,4,6,7",
+            "snippet": "server {\n    listen 80;\n    server_name web.skola.local www.web.skola.local;\n    root /var/www/web;\n    index index.html index.htm;\n    location / { try_files $uri $uri/ =404; }\n    access_log /var/log/nginx/web_access.log;\n    error_log  /var/log/nginx/web_error.log;\n}"
           }
         },
-        "teacher_notes": "Čas: 6 min | Odpověď: sudo nginx -t && sudo systemctl reload nginx (reload přenačte konfiguraci bez přerušení probíhajících stahování)."
+        "teacher_notes": "Čas: 6 min | Úkol: Kterými dvěma příkazy bezpečně ověříte a bez výpadku spojení nasadíte změnu v konfiguraci Nginxu? | Vzorová odpověď: sudo nginx -t && sudo systemctl reload nginx (reload přenačte konfiguraci bez přerušení probíhajících stahování)."
       },
       {
         "id": "slide-www-10",
-        "title": "5. Nginx jako Reverse Proxy před aplikačním serverem",
+        "title": "5. Nginx jako Reverse Proxy a SELinux (502)",
         "type": "code_walkthrough",
         "content": {
           "bullet_points": [
-            "Aplikační backend (Node.js na <code>:3000</code>, Python/Gunicorn na <code>:8000</code>) běží jen na <code>127.0.0.1</code> — do sítě vystavíme pouze <strong>Nginx</strong>.",
-            "Nginx zajišťuje <strong>TLS terminaci (HTTPS)</strong>, kompresi, statické soubory i rozkládání zátěže (<code>upstream</code>).",
-            "Hlavičky <code>X-Real-IP</code> a <code>X-Forwarded-Proto</code> předají aplikaci skutečnou IP klienta a informaci o HTTPS.",
-            "<strong>AlmaLinux SELinux past:</strong> Vrací-li Nginx <code>502 Bad Gateway</code>, přestože <code>curl 127.0.0.1:3000</code> funguje, povolte: <code>sudo setsebool -P httpd_can_network_connect 1</code>!"
+            "<strong>Oddělení vrstev:</strong> Aplikace běží na <code>127.0.0.1:3000</code>; Nginx řeší HTTPS a <code>proxy_pass</code>.",
+            "<strong>SELinux (502):</strong> Povolte <code>sudo setsebool -P httpd_can_network_connect 1</code>."
           ],
           "code": {
             "language": "nginx",
-            "highlight_lines": "7,9-12",
-            "snippet": "# /etc/nginx/conf.d/app-proxy.conf\nserver {\n    listen 80;\n    server_name app.skola.local;\n\n    location / {\n        proxy_pass http://127.0.0.1:3000;\n        proxy_http_version 1.1;\n        proxy_set_header Host              $host;\n        proxy_set_header X-Real-IP         $remote_addr;\n        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;\n        proxy_set_header X-Forwarded-Proto $scheme;\n    }\n}"
+            "highlight_lines": "5,6,7,8",
+            "snippet": "server {\n    listen 80;\n    server_name app.skola.local;\n    location / {\n        proxy_pass http://127.0.0.1:3000;\n        proxy_set_header Host              $host;\n        proxy_set_header X-Real-IP         $remote_addr;\n        proxy_set_header X-Forwarded-Proto $scheme;\n    }\n}"
           }
         },
-        "teacher_notes": "Čas: 7 min | Ukázka do výuky: Nechte studenty nasimulovat 502 při vypnutém httpd_can_network_connect a ukázat záznam v /var/log/audit/audit.log nebo /var/log/nginx/error.log."
+        "teacher_notes": "Čas: 7 min | Doplnění konfigurace: Pro WebSockets a úplný řetězec proxy doplňte proxy_http_version 1.1; a proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;. | Ukázka do výuky: Nechte studenty nasimulovat 502 při vypnutém httpd_can_network_connect a ukázat záznam v /var/log/audit/audit.log nebo /var/log/nginx/error.log."
       },
       {
         "id": "slide-www-11",
-        "title": "5. Caddy — minimalistický Caddyfile a automatické HTTPS",
+        "title": "5. Caddy — Caddyfile a automatické HTTPS",
         "type": "code_walkthrough",
         "content": {
           "bullet_points": [
-            "<strong>Caddy</strong> (napsaný v Go; na AlmaLinuxu přes COPR/EPEL) kombinuje statický WWW server a reverse proxy s minimem konfigurace v <code>/etc/caddy/Caddyfile</code>.",
-            "<strong>Automatické HTTPS:</strong> Pro veřejné domény sám přes protokol <strong>ACME</strong> (Let's Encrypt) získá i obnovuje certifikát a přesměruje <code>:80 → :443</code> (+ HTTP/2 a HTTP/3).",
-            "<strong>Veřejná vs. lokální doména:</strong> Pro školní testovací domény <code>*.local</code> přidejte <code>tls internal</code>, protože Let's Encrypt neveřejnou doménu neověří!",
-            "<strong>Srovnání:</strong> Co v Nginxu + Certbotu zabere ~25 řádků a cron, zapíšete v Caddyfile na 3 řádky."
-          ],
-          "code": {
-            "language": "caddyfile",
-            "highlight_lines": "3-5,8-10,13-16",
-            "snippet": "# /etc/caddy/Caddyfile\n# 1) Veřejný statický web (automatický Let's Encrypt TLS certifikát)\nweb.skola.cz {\n    root * /var/www/web\n    file_server\n}\n\n# 2) Veřejná reverse proxy před Node.js aplikací\napp.skola.cz {\n    reverse_proxy 127.0.0.1:3000\n}\n\n# 3) Interní školní doména v laboratoři (vlastní lokální CA)\napp.skola.local {\n    tls internal\n    reverse_proxy 127.0.0.1:3000\n}"
-          }
-        },
-        "teacher_notes": "Čas: 6 min | Poznámka: Pro veřejné ACME ověření musí DNS A/AAAA záznam směřovat na veřejnou IP serveru a porty 80/443 musí být průchozí z internetu."
-      },
-      {
-        "id": "slide-www-12",
-        "title": "5. HTTPS (TLS 1.3), certifikáty a diagnostika chyb",
-        "type": "code_walkthrough",
-        "content": {
-          "bullet_points": [
-            "<strong>3 pilíře HTTPS (port 443/TCP):</strong> <em>Důvěrnost</em> (šifrování), <em>Integrita</em> (ochrana před změnou dat) a <em>Autentizace</em> (X.509 certifikát od důvěryhodné CA).",
-            "<strong>Nasazení v Apache/Nginx:</strong> Automaticky přes <code>sudo certbot --nginx -d web.skola.cz</code> (nebo <code>--apache</code>, 90denní obnova), případně ruční cesty k <code>fullchain.pem</code> a <code>privkey.pem</code>.",
-            "<strong>Rychlá diagnostika:</strong> <code>403</code> = chybí <code>&lt;Directory&gt;</code> / práva <code>+x</code> / SELinux souboru | <code>404</code> = špatný <code>DocumentRoot</code>/<code>root</code> | <code>502</code> = neběží backend nebo SELinux <code>httpd_can_network_connect</code>."
+            "<strong>Auto-HTTPS (ACME):</strong> Veřejné doméně vydá certifikát a přesměruje <code>:80 → :443</code>.",
+            "<strong>Školní lab (*.local):</strong> Pro neveřejnou doménu přidejte <code>tls internal</code> (lokální CA)."
           ],
           "code": {
             "language": "nginx",
-            "highlight_lines": "2,5,6,7",
-            "snippet": "# Ukázka TLS bloku v Nginxu (typicky vygeneruje Certbot)\nserver {\n    listen 443 ssl;\n    http2 on;\n    server_name web.skola.cz;\n\n    ssl_certificate     /etc/letsencrypt/live/web.skola.cz/fullchain.pem;\n    ssl_certificate_key /etc/letsencrypt/live/web.skola.cz/privkey.pem;\n    ssl_protocols       TLSv1.2 TLSv1.3;\n\n    root /var/www/web;\n}"
+            "highlight_lines": "1-3,5-8",
+            "snippet": "web.skola.cz {\n    root * /var/www/web\n    file_server\n}\napp.skola.local {\n    tls internal\n    reverse_proxy 127.0.0.1:3000\n}"
           }
         },
-        "teacher_notes": "Čas: 5 min | Tip: V Apache na AlmaLinuxu vyžaduje HTTPS doinstalaci modulu mod_ssl (sudo dnf install -y mod_ssl)."
+        "teacher_notes": "Čas: 6 min | Podmínka ACME: Veřejný DNS záznam A/AAAA musí směřovat na veřejnou IP serveru a porty 80/443 musí být průchozí z internetu. | Srovnání: Co v Nginxu + Certbotu zabere ~25 řádků a cron, zapíšete v /etc/caddy/Caddyfile na 3 řádky (veřejná proxy: app.skola.cz { reverse_proxy 127.0.0.1:3000 }), včetně HTTP/2 a HTTP/3."
+      },
+      {
+        "id": "slide-www-12",
+        "title": "5. HTTPS (TLS 1.3) a certifikáty (Certbot)",
+        "type": "code_walkthrough",
+        "content": {
+          "bullet_points": [
+            "<strong>3 pilíře HTTPS (443/TCP):</strong> Důvěrnost, integrita a autentizace certifikátem X.509.",
+            "<strong>Certbot:</strong> <code>sudo certbot --nginx -d web.skola.cz</code> (nebo <code>--apache</code>, obnova po 90 dnech)."
+          ],
+          "code": {
+            "language": "nginx",
+            "highlight_lines": "2,3,5,6,7",
+            "snippet": "server {\n    listen 443 ssl;\n    http2 on;\n    server_name web.skola.cz;\n    ssl_certificate     /etc/letsencrypt/live/web.skola.cz/fullchain.pem;\n    ssl_certificate_key /etc/letsencrypt/live/web.skola.cz/privkey.pem;\n    ssl_protocols       TLSv1.2 TLSv1.3;\n    root /var/www/web;\n}"
+          }
+        },
+        "teacher_notes": "Čas: 4 min | Tip: V Apache na AlmaLinuxu vyžaduje HTTPS doinstalaci modulu mod_ssl (sudo dnf install -y mod_ssl). | Častá chyba: Použití veřejného Certbotu na soukromé .local doméně — ACME ověření selže."
+      },
+      {
+        "id": "slide-www-12b",
+        "title": "5. Rychlá diagnostika chyb 403, 404 a 502",
+        "type": "table",
+        "content": {
+          "bullet_points": [
+            "<strong>První kroky:</strong> <code>curl -vI</code> (hlavičky a kód) + <code>tail -f /var/log/{httpd,nginx}/error*</code>."
+          ],
+          "table": {
+            "headers": [
+              "Stavový kód",
+              "Nejčastější příčina na AlmaLinuxu",
+              "Ověření a oprava"
+            ],
+            "rows": [
+              [
+                "403 Forbidden",
+                "Chybí <Directory>, právo +x nebo SELinux kontext",
+                "Require all granted, chmod +x, restorecon -Rv /var/www"
+              ],
+              [
+                "404 Not Found",
+                "Špatný DocumentRoot / root nebo chybí index",
+                "Ověřit cestu na disku a try_files $uri $uri/ =404;"
+              ],
+              [
+                "502 Bad Gateway",
+                "Backend neběží nebo proxy blokuje SELinux",
+                "Ověřit ss -tulpn; setsebool -P httpd_can_network_connect 1"
+              ]
+            ]
+          }
+        },
+        "teacher_notes": "Čas: 3 min | Cvičení: Studenti určí podle kódu a výpisu error_log, zda jde o práva na disku a SELinux (403), překlep v cestě (404), nebo zastavenou aplikaci / vypnutý boolean httpd_can_network_connect (502)."
       },
       {
         "id": "slide-www-13",
@@ -432,10 +450,10 @@ export const SAMPLE_DECKS: Record<string, LectureDeck> = {
         "type": "theory",
         "content": {
           "bullet_points": [
-            "<strong>Apache (httpd):</strong> Sdílený webhosting, tradiční PHP/WordPress nasazení, nutnost lokálních úprav přes <code>.htaccess</code>.",
-            "<strong>Nginx:</strong> Vysoká zátěž, rychlé statické weby, produkční <strong>reverse proxy</strong> a load balancing před aplikačními servery.",
-            "<strong>Caddy:</strong> Rychlé nasazení moderních webových služeb a Docker kontejnerů s bezúdržbovým automatickým HTTPS.",
-            "<strong>Exit Ticket (3 min — zapište volbu + 2 technické důvody):</strong> 1) Školní PHP web se staršími <code>.htaccess</code> pravidly | 2) Zatížené Node.js API na <code>:3000</code> se statikou | 3) Interní Docker nástroj, kde chcete HTTPS za 2 minuty."
+            "<strong>Apache (httpd):</strong> Sdílený hosting, tradiční PHP/WordPress a nutnost <code>.htaccess</code>.",
+            "<strong>Nginx:</strong> Vysoká zátěž, rychlá statika, reverse proxy a load balancing.",
+            "<strong>Caddy:</strong> Moderní služby a Docker s bezúdržbovým automatickým HTTPS.",
+            "<strong>Exit Ticket (3 min — volba + 2 důvody):</strong> 1) PHP web s <code>.htaccess</code> | 2) Zatížené Node API <code>:3000</code> | 3) Docker app s HTTPS za 2 min."
           ]
         },
         "teacher_notes": "Čas: 5 min | Klíč k Exit Ticketu: 1 -> Apache httpd (nativní podpora .htaccess a mod_rewrite), 2 -> Nginx (event-driven výkon pro statiku + robustní proxy_pass), 3 -> Caddy (3řádkový Caddyfile + automatické TLS / tls internal)."
@@ -451,28 +469,35 @@ export const SAMPLE_DECKS: Record<string, LectureDeck> = {
     slides: [
       {
         "id": "slide-www2-1",
-        "title": "1. Klient–server v síti: DNS, TCP/TLS a cesta požadavku",
-        "type": "network_topology",
+        "title": "1. Klient–server: Pořadí kroků v síti",
+        "type": "theory",
         "content": {
           "bullet_points": [
-            "Klient (<code>192.168.10.11</code>) vždy aktivně otevírá spojení na port <code>80/TCP</code> (HTTP) nebo <code>443/TCP</code> (HTTPS).",
-            "Pořadí navázání: překlad <strong>DNS / /etc/hosts</strong> → TCP handshake → (u HTTPS) TLS handshake → HTTP požadavek.",
-            "Statický soubor čte server z disku; dynamický požadavek předává backendu (PHP-FPM, Node.js).",
-            "<strong>Predikce:</strong> Na serveru neběží <code>httpd</code>, ale DNS záznam existuje. Ve kterém kroku diagramu spojení selže?"
-          ],
-          "mermaid_diagram": "sequenceDiagram\n    participant K as PC-01 (192.168.10.11)\n    participant D as DNS / hosts\n    participant S as AlmaLinux (192.168.10.50)\n    participant B as Disk / Backend\n    K->>D: Překlad intranet.skola.local\n    D-->>K: 192.168.10.50\n    K->>S: TCP + TLS + HTTP GET / (Host: intranet.skola.local)\n    S->>B: Čtení /var/www/intranet nebo proxy_pass\n    B-->>S: HTML / JSON\n    S-->>K: HTTP/1.1 200 OK"
+            "Klient otevírá <code>80/TCP</code> (HTTP) nebo <code>443/TCP</code> (HTTPS).",
+            "<strong>Pořadí:</strong> DNS / <code>/etc/hosts</code> → TCP → TLS → HTTP.",
+            "Statické soubory čte server přímo z disku (<code>/var/www/</code>).",
+            "Dynamické požadavky předává backendu (PHP-FPM, Node.js, Python)."
+          ]
         },
-        "teacher_notes": "Čas: 4 min | Otázka pro třídu: Ve kterém kroku spojení selže, když httpd neběží? | Častá chyba: Studenti obviňují DNS, i když překlad proběhl správně. | Vzorová odpověď: DNS vrátí 192.168.10.50, selže až TCP handshake (server vrátí RST — Connection refused)."
+        "teacher_notes": "Čas: 3 min | Otázka pro třídu: Na serveru neběží httpd, ale DNS záznam existuje — ve kterém kroku spojení selže? | Častá chyba: Studenti obviňují DNS, i když překlad proběhl správně. | Vzorová odpověď: DNS vrátí 192.168.10.50; selže až TCP handshake (server vrátí RST — Connection refused)."
       },
       {
         "id": "slide-www2-2",
-        "title": "1. Anatomie HTTP požadavku, odpovědi a stavových kódů",
+        "title": "1. Cesta požadavku: Klient → DNS → Server",
+        "type": "network_topology",
+        "content": {
+          "bullet_points": [],
+          "mermaid_diagram": "sequenceDiagram\n    participant K as PC-01 (192.168.10.11)\n    participant D as DNS / hosts\n    participant S as AlmaLinux (192.168.10.50)\n    participant B as Disk / Backend\n    K->>D: Překlad intranet.skola.local\n    D-->>K: 192.168.10.50\n    K->>S: TCP + TLS + HTTP GET / (Host: intranet.skola.local)\n    S->>B: Čtení /var/www/intranet nebo proxy_pass\n    B-->>S: HTML / JSON\n    S-->>K: HTTP/1.1 200 OK"
+        },
+        "teacher_notes": "Čas: 3 min | Otázka pro třídu: Který účastník diagramu vrací HTML a který jen překládá jméno na IP? | Častá chyba: Záměna role DNS (pouze překlad jména na IP) s HTTP serverem. | Vzorová odpověď: DNS vrátí pouze IP 192.168.10.50; veškerá HTTP komunikace pak probíhá napřímo mezi PC-01 a AlmaLinuxem."
+      },
+      {
+        "id": "slide-www2-3",
+        "title": "1. Anatomie HTTP/1.1 požadavku a odpovědi",
         "type": "code_walkthrough",
         "content": {
           "bullet_points": [
-            "Hlavička <code>Host:</code> v HTTP/1.1 určuje cílovou doménu na sdílené IP adrese serveru.",
-            "Klíčové kódy v labu: <code>200</code> OK, <code>301</code> přesměrování, <code>403</code> práva/SELinux, <code>404</code> cesta, <code>502</code> nedostupný backend.",
-            "<strong>Otázka:</strong> Proč prohlížeč posílá <code>Host: intranet.skola.local</code>, když už navázal spojení na IP <code>192.168.10.50</code>?"
+            "Hlavička <code>Host:</code> rozlišuje více domén na jedné IP."
           ],
           "code": {
             "language": "bash",
@@ -480,37 +505,63 @@ export const SAMPLE_DECKS: Record<string, LectureDeck> = {
             "snippet": "# Požadavek klienta (HTTP Request)\nGET /index.html HTTP/1.1\nHost: intranet.skola.local\nUser-Agent: Mozilla/5.0 (X11; Linux x86_64) Firefox/135.0\n\n# Odpověď serveru (HTTP Response)\nHTTP/1.1 200 OK\nServer: Apache/2.4 (AlmaLinux)\nContent-Type: text/html; charset=utf-8"
           }
         },
-        "teacher_notes": "Čas: 4 min | Otázka pro třídu: K čemu slouží hlavička Host:? | Častá chyba: Studenti se domnívají, že IP adresa jednoznačně určuje jeden web. | Vzorová odpověď: Jeden server s jednou IP adresou hostuje více webů (Name-based VirtualHost) a rozlišuje je právě podle hlavičky Host:."
+        "teacher_notes": "Čas: 4 min | Otázka pro třídu: Proč prohlížeč posílá Host: intranet.skola.local, když už navázal TCP spojení na IP 192.168.10.50? | Častá chyba: Studenti se domnívají, že IP adresa jednoznačně určuje jeden web. | Vzorová odpověď: Jeden server s jednou IP adresou hostuje více webů (Name-based VirtualHost) a rozlišuje je právě podle hlavičky Host:."
       },
       {
-        "id": "slide-www2-3",
-        "title": "2. WWW klienti: Prohlížeče, podíly a diagnostika přes curl",
+        "id": "slide-www2-4",
+        "title": "1. Klíčové stavové kódy HTTP v labu",
+        "type": "theory",
+        "content": {
+          "bullet_points": [
+            "<code>200 OK</code> — požadavek úspěšně odbaven.",
+            "<code>301 Moved</code> — trvalé přesměrování (HTTP → HTTPS).",
+            "<code>403 Forbidden</code> — chybí práva průchodu nebo SELinux kontext.",
+            "<code>404 Not Found</code> — chybný <code>DocumentRoot</code> nebo chybějící soubor.",
+            "<code>502 Bad Gateway</code> — proxy nedosáhne na backend (proces / SELinux)."
+          ]
+        },
+        "teacher_notes": "Čas: 3 min | Otázka pro třídu: Jaký je v labu rozdíl mezi příčinou chyby 403 a 404? | Častá chyba: Studenti při 403 hledají překlep v názvu souboru místo práv a SELinuxu. | Vzorová odpověď: 404 znamená neexistující cestu v DocumentRoot; 403 znamená, že cíl existuje, ale proces serveru k němu nemá oprávnění nebo SELinux kontext."
+      },
+      {
+        "id": "slide-www2-5",
+        "title": "2. WWW klienti: Prohlížeče a nástroje správce",
+        "type": "theory",
+        "content": {
+          "bullet_points": [
+            "<strong>Chrome / Chromium (~65 %)</strong> — jádro Blink, DevTools Network.",
+            "<strong>Safari (~18 %)</strong> — jádro WebKit (macOS / iOS).",
+            "<strong>Microsoft Edge (~5 %)</strong> — jádro Blink.",
+            "<strong>Mozilla Firefox (~3 %)</strong> — jádro Gecko.",
+            "<strong>CLI diagnostika:</strong> <code>curl -I</code> a hlavičky bez cache prohlížeče."
+          ]
+        },
+        "teacher_notes": "Čas: 3 min | Otázka pro třídu: Proč v labu nestačí jen obnovit stránku přes F5 v prohlížeči? | Častá chyba: Prohlížeč vrátí starou verzi nebo přesměrování 301 z lokální cache. | Vzorová odpověď: DevTools → Network (Disable cache) nebo CLI curl -I ukáže skutečnou aktuální odpověď serveru bez mezipaměti."
+      },
+      {
+        "id": "slide-www2-6",
+        "title": "2. Diagnostika přes curl bez záznamu v DNS",
         "type": "terminal_output",
         "content": {
           "bullet_points": [
-            "Grafičtí klienti: <strong>Chrome/Chromium</strong> (~65 %, Blink), <strong>Safari</strong> (~18 %, WebKit), <strong>Edge</strong> (~5 %), <strong>Mozilla Firefox</strong> (~3 %, Gecko).",
-            "V administraci serverů je klíčový CLI klient <code>curl -I</code> a záložka <strong>DevTools → Network</strong> (hlavičky, cache, přesměrování).",
-            "<strong>Úkol:</strong> Jak z terminálu otestuješ nový VirtualHost <code>moodle.skola.local</code> dřív, než správce vytvoří DNS záznam?"
+            "<code>curl -I -H</code> otestuje nový VirtualHost přímo proti IP."
           ],
           "terminal": {
             "command": "curl -I -H \"Host: moodle.skola.local\" http://192.168.10.50",
             "output": "HTTP/1.1 200 OK\nDate: Sun, 29 Nov 2026 20:10:12 GMT\nServer: Apache/2.4.62 (AlmaLinux)\nContent-Type: text/html; charset=UTF-8"
           }
         },
-        "teacher_notes": "Čas: 4 min | Otázka pro třídu: Jak otestuješ VirtualHost bez DNS záznamu? | Častá chyba: Studenti mění globální DNS místo lokálního přepínače curl -H. | Vzorová odpověď: Příkazem curl -I -H \"Host: moodle.skola.local\" http://192.168.10.50 (nebo dočasným záznamem v /etc/hosts)."
+        "teacher_notes": "Čas: 3 min | Otázka pro třídu: Jak z terminálu otestuješ nový VirtualHost moodle.skola.local dřív, než správce vytvoří DNS záznam? | Častá chyba: Studenti mění globální DNS místo lokálního přepínače curl -H. | Vzorová odpověď: Příkazem curl -I -H \"Host: moodle.skola.local\" http://192.168.10.50 (nebo dočasným záznamem v /etc/hosts)."
       },
       {
-        "id": "slide-www2-4",
+        "id": "slide-www2-7",
         "title": "2. WWW servery: Architektura, podíly a uplatnění",
         "type": "table",
         "content": {
-          "bullet_points": [
-            "<strong>Rozhodni:</strong> Proč má smysl nasadit před starší PHP web na Apache ještě Nginx nebo Cloudflare?"
-          ],
+          "bullet_points": [],
           "table": {
             "headers": [
               "WWW server",
-              "Podíl (W3Techs)",
+              "Podíl",
               "Architektura",
               "Typické uplatnění v praxi"
             ],
@@ -518,243 +569,324 @@ export const SAMPLE_DECKS: Record<string, LectureDeck> = {
               [
                 "Nginx",
                 "~34 %",
-                "Event-driven smyčka (C10K)",
-                "Vysoká návštěvnost, statika, reverse proxy, load balancer, kontejnery."
+                "Event-driven (C10K)",
+                "Vysoká zátěž, statika, reverse proxy, kontejnery"
               ],
               [
                 "Apache (httpd)",
                 "~29 %",
-                "Modulární (MPM event/prefork)",
-                "Sdílený webhosting, CMS (WordPress), flexibilní .htaccess."
+                "Modulární (MPM)",
+                "Sdílený hosting, WordPress, .htaccess"
               ],
               [
-                "Cloudflare Server",
+                "Cloudflare",
                 "~23 %",
                 "Edge proxy / CDN",
-                "WAF, ochrana proti DDoS a kešování před cílovým serverem."
+                "WAF, DDoS ochrana a kešování před serverem"
               ],
               [
                 "LiteSpeed",
                 "~13 %",
-                "Event-driven (čte .htaccess)",
-                "Komerční a OpenLiteSpeed hosting s nativním HTTP/3."
+                "Event-driven",
+                "Hosting s HTTP/3 a čtením .htaccess"
               ],
               [
                 "Microsoft IIS",
                 "~5 %",
-                "Integrovaný ve Windows Server",
-                "Firemní intranety, ASP.NET, SSO přes Active Directory."
+                "Windows Server",
+                "Intranety, ASP.NET, Active Directory SSO"
               ],
               [
                 "Caddy",
-                "< 1 % (rostoucí)",
-                "Go (zero-config, ACME)",
-                "Rychlé nasazení interních aplikací a Dockeru s automatickým HTTPS."
+                "< 1 %",
+                "Go (ACME)",
+                "Docker a interní appky s auto HTTPS"
               ]
             ]
           }
         },
-        "teacher_notes": "Čas: 5 min | Otázka pro třídu: Proč dávat Nginx/Cloudflare před Apache? | Častá chyba: Studenti se diví, že součet podílů přesahuje 100 %. | Vzorová odpověď: Řada webů kombinuje Edge/reverse proxy (rychlé odbavení statiky, TLS a DDoS ochrana) před aplikačním Apachem."
+        "teacher_notes": "Čas: 5 min | Otázka pro třídu: Proč má smysl nasadit před starší PHP web na Apache ještě Nginx nebo Cloudflare? | Častá chyba: Studenti se diví, že součet podílů W3Techs přesahuje 100 %. | Vzorová odpověď: Řada webů kombinuje Edge/reverse proxy (rychlé odbavení statiky, TLS a DDoS ochrana) před aplikačním Apachem."
       },
       {
-        "id": "slide-www2-5",
-        "title": "3. Apache (httpd) na AlmaLinuxu: Instalace a cesty",
+        "id": "slide-www2-8",
+        "title": "3. Apache (httpd) na AlmaLinuxu: Cesty a služba",
+        "type": "theory",
+        "content": {
+          "bullet_points": [
+            "Balíček i služba: <code>httpd</code> (na Debianu/Ubuntu <code>apache2</code>).",
+            "Hlavní konfigurace: <code>/etc/httpd/conf/httpd.conf</code>.",
+            "Virtuální hostitelé: <code>/etc/httpd/conf.d/*.conf</code>.",
+            "Logy chyb a přístupů: <code>/var/log/httpd/</code>."
+          ]
+        },
+        "teacher_notes": "Čas: 3 min | Otázka pro třídu: Kde na AlmaLinuxu hledat příčinu chyby, když httpd nejde spustit? | Častá chyba: Studenti hledají /etc/apache2/ nebo /var/log/apache2/. | Vzorová odpověď: Na AlmaLinuxu (RHEL) leží konfigurace v /etc/httpd/ a záznamy v /var/log/httpd/error_log či journalctl -u httpd."
+      },
+      {
+        "id": "slide-www2-9",
+        "title": "3. Instalace httpd a otevření firewalld",
         "type": "terminal_output",
         "content": {
           "bullet_points": [
-            "Na AlmaLinuxu (RHEL) se balíček i služba jmenují <code>httpd</code> (na Debianu/Ubuntu <code>apache2</code>).",
-            "Cesty: <code>/etc/httpd/conf/httpd.conf</code> (hlavní), <code>/etc/httpd/conf.d/*.conf</code> (vhosty), <code>/var/log/httpd/</code> (logy).",
-            "<strong>Predikce:</strong> <code>systemctl status httpd</code> hlásí <code>active</code>, lokální <code>curl localhost</code> funguje, ale z jiného PC v učebně vyprší čas. Kde je chyba?"
+            "Po <code>--permanent</code> je vždy nutné <code>firewall-cmd --reload</code>."
           ],
           "terminal": {
-            "command": "sudo dnf install -y httpd && sudo systemctl enable --now httpd && sudo firewall-cmd --permanent --add-service={http,https} && sudo firewall-cmd --reload && sudo httpd -t",
-            "output": "Created symlink /etc/systemd/system/multi-user.target.wants/httpd.service -> /usr/lib/systemd/system/httpd.service.\nsuccess\nsuccess\nSyntax OK"
+            "command": "sudo dnf install -y httpd && sudo systemctl enable --now httpd",
+            "output": "$ sudo firewall-cmd --permanent --add-service={http,https} && sudo firewall-cmd --reload\nsuccess\n$ sudo httpd -t\nSyntax OK"
           }
         },
-        "teacher_notes": "Čas: 4 min | Otázka pro třídu: Proč spojení ze sítě vyprší, když lokálně web běží? | Častá chyba: Zapomenutý firewall-cmd --reload po --permanent. | Vzorová odpověď: Firewalld na AlmaLinuxu blokuje příchozí porty 80/443, dokud nejsou povoleny a pravidla znovunačtena."
+        "teacher_notes": "Čas: 4 min | Otázka pro třídu: systemctl status httpd hlásí active a curl localhost funguje, ale z jiného PC v učebně vyprší čas. Kde je chyba? | Častá chyba: Zapomenutý firewall-cmd --reload po --permanent. | Vzorová odpověď: Firewalld na AlmaLinuxu blokuje příchozí porty 80/443, dokud nejsou povoleny a pravidla znovunačtena."
       },
       {
-        "id": "slide-www2-6",
-        "title": "3. Labová past na AlmaLinuxu: 403 Forbidden (SELinux a práva)",
+        "id": "slide-www2-10",
+        "title": "3. Past na AlmaLinuxu: 403 a SELinux",
         "type": "terminal_output",
         "content": {
           "bullet_points": [
-            "Weby ukládejte do <code>/var/www/</code> (kontext <code>httpd_sys_content_t</code>), nikdy je nepřesouvejte přes <code>mv</code> z <code>/home</code> (zachová <code>user_home_t</code>).",
-            "Účet <code>apache</code> potřebuje právo průchodu (<code>+x</code>) na všech nadřazených složkách a čtení na souborech.",
-            "<strong>Diagnostika:</strong> Nastavil jsi <code>chmod 755</code> na složce přesunuté z <code>/home/student/web</code>, přesto Apache vrací <code>403</code>. Který příkaz to odhalí a opraví?"
+            "Weby patří do <code>/var/www/</code> — nikdy nepoužívej <code>mv</code> z <code>/home</code>.",
+            "Účet <code>apache</code> potřebuje právo průchodu <code>+x</code> na celé cestě."
           ],
           "terminal": {
             "command": "ls -Zd /var/www/intranet && sudo restorecon -Rv /var/www/intranet",
             "output": "unconfined_u:object_r:user_home_t:s0 /var/www/intranet\nRelabeled /var/www/intranet from ...:user_home_t:s0 to ...:httpd_sys_content_t:s0"
           }
         },
-        "teacher_notes": "Čas: 5 min | Otázka pro třídu: Jaký je rozdíl mezi cp a mv z hlediska SELinux kontextu? | Častá chyba: Studenti vypínají SELinux přes setenforce 0 místo opravy kontextu. | Vzorová odpověď: mv přenese původní kontext user_home_t ze zdrojové složky; diagnostika přes ls -Z a oprava přes restorecon -Rv /var/www/."
-      },
-      {
-        "id": "slide-www2-7",
-        "title": "3. Anatomie /etc/httpd/conf/httpd.conf",
-        "type": "code_walkthrough",
-        "content": {
-          "bullet_points": [
-            "Vlastní weby nevpisujte přímo do <code>httpd.conf</code> — vkládejte je čistě do <code>/etc/httpd/conf.d/*.conf</code>.",
-            "<code>Options -Indexes</code> brání vypsání obsahu složky; výchozí <code>AllowOverride None</code> ignoruje <code>.htaccess</code>.",
-            "<strong>Predikce:</strong> Co uvidí návštěvník na adrese <code>/zalohy/</code>, když chybí <code>index.html</code> a v <code>&lt;Directory&gt;</code> je <code>Options +Indexes</code>?"
-          ],
-          "code": {
-            "language": "apache",
-            "highlight_lines": "2,5,12,15,16,21",
-            "snippet": "# Kořenová složka konfigurace a modulů Apache\nServerRoot \"/etc/httpd\"\n\n# Port, na kterém server naslouchá (lze uvést i IP:8080)\nListen 80\n\n# Uživatelský účet a skupina, pod kterou běží worker procesy\nUser apache\nGroup apache\n\n# Výchozí kořenová složka webových souborů (DocumentRoot)\nDocumentRoot \"/var/www/html\"\n\n<Directory \"/var/www/html\">\n    Options -Indexes +FollowSymLinks   # Zakáže výpis obsahu složky\n    AllowOverride None                 # Ignoruje .htaccess (rychlejší & bezpečnější)\n    Require all granted                # Povolí přístup všem klientům\n</Directory>\n\nDirectoryIndex index.html index.php    # Výchozí soubory v adresáři\nIncludeOptional conf.d/*.conf          # Načte všechny VirtualHost konfigurace"
-          }
-        },
-        "teacher_notes": "Čas: 5 min | Otázka pro třídu: Co se stane při Options +Indexes bez index.html? | Častá chyba: Studenti upravují hlavní httpd.conf a pak se v něm nevyznají. | Vzorová odpověď: Apache vygeneruje veřejný seznam všech souborů ve složce /zalohy/ — bezpečnostní riziko úniku citlivých dat."
-      },
-      {
-        "id": "slide-www2-8",
-        "title": "3. Soubor .htaccess — flexibilita vs. výkonnostní daň",
-        "type": "code_walkthrough",
-        "content": {
-          "bullet_points": [
-            "Mění pravidla přímo v adresáři webu <strong>bez reloadu</strong> <code>httpd</code> — vyžaduje ale <code>AllowOverride All</code>.",
-            "<strong>Výkonnostní daň:</strong> Apache při každém požadavku hledá <code>.htaccess</code> ve všech nadřazených složkách — na vlastním serveru patří pravidla do <code>conf.d/</code>.",
-            "<strong>Diagnostika:</strong> Vložil jsi do <code>.htaccess</code> schválně chybný řádek <code>Nesmysl123</code>, ale web normálně běží (<code>200 OK</code>). Proč?"
-          ],
-          "code": {
-            "language": "apache",
-            "highlight_lines": "2,5-7,10,13-15",
-            "snippet": "# Zákaz zobrazení seznamu souborů, pokud chybí index.html\nOptions -Indexes\n\n# Přesměrování veškerého provozu z HTTP na HTTPS (mod_rewrite)\nRewriteEngine On\nRewriteCond %{HTTPS} !=on\nRewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]\n\n# Vlastní chybová stránka pro nenalezené adresy\nErrorDocument 404 /chyby/404.html\n\n# Omezení přístupu do složky /admin pouze ze školní podsítě\n<RequireAll>\n    Require ip 192.168.10.0/24\n</RequireAll>"
-          }
-        },
-        "teacher_notes": "Čas: 5 min | Otázka pro třídu: Proč neplatný řádek v .htaccess neshodil web chybou 500? | Častá chyba: Studenti ladí regulární výraz v RewriteRule, i když soubor Apache vůbec nečte. | Vzorová odpověď: V nadřazené konfiguraci je AllowOverride None, takže Apache .htaccess zcela ignoruje."
-      },
-      {
-        "id": "slide-www2-9",
-        "title": "3. VirtualHost a DocumentRoot (/etc/httpd/conf.d/)",
-        "type": "code_walkthrough",
-        "content": {
-          "bullet_points": [
-            "Každý web má vlastní <code>ServerName</code>, oddělený <code>DocumentRoot</code> (<code>/var/www/&lt;web&gt;</code>) a samostatné logy.",
-            "<strong>Pravidlo fallbacku:</strong> První načtený VirtualHost v abecedním pořadí obslouží neznámé domény i přímý dotaz na IP adresu.",
-            "<strong>Predikce:</strong> Klient zadá přímo <code>http://192.168.10.50</code> místo domény. Který ze dvou webů v ukázce Apache vrátí?"
-          ],
-          "code": {
-            "language": "apache",
-            "highlight_lines": "2,3,4,15,16,17",
-            "snippet": "# /etc/httpd/conf.d/skola-vhosts.conf\n<VirtualHost *:80>\n    ServerName intranet.skola.local\n    DocumentRoot /var/www/intranet\n\n    <Directory \"/var/www/intranet\">\n        AllowOverride All\n        Require all granted\n    </Directory>\n\n    ErrorLog  /var/log/httpd/intranet_error.log\n    CustomLog /var/log/httpd/intranet_access.log combined\n</VirtualHost>\n\n<VirtualHost *:80>\n    ServerName moodle.skola.local\n    DocumentRoot /var/www/moodle\n</VirtualHost>"
-          }
-        },
-        "teacher_notes": "Čas: 5 min | Otázka pro třídu: Který web dostane klient při přístupu přes IP? | Častá chyba: Studenti očekávají chybu 404. | Vzorová odpověď: Apache vrátí první definovaný VirtualHost (intranet.skola.local), protože slouží jako výchozí (default) fallback."
-      },
-      {
-        "id": "slide-www2-10",
-        "title": "4. Nginx na AlmaLinuxu: Event-driven model a cesty",
-        "type": "terminal_output",
-        "content": {
-          "bullet_points": [
-            "Model <code>1 master + N worker</code> (event-driven): tisíce souběžných spojení s minimální spotřebou RAM.",
-            "Cesty: <code>/etc/nginx/nginx.conf</code> (pozor — obsahuje výchozí <code>server {}</code> na <code>:80</code>!) a <code>/etc/nginx/conf.d/*.conf</code>.",
-            "Nginx <strong>nepodporuje .htaccess</strong> — všechna pravidla jsou centrálně v konfiguraci.",
-            "<strong>Otázka:</strong> Proč tvůrci Nginxu záměrně vynechali podporu <code>.htaccess</code>?"
-          ],
-          "terminal": {
-            "command": "sudo dnf install -y nginx && sudo systemctl enable --now nginx && sudo nginx -t && sudo systemctl reload nginx",
-            "output": "nginx: the configuration file /etc/nginx/nginx.conf syntax is ok\nnginx: configuration file /etc/nginx/nginx.conf test is successful"
-          }
-        },
-        "teacher_notes": "Čas: 4 min | Otázka pro třídu: Proč Nginx nemá .htaccess? | Častá chyba: Konflikt s výchozím blokem server {} v /etc/nginx/nginx.conf na AlmaLinuxu. | Vzorová odpověď: Bez .htaccess nemusí worker při každém požadavku prohledávat disk, což dramaticky zrychluje odezvu a zvyšuje propustnost."
+        "teacher_notes": "Čas: 5 min | Otázka pro třídu: Nastavil jsi chmod 755 na složce přesunuté z /home/student/web, přesto Apache vrací 403. Jaký je rozdíl mezi cp a mv z hlediska SELinuxu? | Častá chyba: Studenti vypínají SELinux přes setenforce 0 místo opravy kontextu. | Vzorová odpověď: mv přenese původní kontext user_home_t ze zdrojové složky; diagnostika přes ls -Z a oprava přes restorecon -Rv /var/www/ (obnoví httpd_sys_content_t)."
       },
       {
         "id": "slide-www2-11",
-        "title": "4. Nginx — konfigurace server {} a direktiva try_files",
-        "type": "code_walkthrough",
+        "title": "3. Pravidla httpd.conf a /etc/httpd/conf.d/",
+        "type": "theory",
         "content": {
           "bullet_points": [
-            "Slovník z Apache: <code>&lt;VirtualHost&gt;</code> → <code>server {}</code>, <code>DocumentRoot</code> → <code>root</code>, <code>ServerName</code> → <code>server_name</code>.",
-            "<code>try_files $uri $uri/ =404;</code> zkusí soubor, pak složku, a když neexistují, vrátí <code>404</code>.",
-            "<strong>Predikce:</strong> Co udělá <code>systemctl reload nginx</code>, pokud zapomeneš středník <code>;</code> na konci řádku <code>root /var/www/web</code>?"
-          ],
-          "code": {
-            "language": "nginx",
-            "highlight_lines": "3,4,7,11,12",
-            "snippet": "# /etc/nginx/conf.d/web.skola.local.conf\nserver {\n    listen 80;                         # TCP port (pro IPv6 také: listen [::]:80;)\n    server_name web.skola.local www.web.skola.local;\n\n    # Kořenová složka webu (obdoba DocumentRoot v Apache)\n    root /var/www/web;\n    index index.html index.htm;\n\n    # Výchozí směrování požadavků\n    location / {\n        try_files $uri $uri/ =404;\n    }\n\n    # Samostatné logy pro tento virtuální web\n    access_log /var/log/nginx/web_access.log;\n    error_log  /var/log/nginx/web_error.log;\n}"
-          }
+            "Vlastní weby patří do <code>conf.d/*.conf</code>, ne do <code>httpd.conf</code>.",
+            "<code>Options -Indexes</code> zakáže veřejný výpis obsahu složky.",
+            "Výchozí <code>AllowOverride None</code> ignoruje soubory <code>.htaccess</code>.",
+            "<code>Require all granted</code> povolí přístup všem klientům."
+          ]
         },
-        "teacher_notes": "Čas: 5 min | Otázka pro třídu: Co se stane při reloadu se syntaktickou chybou? | Častá chyba: Použití restart místo reload + nginx -t. | Vzorová odpověď: reload odmítne neplatnou konfiguraci a ponechá běžet starou verzi bez výpadku webu; restart by službu shodil."
+        "teacher_notes": "Čas: 3 min | Otázka pro třídu: Co uvidí návštěvník na adrese /zalohy/, když chybí index.html a v <Directory> je Options +Indexes? | Častá chyba: Studenti upravují hlavní httpd.conf a pak se v něm nevyznají. | Vzorová odpověď: Apache vygeneruje veřejný seznam všech souborů ve složce /zalohy/ — bezpečnostní riziko úniku citlivých dat."
       },
       {
         "id": "slide-www2-12",
-        "title": "5. Architektura Reverse Proxy: Oddělení backendu od sítě",
-        "type": "network_topology",
+        "title": "3. Anatomie /etc/httpd/conf/httpd.conf",
+        "type": "code_walkthrough",
         "content": {
-          "bullet_points": [
-            "Aplikace (Node.js <code>:3000</code>, Python <code>:8000</code>) naslouchá jen na loopbacku <code>127.0.0.1</code> — veřejně stojí pouze Nginx.",
-            "Nginx přebírá <strong>TLS terminaci (HTTPS)</strong>, statické soubory, kompresi a rozkládání zátěže (<code>upstream</code>).",
-            "<strong>Otázka:</strong> V <code>ss -tulpn</code> běží Node na <code>127.0.0.1:3000</code> a Nginx na <code>0.0.0.0:443</code>. Proč je to bezpečnější než Node přímo na <code>:443</code>?"
-          ],
-          "mermaid_diagram": "flowchart LR\n    K[Klient / Prohlížeč] -->|HTTPS :443| N[Nginx Reverse Proxy\\n0.0.0.0:443]\n    N -->|HTTP loopback\\n127.0.0.1:3000| A[Node.js / Python App\\n127.0.0.1:3000]\n    N -->|Přímo z disku| S[Statika /var/www/assets]"
+          "bullet_points": [],
+          "code": {
+            "language": "apache",
+            "highlight_lines": "1,2,5,7-9,12",
+            "snippet": "ServerRoot \"/etc/httpd\"               # Kořenová složka konfigurace\nListen 80                             # Naslouchací TCP port\nUser apache\nGroup apache\nDocumentRoot \"/var/www/html\"          # Výchozí kořen webu\n<Directory \"/var/www/html\">\n    Options -Indexes +FollowSymLinks  # Zákaz výpisu složky\n    AllowOverride None                # Ignoruje .htaccess\n    Require all granted               # Povolí přístup klientům\n</Directory>\nDirectoryIndex index.html index.php   # Výchozí soubory\nIncludeOptional conf.d/*.conf         # Načte weby v conf.d/"
+          }
         },
-        "teacher_notes": "Čas: 4 min | Otázka pro třídu: Proč nenechat Node.js přímo na :443? | Častá chyba: Aplikace běží pod rootem, aby mohla otevřít port < 1024. | Vzorová odpověď: Node běží bez root práv jen lokálně, TLS a omezení rychlosti/velikosti požadavků řeší odolný Nginx na hranici."
+        "teacher_notes": "Čas: 4 min | Otázka pro třídu: Proč je v hlavní konfiguraci výhodnější výchozí AllowOverride None? | Častá chyba: Povolení AllowOverride All globálně pro celý /var/www/. | Vzorová odpověď: Apache pak při každém požadavku nehledá .htaccess v adresářovém stromu, což zvyšuje výkon i bezpečnost."
       },
       {
         "id": "slide-www2-13",
-        "title": "5. Nginx proxy_pass, hlavičky a SELinux na AlmaLinuxu",
-        "type": "code_walkthrough",
+        "title": "3. Soubor .htaccess: Flexibilita vs. výkon",
+        "type": "theory",
         "content": {
           "bullet_points": [
-            "Bez hlaviček <code>Host</code> a <code>X-Real-IP</code> vidí backend v logu u každého uživatele jen IP <code>127.0.0.1</code>.",
-            "Na AlmaLinuxu povolte odchozí spojení proxy v SELinuxu: <code>sudo setsebool -P httpd_can_network_connect 1</code>.",
-            "<strong>Diagnostika:</strong> <code>curl http://127.0.0.1:3000</code> na serveru funguje, ale prohlížeč přes Nginx vrací <code>502 Bad Gateway</code>. Které 2 příkazy spustíš?"
-          ],
-          "code": {
-            "language": "nginx",
-            "highlight_lines": "7,8,9,10,11,12",
-            "snippet": "# /etc/nginx/conf.d/app-proxy.conf\nserver {\n    listen 80;\n    server_name app.skola.local;\n\n    location / {\n        proxy_pass http://127.0.0.1:3000;\n        proxy_http_version 1.1;\n        proxy_set_header Host              $host;\n        proxy_set_header X-Real-IP         $remote_addr;\n        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;\n        proxy_set_header X-Forwarded-Proto $scheme;\n    }\n}"
-          }
+            "Mění pravidla v adresáři <strong>bez reloadu</strong> služby <code>httpd</code>.",
+            "Vyžaduje <code>AllowOverride All</code> v konfiguraci <code>&lt;Directory&gt;</code>.",
+            "<strong>Výkonnostní daň:</strong> Apache hledá <code>.htaccess</code> při každém požadavku.",
+            "Na vlastním serveru dávej pravidla přímo do <code>conf.d/*.conf</code>."
+          ]
         },
-        "teacher_notes": "Čas: 5 min | Otázka pro třídu: Jak diagnostikovat 502 na AlmaLinuxu? | Častá chyba: Studenti hledají chybu v aplikaci místo SELinuxu a error_log. | Vzorová odpověď: 1) tail /var/log/nginx/error.log (Permission denied), 2) getsebool httpd_can_network_connect -> zapnout přes setsebool -P httpd_can_network_connect 1."
+        "teacher_notes": "Čas: 3 min | Otázka pro třídu: Vložil jsi do .htaccess schválně chybný řádek Nesmysl123, ale web normálně běží (200 OK). Proč? | Častá chyba: Studenti ladí regulární výraz v RewriteRule, i když soubor Apache vůbec nečte. | Vzorová odpověď: V nadřazené konfiguraci je AllowOverride None, takže Apache .htaccess zcela ignoruje."
       },
       {
         "id": "slide-www2-14",
-        "title": "6. HTTPS (TLS 1.3), certifikáty X.509 a Let's Encrypt",
+        "title": "3. Ukázka .htaccess: Přesměrování a omezení",
+        "type": "code_walkthrough",
+        "content": {
+          "bullet_points": [],
+          "code": {
+            "language": "apache",
+            "highlight_lines": "1,3-5,7,9-11",
+            "snippet": "Options -Indexes\n# Přesměrování HTTP -> HTTPS (mod_rewrite)\nRewriteEngine On\nRewriteCond %{HTTPS} !=on\nRewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]\n# Vlastní chybová stránka 404\nErrorDocument 404 /chyby/404.html\n# Omezení přístupu do /admin na školní podsíť\n<RequireAll>\n    Require ip 192.168.10.0/24\n</RequireAll>"
+          }
+        },
+        "teacher_notes": "Čas: 3 min | Otázka pro třídu: Co dělá příznak [L,R=301] u RewriteRule a kdy použít R=302? | Častá chyba: Nasazení R=301 při testování — prohlížeč si přesměrování trvale nakešuje. | Vzorová odpověď: L ukončí zpracování dalších pravidel, R=301 vrátí trvalé přesměrování (pro testování je bezpečnější dočasné R=302)."
+      },
+      {
+        "id": "slide-www2-15",
+        "title": "3. VirtualHost: Více webů na jedné IP",
+        "type": "theory",
+        "content": {
+          "bullet_points": [
+            "Domény na společné IP rozlišuje direktiva <code>ServerName</code>.",
+            "Každý web má izolovaný <code>DocumentRoot</code> (<code>/var/www/&lt;web&gt;</code>) a logy.",
+            "<strong>Fallback:</strong> První načtený VirtualHost obslouží neznámou doménu i IP."
+          ]
+        },
+        "teacher_notes": "Čas: 3 min | Otázka pro třídu: Klient zadá přímo http://192.168.10.50 místo domény. Který ze dvou webů Apache vrátí? | Častá chyba: Studenti očekávají chybu 404. | Vzorová odpověď: Apache vrátí první definovaný VirtualHost v abecedním pořadí souborů (intranet.skola.local), protože slouží jako výchozí fallback."
+      },
+      {
+        "id": "slide-www2-16",
+        "title": "3. /etc/httpd/conf.d/skola-vhosts.conf",
+        "type": "code_walkthrough",
+        "content": {
+          "bullet_points": [],
+          "code": {
+            "language": "apache",
+            "highlight_lines": "2,3,5-6,12,13",
+            "snippet": "<VirtualHost *:80>\n    ServerName intranet.skola.local\n    DocumentRoot /var/www/intranet\n    <Directory \"/var/www/intranet\">\n        AllowOverride All\n        Require all granted\n    </Directory>\n    ErrorLog  /var/log/httpd/intranet_error.log\n    CustomLog /var/log/httpd/intranet_access.log combined\n</VirtualHost>\n<VirtualHost *:80>\n    ServerName moodle.skola.local\n    DocumentRoot /var/www/moodle\n</VirtualHost>"
+          }
+        },
+        "teacher_notes": "Čas: 4 min | Otázka pro třídu: Proč má intranet.skola.local vlastní blok <Directory> s AllowOverride All, zatímco moodle ho na ukázce nemá? | Častá chyba: Opomenutí oprávnění u nového DocumentRoot mimo /var/www/html. | Vzorová odpověď: Každý adresář mimo výchozí /var/www/html by měl mít explicitně definovaná pravidla Options, AllowOverride a Require."
+      },
+      {
+        "id": "slide-www2-17",
+        "title": "4. Nginx: Event-driven model a cesty",
+        "type": "theory",
+        "content": {
+          "bullet_points": [
+            "Model <code>1 master + N worker</code> (tisíce spojení s nízkou RAM).",
+            "Hlavní soubor: <code>/etc/nginx/nginx.conf</code> (obsahuje výchozí <code>server {}</code>).",
+            "Virtuální weby: <code>/etc/nginx/conf.d/*.conf</code>.",
+            "<strong>Bez .htaccess:</strong> Veškerá pravidla leží centrálně v konfiguraci."
+          ]
+        },
+        "teacher_notes": "Čas: 3 min | Otázka pro třídu: Proč tvůrci Nginxu záměrně vynechali podporu .htaccess? | Častá chyba: Konflikt s výchozím blokem server {} v /etc/nginx/nginx.conf na AlmaLinuxu. | Vzorová odpověď: Bez .htaccess nemusí worker při každém požadavku prohledávat disk, což dramaticky zrychluje odezvu a zvyšuje propustnost."
+      },
+      {
+        "id": "slide-www2-18",
+        "title": "4. Instalace Nginx a bezpečný reload",
         "type": "terminal_output",
         "content": {
           "bullet_points": [
-            "<strong>3 pilíře HTTPS (port 443):</strong> důvěrnost (šifrování), integrita dat a autentizace serveru certifikátem X.509 od CA.",
-            "<strong>Let's Encrypt (Certbot):</strong> zdarma na 90 dní s automatickou obnovou přes protokol <strong>ACME</strong> (vyžaduje veřejně dostupnou doménu na <code>:80/:443</code>).",
-            "<strong>Predikce:</strong> Zkusíš ve školní učebně vystavit Let's Encrypt certifikát pro <code>intranet.skola.local</code>. Proč ACME selže?"
+            "Před <code>reload</code> vždy ověř syntaxi příkazem <code>nginx -t</code>."
+          ],
+          "terminal": {
+            "command": "sudo dnf install -y nginx && sudo systemctl enable --now nginx",
+            "output": "$ sudo nginx -t && sudo systemctl reload nginx\nnginx: the configuration file /etc/nginx/nginx.conf syntax is ok\nnginx: configuration file /etc/nginx/nginx.conf test is successful"
+          }
+        },
+        "teacher_notes": "Čas: 3 min | Otázka pro třídu: Co udělá systemctl reload nginx, pokud zapomeneš středník ; na konci řádku root /var/www/web? | Častá chyba: Použití restart místo reload + nginx -t. | Vzorová odpověď: reload odmítne neplatnou konfiguraci a ponechá běžet starou verzi bez výpadku webu; restart by službu shodil."
+      },
+      {
+        "id": "slide-www2-19",
+        "title": "4. Nginx vs. Apache: Překlad direktiv",
+        "type": "theory",
+        "content": {
+          "bullet_points": [
+            "<code>&lt;VirtualHost&gt;</code> → <code>server {}</code>",
+            "<code>DocumentRoot</code> → <code>root</code>",
+            "<code>ServerName</code> → <code>server_name</code>",
+            "<code>try_files $uri $uri/ =404;</code> — soubor → složka → <code>404</code>."
+          ]
+        },
+        "teacher_notes": "Čas: 3 min | Otázka pro třídu: Jakým směrem vyhodnocuje Nginx direktivu try_files $uri $uri/ /index.html? | Častá chyba: Zapomenutý středník na konci řádku nebo chybějící =404 fallback. | Vzorová odpověď: Nejprve hledá přesný soubor ($uri), pak složku ($uri/), nakonec vrátí 404 (u SPA přesměruje na /index.html)."
+      },
+      {
+        "id": "slide-www2-20",
+        "title": "4. /etc/nginx/conf.d/web.skola.local.conf",
+        "type": "code_walkthrough",
+        "content": {
+          "bullet_points": [],
+          "code": {
+            "language": "nginx",
+            "highlight_lines": "2,3,4,8",
+            "snippet": "server {\n    listen 80;                        # IPv6: listen [::]:80;\n    server_name web.skola.local www.web.skola.local;\n    root /var/www/web;                # Obdoba DocumentRoot\n    index index.html index.htm;\n\n    location / {\n        try_files $uri $uri/ =404;    # Soubor -> složka -> 404\n    }\n\n    access_log /var/log/nginx/web_access.log;\n    error_log  /var/log/nginx/web_error.log;\n}"
+          }
+        },
+        "teacher_notes": "Čas: 4 min | Otázka pro třídu: K čemu slouží řádky access_log a error_log uvnitř bloku server {}? | Častá chyba: Hledání logů konkrétního webu jen v globálním /var/log/nginx/error.log. | Vzorová odpověď: Oddělí záznamy každého virtuálního webu do vlastních souborů pro snazší diagnostiku."
+      },
+      {
+        "id": "slide-www2-21",
+        "title": "5. Architektura Reverse Proxy",
+        "type": "network_topology",
+        "content": {
+          "bullet_points": [
+            "Aplikace naslouchá jen na loopbacku <code>127.0.0.1:3000</code>.",
+            "Nginx řeší HTTPS, statiku, kompresi a <code>upstream</code>."
+          ],
+          "mermaid_diagram": "flowchart LR\n    K[Klient / Prohlížeč] -->|HTTPS :443| N[Nginx Reverse Proxy :443]\n    N -->|HTTP 127.0.0.1:3000| A[Node / Python App :3000]\n    N -->|Z disku| S[Statika /var/www/assets]"
+        },
+        "teacher_notes": "Čas: 4 min | Otázka pro třídu: V ss -tulpn běží Node na 127.0.0.1:3000 a Nginx na 0.0.0.0:443. Proč je to bezpečnější než Node přímo na :443? | Častá chyba: Aplikace běží pod rootem, aby mohla otevřít port < 1024. | Vzorová odpověď: Node běží bez root práv jen lokálně, TLS terminaci a omezení rychlosti/velikosti požadavků řeší odolný Nginx na hranici."
+      },
+      {
+        "id": "slide-www2-22",
+        "title": "5. Proxy hlavičky a SELinux (502 Bad Gateway)",
+        "type": "terminal_output",
+        "content": {
+          "bullet_points": [
+            "Bez <code>Host</code> a <code>X-Real-IP</code> vidí backend jen <code>127.0.0.1</code>.",
+            "AlmaLinux vyžaduje povolení odchozího spojení v SELinuxu."
+          ],
+          "terminal": {
+            "command": "getsebool httpd_can_network_connect && sudo setsebool -P httpd_can_network_connect 1",
+            "output": "httpd_can_network_connect --> off"
+          }
+        },
+        "teacher_notes": "Čas: 4 min | Otázka pro třídu: curl http://127.0.0.1:3000 na serveru funguje, ale prohlížeč přes Nginx vrací 502 Bad Gateway. Které 2 příkazy spustíš? | Častá chyba: Studenti hledají chybu v aplikaci místo SELinuxu a error_log. | Vzorová odpověď: 1) tail /var/log/nginx/error.log (Permission denied), 2) getsebool httpd_can_network_connect -> zapnout přes sudo setsebool -P httpd_can_network_connect 1."
+      },
+      {
+        "id": "slide-www2-23",
+        "title": "5. /etc/nginx/conf.d/app-proxy.conf",
+        "type": "code_walkthrough",
+        "content": {
+          "bullet_points": [],
+          "code": {
+            "language": "nginx",
+            "highlight_lines": "6-11",
+            "snippet": "server {\n    listen 80;\n    server_name app.skola.local;\n\n    location / {\n        proxy_pass http://127.0.0.1:3000;\n        proxy_http_version 1.1;\n        proxy_set_header Host              $host;\n        proxy_set_header X-Real-IP         $remote_addr;\n        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;\n        proxy_set_header X-Forwarded-Proto $scheme;\n    }\n}"
+          }
+        },
+        "teacher_notes": "Čas: 4 min | Otázka pro třídu: Proč předáváme hlavičku X-Forwarded-Proto $scheme? | Častá chyba: Aplikace za TLS proxy generuje odkazy s http:// místo https://. | Vzorová odpověď: Backend sám komunikuje s proxy jen přes HTTP, proto potřebuje vědět, zda klient původně přišel po HTTPS."
+      },
+      {
+        "id": "slide-www2-24",
+        "title": "6. HTTPS (TLS 1.3), X.509 a Let's Encrypt",
+        "type": "theory",
+        "content": {
+          "bullet_points": [
+            "<strong>3 pilíře HTTPS (:443):</strong> důvěrnost, integrita a autentizace serveru.",
+            "Identitu ověřuje certifikát <code>X.509</code> od důvěryhodné CA.",
+            "<strong>Let's Encrypt:</strong> certifikáty zdarma na 90 dní (protokol <code>ACME</code>).",
+            "ACME vyžaduje veřejnou doménu dostupnou na <code>:80/:443</code>."
+          ]
+        },
+        "teacher_notes": "Čas: 4 min | Otázka pro třídu: Jaké 3 bezpečnostní vlastnosti zaručuje TLS oproti čistému HTTP? | Častá chyba: Záměna šifrování za ověření identity — self-signed certifikát šifruje, ale nedokazuje totožnost důvěryhodně. | Vzorová odpověď: Důvěrnost (šifrování), integritu dat (MAC/AEAD) a autentizaci serveru certifikátem od CA."
+      },
+      {
+        "id": "slide-www2-25",
+        "title": "6. Nasazení TLS přes Certbot",
+        "type": "terminal_output",
+        "content": {
+          "bullet_points": [
+            "Na neveřejné doméně <code>*.skola.local</code> ověření ACME selže."
           ],
           "terminal": {
             "command": "sudo certbot --nginx -d web.skola.cz && curl -I https://web.skola.cz",
             "output": "Successfully received certificate.\nDeploying certificate to /etc/nginx/conf.d/web.skola.cz.conf\nHTTP/2 200\nstrict-transport-security: max-age=31536000"
           }
         },
-        "teacher_notes": "Čas: 5 min | Otázka pro třídu: Proč Certbot selže na .local doméně? | Častá chyba: Studenti se snaží použít veřejnou CA pro soukromou školní doménu. | Vzorová odpověď: Doména .local není veřejná a servery Let's Encrypt se nedokážou připojit do školní LAN pro ověření vlastnictví — v labu použijeme interní CA nebo self-signed."
+        "teacher_notes": "Čas: 4 min | Otázka pro třídu: Zkusíš ve školní učebně vystavit Let's Encrypt certifikát pro intranet.skola.local. Proč ACME selže? | Častá chyba: Studenti se snaží použít veřejnou CA pro soukromou školní doménu. | Vzorová odpověď: Doména .local není veřejná a servery Let's Encrypt se nedokážou připojit do školní LAN pro ověření vlastnictví — v labu použijeme interní CA nebo self-signed."
       },
       {
-        "id": "slide-www2-15",
-        "title": "6. Caddy — Caddyfile a automatické HTTPS v praxi",
+        "id": "slide-www2-26",
+        "title": "6. Caddy: Caddyfile a automatické HTTPS",
         "type": "code_walkthrough",
         "content": {
           "bullet_points": [
-            "Moderní server v Go (<code>/etc/caddy/Caddyfile</code>): automatické ACME HTTPS, přesměrování <code>80 → 443</code> i <code>HTTP/3</code> v základu.",
-            "Pro školní lab (<code>*.skola.local</code> za NATem) stačí do bloku přidat jediný řádek <code>tls internal</code>.",
-            "<strong>Porovnání:</strong> Caddy zvládne HTTPS proxy na 3 řádcích místo ~25 řádků v Nginxu + Certbotu. Kdy přesto zvolíš Nginx?"
+            "Go server: auto ACME HTTPS, <code>80→443</code> i HTTP/3 v základu.",
+            "Pro školní <code>*.skola.local</code> za NATem stačí <code>tls internal</code>."
           ],
           "code": {
             "language": "nginx",
-            "highlight_lines": "3,4,5,9,10",
-            "snippet": "# /etc/caddy/Caddyfile\n# 1) Statický web s automatickým HTTPS (v labu pro .local přidej: tls internal)\nweb.skola.cz {\n    root * /var/www/web\n    file_server\n}\n\n# 2) Reverse proxy před lokální aplikací (automatické TLS + hlavičky)\napp.skola.cz {\n    reverse_proxy 127.0.0.1:3000\n}"
+            "highlight_lines": "2-4,6-7",
+            "snippet": "# /etc/caddy/Caddyfile\nweb.skola.cz {                    # Statický web s auto HTTPS\n    root * /var/www/web\n    file_server\n}\napp.skola.cz {                    # Reverse proxy (v labu přidej: tls internal)\n    reverse_proxy 127.0.0.1:3000\n}"
           }
         },
-        "teacher_notes": "Čas: 4 min | Otázka pro třídu: Kdy zvolit Nginx místo Caddy? | Častá chyba: Zapomenuté tls internal na neveřejné doméně v labu. | Vzorová odpověď: Nginx vítězí při extrémním ladění výkonu, pokročilém kešování/rate-limitingu, velkých enterprise týmech a starších ekosystémech."
+        "teacher_notes": "Čas: 4 min | Otázka pro třídu: Caddy zvládne HTTPS proxy na 3 řádcích místo ~25 řádků v Nginxu + Certbotu. Kdy přesto zvolíš Nginx? | Častá chyba: Zapomenuté tls internal na neveřejné doméně v labu. | Vzorová odpověď: Nginx vítězí při extrémním ladění výkonu, pokročilém kešování/rate-limitingu, velkých enterprise týmech a starších ekosystémech."
       },
       {
-        "id": "slide-www2-16",
+        "id": "slide-www2-27",
         "title": "7. Rozhodovací matice: Apache vs. Nginx vs. Caddy",
         "type": "table",
         "content": {
-          "bullet_points": [
-            "<strong>Skupinový úkol (5 min):</strong> Vyber a obhaj server pro: (A) školní WordPress vyžadující <code>.htaccess</code>, (B) zátěžové Node.js API v kontejneru, (C) rychlou interní webovou aplikaci v labu s HTTPS bez Certbotu."
-          ],
+          "bullet_points": [],
           "table": {
             "headers": [
               "Server",
@@ -766,25 +898,39 @@ export const SAMPLE_DECKS: Record<string, LectureDeck> = {
               [
                 "Apache (httpd)",
                 "Sdílený hosting, starší PHP/CMS",
-                "Podpora .htaccess, obrovské množství modulů",
-                "Vyšší režie paměti při tisícovkách spojení"
+                "Podpora .htaccess, bohaté moduly",
+                "Vyšší RAM při tisícovkách spojení"
               ],
               [
                 "Nginx",
-                "Produkční proxy, statika, vysoká zátěž",
-                "Event-driven výkon, nízká RAM, pokročilý load balancing",
-                "Žádný .htaccess, ruční nastavení Certbotu pro TLS"
+                "Produkční proxy, statika, zátěž",
+                "Event-driven výkon, load balancing",
+                "Žádný .htaccess, ruční Certbot"
               ],
               [
                 "Caddy",
-                "Kontejnery, microservices, rychlý lab",
-                "Plně automatické HTTPS (ACME / tls internal), 3řádkový config",
-                "Menší rozšíření v klasických enterprise instalacích"
+                "Kontejnery, microservices, lab",
+                "Auto HTTPS (ACME / tls internal)",
+                "Menší rozšíření v enterprise"
               ]
             ]
           }
         },
-        "teacher_notes": "Čas: 6 min | Otázka pro třídu: Obhajoba 3 scénářů (A, B, C). | Častá chyba: Odpověď „Nginx je vždy nejlepší“. | Vzorová odpověď: (A) Apache kvůli .htaccess; (B) Nginx pro vysokou zátěž a ladění proxy; (C) Caddy s tls internal pro minimální údržbu."
+        "teacher_notes": "Čas: 3 min | Otázka pro třídu: Který řádek tabulky rozhoduje při nasazení starší PHP aplikace od externího dodavatele? | Častá chyba: Záměna univerzálního výkonu za kompatibilitu s .htaccess. | Vzorová odpověď: Pokud aplikace spoléhá na přepis pravidel v .htaccess, nejjednodušší a nejbezpečnější volbou je Apache (httpd)."
+      },
+      {
+        "id": "slide-www2-28",
+        "title": "7. Skupinový úkol: Vyber a obhaj server (5 min)",
+        "type": "theory",
+        "content": {
+          "bullet_points": [
+            "Vyber a obhaj vhodný WWW server pro 3 scénáře:",
+            "<strong>(A)</strong> Školní WordPress vyžadující <code>.htaccess</code>",
+            "<strong>(B)</strong> Zátěžové Node.js API v kontejneru",
+            "<strong>(C)</strong> Interní aplikace v labu s HTTPS bez Certbotu"
+          ]
+        },
+        "teacher_notes": "Čas: 5 min | Otázka pro třídu: Obhajoba 3 scénářů (A, B, C). | Častá chyba: Odpověď „Nginx je vždy nejlepší“. | Vzorová odpověď: (A) Apache kvůli .htaccess; (B) Nginx pro vysokou zátěž a ladění proxy; (C) Caddy s tls internal pro minimální údržbu."
       }
     ]
   }

@@ -143,8 +143,8 @@ const blockRenderers: Record<Exclude<keyof SlideContent, 'blocks_style'>, Compon
     const table = slide.content.table;
     if (slide.type !== 'table' || !table?.headers?.length) return null;
     return (
-      <div className="w-full flex-1 flex flex-col items-center justify-center pb-2 overflow-y-auto">
-        <div className="w-full max-w-4xl rounded-2xl overflow-hidden shadow-[0_4px_20px_rgba(0,0,0,0.15)] border border-[var(--border-subtle)]">
+      <div className="w-full flex-1 min-h-0 flex flex-col items-center pb-2 overflow-y-auto">
+        <div className="w-full max-w-4xl my-auto rounded-2xl overflow-hidden shadow-[0_4px_20px_rgba(0,0,0,0.15)] border border-[var(--border-subtle)]">
           <table className="w-full text-[13px] border-collapse bg-[var(--bg-surface)]">
             <thead>
               <tr style={{ backgroundColor: 'var(--primary)', color: 'var(--primary-text-on)' }}>

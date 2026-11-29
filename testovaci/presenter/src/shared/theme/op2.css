@@ -207,6 +207,59 @@ ul[data-bullet-markers="hidden"] > li::marker {
   height: auto;
 }
 
+/* V React náhledu (.op2-stage) musí být padding odvozen od šířky samotného snímku (cqw),
+   nikoliv od šířky rodiče (.op2-stage), jinak na širokých monitorech ukrajuje výšku obsahu. */
+.op2-stage .op2-slide {
+  padding: 0;
+}
+
+.fixed .op2-stage .op2-slide {
+  width: min(100%, calc(100cqh * 16 / 9));
+}
+
+.op2-stage .op2-slide .op2-heading {
+  margin: 3.1cqw 4.8cqw 1.5cqw 4.8cqw;
+}
+
+.op2-stage .op2-slide .op2-heading h2 {
+  font-size: clamp(18px, 3.6cqw, 44px);
+}
+
+.op2-stage .op2-slide .op2-content {
+  padding: 3.1cqw 4.8cqw 7.2cqw 4.8cqw;
+  gap: 1.4cqw;
+  font-size: clamp(12px, 2.2cqw, 25px);
+}
+
+.op2-stage .op2-slide .op2-heading + .op2-content {
+  padding-top: 0;
+}
+
+.op2-stage .op2-slide .op2-content .panel.p-4 {
+  padding: 1.35cqw 1.6cqw;
+}
+
+.op2-stage .op2-slide .op2-content pre,
+.op2-stage .op2-slide .op2-content pre code,
+.op2-stage .op2-slide .op2-content table {
+  font-size: clamp(11px, 1.46cqw, 18.5px);
+  line-height: 1.38;
+}
+
+.op2-stage .op2-slide .op2-content li code,
+.op2-stage .op2-slide .op2-content p code {
+  font-size: 0.88em;
+}
+
+.op2-stage .op2-slide .op2-content th,
+.op2-stage .op2-slide .op2-content td {
+  padding: 0.42em 0.8em;
+}
+
+.op2-stage .op2-slide .op2-content svg {
+  max-height: 27cqw;
+}
+
 .op2-slide .op2-content iframe {
   background: #fff;
 }
@@ -227,8 +280,17 @@ ul[data-bullet-markers="hidden"] > li::marker {
 .op2-slide .hljs-keyword,
 .op2-slide .hljs-selector-tag,
 .op2-slide .hljs-built_in,
-.op2-slide .hljs-title {
+.op2-slide .hljs-title,
+.op2-slide .hljs-attr,
+.op2-slide .hljs-variable,
+.op2-slide .hljs-meta {
   color: #125c94;
+}
+
+.op2-slide .hljs-tag,
+.op2-slide .hljs-name,
+.op2-slide .hljs-section {
+  color: #9a3412;
 }
 
 .op2-slide .hljs-string,
@@ -445,6 +507,10 @@ ul[data-bullet-markers="hidden"] > li::marker {
 }
 
 /* Úprava Mermaid diagramů pro OP2 šablonu (jak světlou, tak modrou) */
+.reveal .op2-slide .mermaid {
+  line-height: 1.2;
+}
+
 .op2-slide .mermaid svg {
   overflow: visible !important;
 }
