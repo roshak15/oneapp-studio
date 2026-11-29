@@ -507,7 +507,8 @@ export function SlideContentBlocks({
     const primary = slide.primaryBlocks || [];
     const secondary = slide.secondaryBlocks || [];
     const useTwoCol =
-      (slide.layout === 'split_2col' || secondary.length > 0) && secondary.length > 0;
+      slide.layout === 'split_2col' && primary.length > 0 && secondary.length > 0;
+    const singleColumnBlocks = useTwoCol ? primary : [...primary, ...secondary];
 
     if (useTwoCol) {
       return (
@@ -531,7 +532,7 @@ export function SlideContentBlocks({
 
     return (
       <div className="w-full space-y-3" data-slide-layout={slide.layout || 'single_column'}>
-        {primary.map((blk, idx) =>
+        {singleColumnBlocks.map((blk, idx) =>
           renderCanonicalBlock(blk, idx, effectiveMarkers, mermaidTheme)
         )}
       </div>

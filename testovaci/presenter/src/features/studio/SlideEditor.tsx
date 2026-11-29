@@ -796,20 +796,182 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
                       aria-label="Typ snímku"
                       value={activeSlide.type}
                       onChange={(e) => {
-                        if (isSlideType(e.target.value)) {
-                          const newType = e.target.value;
-                          const newDef = getSlideDefinition(newType);
-                          const newContentBase = newDef.createContent();
-                          handleUpdateActiveSlide({ 
-                            ...activeSlide, 
+                        if (!isSlideType(e.target.value)) return;
+                        const newType: SlideType = e.target.value;
+                        const newDef = getSlideDefinition(newType);
+                        const newContentBase = newDef.createContent();
+                        const nextContent = { ...newContentBase, ...activeSlide.content };
+
+                        if (
+                          Array.isArray(activeSlide.primaryBlocks) ||
+                          Array.isArray(activeSlide.secondaryBlocks)
+                        ) {
+                          const allBlocks: ContentBlock[] = [
+                            ...(activeSlide.primaryBlocks || []),
+                            ...(activeSlide.secondaryBlocks || []),
+                          ];
+
+                          if (newType === 'blocks') {
+                            const nextSlide: Slide = {
+                              ...activeSlide,
+                              type: 'blocks',
+                              layout: 'grid_cards',
+                              content: nextContent,
+                            };
+                            delete nextSlide.primaryBlocks;
+                            delete nextSlide.secondaryBlocks;
+                            handleUpdateActiveSlide(nextSlide);
+                            return;
+                          }
+
+                          let nextLayout: SlideLayout = 'single_column';
+                          let nextPrimary: ContentBlock[];
+
+                          if (newType === 'table') {
+                            nextLayout = 'table_focus';
+                            const existingTables = allBlocks.filter((b) => b.kind === 'table');
+                            if (existingTables.length > 0) {
+                              nextPrimary = existingTables;
+                            } else {
+                              const tbl = activeSlide.content.table ?? {
+                                headers: ['Sloupec 1', 'Sloupec 2'],
+                                rows: [['Hodnota 1', 'Hodnota 2']],
+                              };
+                              nextPrimary = [
+                                {
+                                  id: createId('blk'),
+                                  kind: 'table',
+                                  headers: [...tbl.headers],
+                                  rows: tbl.rows.map((r) => [...r]),
+                                },
+                              ];
+                            }
+                            const firstTbl = nextPrimary[0];
+                            if (firstTbl && firstTbl.kind === 'table') {
+                              nextContent.table = {
+                                headers: [...firstTbl.headers],
+                                rows: firstTbl.rows.map((r) => [...r]),
+                              };
+                            }
+                          } else if (newType === 'code_walkthrough') {
+                            nextLayout = 'code_focus';
+                            const existingCode = allBlocks.filter((b) => b.kind === 'code');
+                            nextPrimary =
+                              existingCode.length > 0
+                                ? existingCode
+                                : [
+                                    {
+                                      id: createId('blk'),
+                                      kind: 'code',
+                                      language: nextContent.code?.language || 'bash',
+                                      snippet: nextContent.code?.snippet || '# Ukázka kódu\n',
+                                    },
+                                  ];
+                          } else if (newType === 'terminal_output') {
+                            const existingTerm = allBlocks.filter((b) => b.kind === 'terminal');
+                            nextPrimary =
+                              existingTerm.length > 0
+                                ? existingTerm
+                                : [
+                                    {
+                                      id: createId('blk'),
+                                      kind: 'terminal',
+                                      command: nextContent.terminal?.command || 'ls -la',
+                                      output: nextContent.terminal?.output || '',
+                                    },
+                                  ];
+                          } else if (newType === 'network_topology') {
+                            const existingMermaid = allBlocks.filter((b) => b.kind === 'mermaid');
+                            nextPrimary =
+                              existingMermaid.length > 0
+                                ? existingMermaid
+                                : [
+                                    {
+                                      id: createId('blk'),
+                                      kind: 'mermaid',
+                                      code:
+                                        nextContent.mermaid_diagram ||
+                                        'graph LR\n  PC1[Klient] --> SRV[Server]',
+                                    },
+                                  ];
+                          } else if (newType === 'embed') {
+                            const existingEmbed = allBlocks.filter((b) => b.kind === 'embed');
+                            nextPrimary =
+                              existingEmbed.length > 0
+                                ? existingEmbed
+                                : [
+                                    {
+                                      id: createId('blk'),
+                                      kind: 'embed',
+                                      url: nextContent.embed?.url || 'https://',
+                                      title: nextContent.embed?.title || 'Interaktivní simulace',
+                                    },
+                                  ];
+                          } else if (newType === 'image') {
+                            const existingImages = allBlocks.filter((b) => b.kind === 'image');
+                            nextPrimary =
+                              existingImages.length > 0
+                                ? existingImages
+                                : [
+                                    {
+                                      id: createId('blk'),
+                                      kind: 'image',
+                                      url: nextContent.images?.[0]?.url || '',
+                                      alt: activeSlide.title,
+                                      caption: nextContent.images?.[0]?.caption || 'Popisek obrázku',
+                                    },
+                                  ];
+                          } else {
+                            const textBlocks = allBlocks.filter(
+                              (b) =>
+                                b.kind === 'bullets' ||
+                                b.kind === 'markdown_prose' ||
+                                b.kind === 'callout'
+                            );
+                            nextPrimary =
+                              textBlocks.length > 0
+                                ? textBlocks
+                                : [
+                                    {
+                                      id: createId('blk'),
+                                      kind: 'bullets',
+                                      items: nextContent.bullet_points?.length
+                                        ? [...nextContent.bullet_points]
+                                        : ['Klíčové poznatky pro studenty SPŠE.'],
+                                    },
+                                  ];
+                          }
+
+                          const nextSlide: Slide = {
+                            ...activeSlide,
                             type: newType,
-                            content: { ...newContentBase, ...activeSlide.content } // Zachováme existující obsah (např. odrážky) a přidáme výchozí pole (např. kód)
-                          });
+                            layout: nextLayout,
+                            content: nextContent,
+                            primaryBlocks: nextPrimary,
+                          };
+                          delete nextSlide.secondaryBlocks;
+                          handleUpdateActiveSlide(nextSlide);
+                          return;
                         }
+
+                        if (newType === 'table' && !nextContent.table) {
+                          nextContent.table = {
+                            headers: ['Sloupec 1', 'Sloupec 2'],
+                            rows: [['Hodnota 1', 'Hodnota 2']],
+                          };
+                        }
+                        handleUpdateActiveSlide({
+                          ...activeSlide,
+                          type: newType,
+                          content: nextContent,
+                        });
                       }}
                       className="input-field w-full px-2.5 py-1.5 text-xs"
                     >
-                      {activeSlide.type === 'table' && <option value="table">Tabulka (JSON)</option>}
+                      {(activeSlide.type === 'table' ||
+                        Array.isArray(activeSlide.primaryBlocks)) && (
+                        <option value="table">Tabulka (JSON)</option>
+                      )}
                       {slideTypeOptions.map((definition) => (
                         <option key={definition.type} value={definition.type}>{definition.label}</option>
                       ))}
@@ -845,30 +1007,61 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
                 )}
 
                 {(() => {
-                  const isMultiBlock = Array.isArray(activeSlide.primaryBlocks);
+                  const isMultiBlock =
+                    Array.isArray(activeSlide.primaryBlocks) ||
+                    Array.isArray(activeSlide.secondaryBlocks);
 
                   const applyCanonicalBlocks = (
                     nextLayout: SlideLayout,
                     nextPrimary: ContentBlock[],
                     nextSecondary: ContentBlock[]
                   ) => {
+                    let normalizedPrimary = [...nextPrimary];
+                    let normalizedSecondary = [...nextSecondary];
+
+                    if (nextLayout !== 'split_2col' && normalizedSecondary.length > 0) {
+                      normalizedPrimary = [...normalizedPrimary, ...normalizedSecondary];
+                      normalizedSecondary = [];
+                    } else if (
+                      nextLayout === 'split_2col' &&
+                      normalizedSecondary.length === 0 &&
+                      normalizedPrimary.length >= 2
+                    ) {
+                      const splitIdx = Math.ceil(normalizedPrimary.length / 2);
+                      normalizedSecondary = normalizedPrimary.slice(splitIdx);
+                      normalizedPrimary = normalizedPrimary.slice(0, splitIdx);
+                    }
+
+                    if (nextLayout === 'table_focus') {
+                      const tables = normalizedPrimary.filter((b) => b.kind === 'table');
+                      const others = normalizedPrimary.filter((b) => b.kind !== 'table');
+                      if (tables.length > 0) {
+                        normalizedPrimary = [...tables, ...others];
+                      }
+                    }
+
                     const legacyMirror = canonicalSlideToLegacy({
                       id: activeSlide.id || `s_${selectedIndex}`,
                       order: selectedIndex,
                       title: activeSlide.title,
                       layout: nextLayout,
-                      primaryBlocks: nextPrimary,
-                      secondaryBlocks: nextSecondary.length > 0 ? nextSecondary : undefined,
+                      primaryBlocks: normalizedPrimary,
+                      secondaryBlocks: normalizedSecondary.length > 0 ? normalizedSecondary : undefined,
                       teacherNotes: activeSlide.teacher_notes,
                       sourceSectionId: activeSlide.sourceSectionId,
                     });
-                    handleUpdateActiveSlide({
+                    const updated: Slide = {
                       ...activeSlide,
                       ...legacyMirror,
                       layout: nextLayout,
-                      primaryBlocks: nextPrimary,
-                      secondaryBlocks: nextSecondary.length > 0 ? nextSecondary : undefined,
-                    });
+                      primaryBlocks: normalizedPrimary,
+                    };
+                    if (normalizedSecondary.length > 0) {
+                      updated.secondaryBlocks = normalizedSecondary;
+                    } else {
+                      delete updated.secondaryBlocks;
+                    }
+                    handleUpdateActiveSlide(updated);
                   };
 
                   if (!isMultiBlock) {
@@ -900,25 +1093,29 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
                   const layout = activeSlide.layout ?? 'single_column';
                   const primaryBlocks = activeSlide.primaryBlocks ?? [];
                   const secondaryBlocks = activeSlide.secondaryBlocks ?? [];
-                  const showTwoColumns = layout === 'split_2col' || secondaryBlocks.length > 0;
+                  const allBlocks = [...primaryBlocks, ...secondaryBlocks];
+                  const tableBlocksInSlide = allBlocks.filter((b) => b.kind === 'table');
+                  const showTwoColumns = layout === 'split_2col';
+                  const displayPrimary = showTwoColumns ? primaryBlocks : allBlocks;
 
                   const movePrimaryToSecondary = (index: number) => {
-                    const block = primaryBlocks[index];
+                    const block = displayPrimary[index];
                     if (!block) return;
                     applyCanonicalBlocks(
                       'split_2col',
-                      primaryBlocks.filter((_, i) => i !== index),
-                      [...secondaryBlocks, block]
+                      displayPrimary.filter((_, i) => i !== index),
+                      [...(showTwoColumns ? secondaryBlocks : []), block]
                     );
                   };
 
                   const moveSecondaryToPrimary = (index: number) => {
                     const block = secondaryBlocks[index];
                     if (!block) return;
+                    const remainingSecondary = secondaryBlocks.filter((_, i) => i !== index);
                     applyCanonicalBlocks(
-                      layout,
+                      remainingSecondary.length > 0 ? 'split_2col' : 'single_column',
                       [...primaryBlocks, block],
-                      secondaryBlocks.filter((_, i) => i !== index)
+                      remainingSecondary
                     );
                   };
 
@@ -929,7 +1126,32 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
                           <Columns2 className="w-4 h-4 text-brand-accent" />
                           <span className="text-xs font-bold text-white">Víceblokové rozvržení snímku</span>
                         </div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          {tableBlocksInSlide.length > 0 &&
+                            (allBlocks.length > tableBlocksInSlide.length || secondaryBlocks.length > 0) && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  applyCanonicalBlocks('table_focus', tableBlocksInSlide, []);
+                                }}
+                                className="btn-primary px-2.5 py-1 text-[11px] font-bold cursor-pointer"
+                                title="Odstraní vedlejší sloupec/odrážky a ponechá na snímku pouze jednu tabulku přes celou šířku"
+                              >
+                                Pouze tabulka (1 sloupec)
+                              </button>
+                            )}
+                          {secondaryBlocks.length > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                applyCanonicalBlocks('single_column', allBlocks, []);
+                              }}
+                              className="btn-secondary px-2.5 py-1 text-[11px] cursor-pointer"
+                              title="Sloučí levý i pravý sloupec pod sebe do jednoho sloupce"
+                            >
+                              Sloučit do 1 sloupce
+                            </button>
+                          )}
                           <label htmlFor={`${editorId}-slide-layout`} className="text-[11px] font-semibold text-slate-400">
                             Rozvržení:
                           </label>
@@ -950,18 +1172,20 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
                             <option value="single_column">Jeden sloupec</option>
                             <option value="split_2col">Dva sloupce (Split 2-col)</option>
                             <option value="grid_cards">Mřížka karet</option>
-                            <option value="table_focus">Fokus na tabulku</option>
-                            <option value="code_focus">Fokus na kód</option>
+                            <option value="table_focus">Fokus na tabulku (1 sloupec)</option>
+                            <option value="code_focus">Fokus na kód (1 sloupec)</option>
                           </select>
                         </div>
                       </div>
 
                       <div className={`grid gap-4 ${showTwoColumns ? 'grid-cols-1 lg:grid-cols-2' : 'grid-cols-1'}`}>
                         <ContentBlockEditorList
-                          title={showTwoColumns ? 'Hlavní sloupec (Vlevo)' : 'Obsahové bloky snímku'}
-                          blocks={primaryBlocks}
-                          onChange={(nextPrimary) => applyCanonicalBlocks(layout, nextPrimary, secondaryBlocks)}
-                          moveTargetLabel="Vpravo"
+                          title={showTwoColumns ? 'Hlavní sloupec (Vlevo)' : 'Obsahové bloky snímku (1 sloupec)'}
+                          blocks={displayPrimary}
+                          onChange={(nextPrimary) =>
+                            applyCanonicalBlocks(layout, nextPrimary, showTwoColumns ? secondaryBlocks : [])
+                          }
+                          moveTargetLabel="Vpravo (2. sloupec)"
                           onMoveBlockToOtherColumn={movePrimaryToSecondary}
                         />
                         {showTwoColumns && (
@@ -969,7 +1193,7 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
                             title="Vedlejší sloupec (Vpravo)"
                             blocks={secondaryBlocks}
                             onChange={(nextSecondary) => applyCanonicalBlocks(layout, primaryBlocks, nextSecondary)}
-                            moveTargetLabel="Vlevo"
+                            moveTargetLabel="Vlevo (1. sloupec)"
                             onMoveBlockToOtherColumn={moveSecondaryToPrimary}
                           />
                         )}

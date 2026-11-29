@@ -1,4 +1,6 @@
 import type { LectureDeck, Slide, SlideContent } from '../../core/types/presentation';
+import type { ContentBlock, SlideLayout } from '../../core/types/content';
+import { legacySlideToCanonical } from '../../core/types/legacy';
 import { isSlideType } from '../presenter/registry';
 import {
   readBlocks,
@@ -15,7 +17,34 @@ export type SingleSlideJsonResult =
   | { ok: true; slide: Slide }
   | { ok: false; message: string };
 
-const slideKeys = new Set(['id', 'title', 'type', 'content', 'teacher_notes', 'show_bullet_markers', 'watermark', 'watermark_opacity', 'font_heading', 'font_body', 'text_color', 'color_heading', 'color_body', 'op2_color_scheme']);
+const slideKeys = new Set([
+  'id',
+  'title',
+  'type',
+  'content',
+  'teacher_notes',
+  'show_bullet_markers',
+  'watermark',
+  'watermark_opacity',
+  'font_heading',
+  'font_body',
+  'text_color',
+  'color_heading',
+  'color_body',
+  'op2_color_scheme',
+  'layout',
+  'primaryBlocks',
+  'secondaryBlocks',
+  'sourceSectionId',
+]);
+const validLayouts = new Set<SlideLayout>([
+  'title_hero',
+  'single_column',
+  'split_2col',
+  'grid_cards',
+  'table_focus',
+  'code_focus',
+]);
 const contentKeys = new Set(['bullet_points', 'code', 'terminal', 'mermaid_diagram', 'table', 'embed', 'images', 'blocks', 'blocks_style']);
 
 /**
@@ -140,6 +169,19 @@ export function parseSingleSlideJson(text: string, original: Slide): SingleSlide
     content.blocks_style = blocksStyle;
   }
 
+  if ('layout' in value && value.layout !== undefined && (typeof value.layout !== 'string' || !validLayouts.has(value.layout as SlideLayout))) {
+    return { ok: false, message: 'Pole "layout" musí být single_column, split_2col, table_focus, code_focus, grid_cards nebo title_hero.' };
+  }
+  if ('primaryBlocks' in value && value.primaryBlocks !== undefined && !Array.isArray(value.primaryBlocks)) {
+    return { ok: false, message: 'Pole "primaryBlocks" musí být pole obsahových bloků.' };
+  }
+  if ('secondaryBlocks' in value && value.secondaryBlocks !== undefined && !Array.isArray(value.secondaryBlocks)) {
+    return { ok: false, message: 'Pole "secondaryBlocks" musí být pole obsahových bloků.' };
+  }
+  if ('sourceSectionId' in value && value.sourceSectionId !== undefined && typeof value.sourceSectionId !== 'string') {
+    return { ok: false, message: 'Pole "sourceSectionId" musí být text.' };
+  }
+
   // Neodvozujeme typ z médií: i teorie může uchovávat dočasně skrytý kód.
   const slide: Slide = {
     id: original.id,
@@ -157,6 +199,50 @@ export function parseSingleSlideJson(text: string, original: Slide): SingleSlide
   if (typeof value.color_heading === 'string' && value.color_heading) slide.color_heading = value.color_heading;
   if (typeof value.color_body === 'string' && value.color_body) slide.color_body = value.color_body;
   if (value.op2_color_scheme === 'blue' || value.op2_color_scheme === 'white') slide.op2_color_scheme = value.op2_color_scheme;
+  if (typeof value.sourceSectionId === 'string' && value.sourceSectionId) slide.sourceSectionId = value.sourceSectionId;
+
+  const hasCanonicalInput =
+    'layout' in value || 'primaryBlocks' in value || 'secondaryBlocks' in value;
+  if (hasCanonicalInput) {
+    const requestedLayout: SlideLayout =
+      typeof value.layout === 'string' && validLayouts.has(value.layout as SlideLayout)
+        ? (value.layout as SlideLayout)
+        : value.type === 'table'
+          ? 'table_focus'
+          : value.type === 'code_walkthrough'
+            ? 'code_focus'
+            : 'single_column';
+
+    let primary = Array.isArray(value.primaryBlocks)
+      ? (value.primaryBlocks as ContentBlock[])
+      : [];
+    let secondary = Array.isArray(value.secondaryBlocks)
+      ? (value.secondaryBlocks as ContentBlock[])
+      : [];
+
+    // Pokud uživatel upravil pouze content nebo má prázdné bloky, odvodíme bloky z content
+    if (primary.length === 0 && secondary.length === 0) {
+      const generated = legacySlideToCanonical(slide, 0);
+      primary = generated.primaryBlocks;
+    } else if (requestedLayout !== 'split_2col' || primary.length === 0) {
+      // Jednosloupcový režim (např. table_focus): sloučíme oba sloupce do jednoho
+      primary = [...primary, ...secondary];
+      secondary = [];
+    }
+
+    if ((value.type === 'table' || requestedLayout === 'table_focus') && !('bullet_points' in input)) {
+      const tableOnly = primary.filter((b) => b.kind === 'table');
+      if (tableOnly.length > 0) {
+        primary = tableOnly;
+      }
+    }
+
+    slide.layout = secondary.length > 0 ? 'split_2col' : requestedLayout;
+    slide.primaryBlocks = primary;
+    if (secondary.length > 0) {
+      slide.secondaryBlocks = secondary;
+    }
+  }
   return { ok: true, slide };
 }
 

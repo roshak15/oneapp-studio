@@ -1164,8 +1164,32 @@ function buildSlidesForSection(input: SectionSlideInput): CanonicalSlide[] {
     ];
   }
 
-  // Case B: One or more tables (with optional pagination for > 6 rows)
+  // Case B: One or more tables (with optional pagination for > 6 rows).
+  // Aby na snímku nebylo příliš mnoho textu a tabulka nebyla zmáčknutá ve 2 sloupcích,
+  // oddělíme úvodní odrážky/kód na samostatný snímek a každou tabulku dáme přes celou šířku.
   const generated: CanonicalSlide[] = [];
+
+  if (bulletBlock || nonTableMedia.length > 0) {
+    const introLayout: SlideLayout =
+      bulletBlock && nonTableMedia.length > 0
+        ? 'split_2col'
+        : nonTableMedia[0]?.kind === 'code'
+          ? 'code_focus'
+          : 'single_column';
+    const introPrimary = bulletBlock ? [bulletBlock] : nonTableMedia;
+    const introSecondary = bulletBlock && nonTableMedia.length > 0 ? nonTableMedia : undefined;
+
+    generated.push({
+      id: createId('slide'),
+      order: 0,
+      title: input.title,
+      layout: introLayout,
+      primaryBlocks: introPrimary,
+      ...(introSecondary ? { secondaryBlocks: introSecondary } : {}),
+      ...(teacherNotes ? { teacherNotes } : {}),
+      sourceSectionId: input.sectionId,
+    });
+  }
 
   tableBlocks.forEach((tbl, tblIdx) => {
     const pages = paginateTableRows(tbl.headers, tbl.rows, 6);
@@ -1178,35 +1202,19 @@ function buildSlidesForSection(input: SectionSlideInput): CanonicalSlide[] {
         headers: page.headers,
         rows: page.rows,
       };
+      const baseTitle = tbl.caption ? `${input.title} — ${tbl.caption}` : input.title;
       const slideTitle =
-        page.pageTotal > 1 ? `${input.title} (${page.pageIndex}/${page.pageTotal})` : input.title;
+        page.pageTotal > 1 ? `${baseTitle} (${page.pageIndex}/${page.pageTotal})` : baseTitle;
 
-      if (isFirstChunk && (bulletBlock || nonTableMedia.length > 0)) {
-        const leftBlocks: ContentBlock[] = [
-          ...(bulletBlock ? [bulletBlock] : []),
-          ...nonTableMedia,
-        ];
-        generated.push({
-          id: createId('slide'),
-          order: 0,
-          title: slideTitle,
-          layout: 'split_2col',
-          primaryBlocks: leftBlocks,
-          secondaryBlocks: [pageBlock],
-          ...(teacherNotes ? { teacherNotes } : {}),
-          sourceSectionId: input.sectionId,
-        });
-      } else {
-        generated.push({
-          id: createId('slide'),
-          order: 0,
-          title: slideTitle,
-          layout: 'table_focus',
-          primaryBlocks: [pageBlock],
-          ...(teacherNotes && isFirstChunk ? { teacherNotes } : {}),
-          sourceSectionId: input.sectionId,
-        });
-      }
+      generated.push({
+        id: createId('slide'),
+        order: 0,
+        title: slideTitle,
+        layout: 'table_focus',
+        primaryBlocks: [pageBlock],
+        ...(teacherNotes && isFirstChunk && generated.length === 0 ? { teacherNotes } : {}),
+        sourceSectionId: input.sectionId,
+      });
     });
   });
 

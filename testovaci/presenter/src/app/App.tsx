@@ -12,6 +12,7 @@ import {
   RotateCcw,
   RotateCw,
   Share2,
+  Save,
 } from 'lucide-react';
 import type { AppPrimaryMode, AppViewMode } from './Header';
 import {
@@ -30,6 +31,7 @@ import { useDeck, useStudyDocument, useMaterialActions } from '../core/state/mat
 import { useWorkspaceStore } from '../core/store/useWorkspaceStore';
 import { prepareMaterialImport } from '../features/ingest/prepareMaterialImport';
 import { NotificationProvider } from '../shared/ui/notifications/NotificationProvider';
+import { useNotifications } from '../shared/ui/notifications';
 import { isEditableEventTarget } from '../shared/a11y/keyboardGuard';
 import type { CurriculumClassInfo } from '../features/curriculum/thematicPlans';
 import {
@@ -121,6 +123,18 @@ const StudioWorkspace: React.FC<AppProps> = ({ hideHeader = false, initialLesson
   const workspaceRedo = useWorkspaceStore((s) => s.redo);
   const openWorkspace = useWorkspaceStore((s) => s.openWorkspace);
   const isWorkspaceHydrated = useWorkspaceStore((s) => s.isHydrated);
+  const isDirty = useWorkspaceStore((s) => s.isDirty);
+  const isSaving = useWorkspaceStore((s) => s.isSaving);
+  const flushPendingSave = useWorkspaceStore((s) => s.flushPendingSave);
+  const notifications = useNotifications();
+  const [justSavedManual, setJustSavedManual] = useState(false);
+
+  const handleManualSave = useCallback(async () => {
+    await flushPendingSave();
+    setJustSavedManual(true);
+    notifications.success('Všechny změny jsou uložené v prohlížeči (auto-save běží průběžně).');
+    window.setTimeout(() => setJustSavedManual(false), 2000);
+  }, [flushPendingSave, notifications]);
 
   const [lookupResult, setLookupResult] = useState<{ id: string; found: boolean } | null>(null);
 
@@ -223,6 +237,11 @@ const StudioWorkspace: React.FC<AppProps> = ({ hideHeader = false, initialLesson
 
   const handleStudioKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLDivElement>) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        void handleManualSave();
+        return;
+      }
       if (isEditableEventTarget(e.target)) return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
         e.preventDefault();
@@ -238,7 +257,7 @@ const StudioWorkspace: React.FC<AppProps> = ({ hideHeader = false, initialLesson
         handleRedo();
       }
     },
-    [handleUndo, handleRedo]
+    [handleUndo, handleRedo, handleManualSave]
   );
 
   const handleLoadJson = (parsed: unknown): { ok: boolean; error?: string; info?: string } => {
@@ -352,6 +371,25 @@ const StudioWorkspace: React.FC<AppProps> = ({ hideHeader = false, initialLesson
             </span>
           </div>
           <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => void handleManualSave()}
+              title="Změny se ukládají automaticky (400 ms). Kliknutím nebo Ctrl+S vynutíte okamžité uložení."
+              className={`px-2.5 py-1 text-xs flex items-center gap-1 rounded-xl font-semibold transition-all cursor-pointer ${
+                isDirty || isSaving
+                  ? 'bg-[#1674bb] text-white shadow-sm'
+                  : 'border border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+              }`}
+            >
+              <Save className="w-3.5 h-3.5" />
+              {isSaving
+                ? 'Ukládám…'
+                : isDirty
+                  ? 'Uložit hned'
+                  : justSavedManual
+                    ? 'Uloženo ✓'
+                    : 'Auto-uloženo ✓'}
+            </button>
             <button
               type="button"
               onClick={handleUndo}

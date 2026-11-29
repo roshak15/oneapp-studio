@@ -26,6 +26,7 @@ import { useAuthSyncStore } from '../core/store/useAuthSyncStore';
 import { useSettingsStore } from '../core/store/useSettingsStore';
 import { useWorkspaceStore } from '../core/store/useWorkspaceStore';
 import { useLibraryStore } from '../core/store/useLibraryStore';
+import { MaterialProvider } from '../core/state/MaterialProvider';
 import { runLocalMigration } from '../services/storage/localMigration';
 import { getProfileInitials } from '../services/auth/authService';
 import {
@@ -526,7 +527,9 @@ export const AppShell: React.FC = () => {
       )}
 
       <main className="flex-1 flex flex-col">
-        <Outlet />
+        <MaterialProvider>
+          <Outlet />
+        </MaterialProvider>
       </main>
 
       <ConflictResolutionModal

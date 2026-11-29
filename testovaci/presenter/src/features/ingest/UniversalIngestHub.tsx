@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef } from 'react';
+import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import {
   Upload,
   Sparkles,
@@ -213,12 +213,49 @@ export const UniversalIngestHub: React.FC<UniversalIngestHubProps> = ({
   const [inputText, setInputText] = useState(() => (defaultEmpty ? '' : SAMPLE_PERPLEXITY));
   const [isDragging, setIsDragging] = useState(false);
   const [enableLessonSplit, setEnableLessonSplit] = useState(true);
-  const [activePreset, setActivePreset] = useState<'perplexity' | 'antigravity' | 'zerotrust' | 'custom'>(
+  const [activePreset, setActivePreset] = useState<'perplexity' | 'antigravity' | 'zerotrust' | 'servers4op' | 'custom'>(
     () => (defaultEmpty ? 'custom' : 'perplexity')
   );
   const fileInputRef = useRef<HTMLInputElement>(null);
   const notifications = useNotifications();
   const { replaceMaterial } = useMaterialActions();
+
+  const loadServers4OpSample = useCallback(async () => {
+    try {
+      const res = await fetch('/samples/4op_servery_a_klienti.md');
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const text = await res.text();
+      setInputText(text);
+      setActivePreset('servers4op');
+    } catch {
+      notifications.error('Nepodařilo se načíst vzorový soubor 4.Op (Servery a klienti).');
+    }
+  }, [notifications]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('sample') !== '4op_servery_a_klienti') return;
+    let cancelled = false;
+    fetch('/samples/4op_servery_a_klienti.md')
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.text();
+      })
+      .then((text) => {
+        if (cancelled) return;
+        setInputText(text);
+        setActivePreset('servers4op');
+      })
+      .catch(() => {
+        if (!cancelled) {
+          notifications.error('Nepodařilo se načíst vzorový soubor 4.Op (Servery a klienti).');
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [notifications]);
 
   // Živá analýza rozpoznaných položek (AST + dělič hodin)
   const analysis = useMemo(() => {
@@ -519,6 +556,18 @@ export const UniversalIngestHub: React.FC<UniversalIngestHubProps> = ({
             }`}
           >
             Vzor 4.Ky (Antigravity Zero Trust)
+          </button>
+          <button
+            onClick={() => {
+              void loadServers4OpSample();
+            }}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+              activePreset === 'servers4op'
+                ? 'bg-[#1674bb] text-white shadow-sm'
+                : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            Vzor 4.Op (Servery a klienti)
           </button>
           <button
             onClick={() => {
