@@ -6,7 +6,7 @@ import {
   Printer,
   Copy,
   Check,
-  Sparkles,
+  Loader2,
   Presentation,
   Upload,
   Layers,
@@ -460,21 +460,21 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 backdrop-blur-md flex items-center justify-center p-4 bg-[rgba(10,14,20,0.8)]">
-      <div className="w-full max-w-xl rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200 bg-[var(--bg-surface)] border border-[var(--border-default)]">
+    <div className="fixed inset-0 z-50 backdrop-blur-xs flex items-center justify-center p-4 bg-black/60">
+      <div className="w-full max-w-xl rounded-xl shadow-xl overflow-hidden animate-in fade-in zoom-in duration-200 bg-[var(--bg-surface)] border border-[var(--border-default)]">
         <div className="px-6 py-4 flex items-center justify-between bg-[var(--bg-surface-2)] border-b border-[var(--border-subtle)]">
           <div className="flex items-center gap-2.5">
-            <Download className="w-5 h-5 text-[var(--accent-cyan)]" />
+            <Download className="w-5 h-5 text-[var(--primary-hover)]" />
             <h3 className="text-base font-bold text-[var(--text-primary)]">Export a publikace materiálů</h3>
           </div>
-          <button onClick={onClose} className="p-1 rounded transition-colors text-[var(--text-muted)] hover:text-[var(--text-primary)]"><X className="w-5 h-5" /></button>
+          <button onClick={onClose} className="p-1 rounded transition-colors text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"><X className="w-5 h-5" /></button>
         </div>
 
-        <div className="px-6 pt-3 flex gap-2 bg-[var(--bg-inset)] border-b border-[var(--border-subtle)]">
-          <button onClick={() => setActiveTab('slides')} className="flex items-center gap-2 px-4 py-2 text-xs font-bold border-b-2 transition-all" style={activeTab === 'slides' ? { borderColor: 'var(--accent-cyan)', color: 'var(--accent-cyan)' } : { borderColor: 'transparent', color: 'var(--text-muted)' }}><Presentation className="w-4 h-4" /> Prezentace</button>
-          <button onClick={() => setActiveTab('document')} className="flex items-center gap-2 px-4 py-2 text-xs font-bold border-b-2 transition-all" style={activeTab === 'document' ? { borderColor: 'var(--primary)', color: 'var(--primary-hover)' } : { borderColor: 'transparent', color: 'var(--text-muted)' }}><FileText className="w-4 h-4" /> Výpisky</button>
-          <button onClick={() => setActiveTab('classroom')} className="flex items-center gap-2 px-4 py-2 text-xs font-bold border-b-2 transition-all" style={activeTab === 'classroom' ? { borderColor: 'var(--success)', color: 'var(--success)' } : { borderColor: 'transparent', color: 'var(--text-muted)' }}><GraduationCap className="w-4 h-4" /> Google Classroom</button>
-          <button onClick={() => setActiveTab('tests')} className="flex items-center gap-2 px-4 py-2 text-xs font-bold border-b-2 transition-all" style={activeTab === 'tests' ? { borderColor: 'var(--accent-cyan)', color: 'var(--accent-cyan)' } : { borderColor: 'transparent', color: 'var(--text-muted)' }}><Database className="w-4 h-4" /> Banka úloh</button>
+        <div className="px-6 pt-3 flex gap-2 bg-[var(--bg-inset)] border-b border-[var(--border-subtle)] overflow-x-auto">
+          <button onClick={() => setActiveTab('slides')} className={`flex items-center gap-2 px-4 py-2 text-xs font-bold border-b-2 transition-all cursor-pointer whitespace-nowrap ${activeTab === 'slides' ? 'border-[var(--primary)] text-[var(--primary-hover)]' : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}`}><Presentation className="w-4 h-4" /> Prezentace</button>
+          <button onClick={() => setActiveTab('document')} className={`flex items-center gap-2 px-4 py-2 text-xs font-bold border-b-2 transition-all cursor-pointer whitespace-nowrap ${activeTab === 'document' ? 'border-[var(--primary)] text-[var(--primary-hover)]' : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}`}><FileText className="w-4 h-4" /> Výpisky</button>
+          <button onClick={() => setActiveTab('classroom')} className={`flex items-center gap-2 px-4 py-2 text-xs font-bold border-b-2 transition-all cursor-pointer whitespace-nowrap ${activeTab === 'classroom' ? 'border-emerald-600 text-emerald-700 dark:text-emerald-300' : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}`}><GraduationCap className="w-4 h-4" /> Google Classroom</button>
+          <button onClick={() => setActiveTab('tests')} className={`flex items-center gap-2 px-4 py-2 text-xs font-bold border-b-2 transition-all cursor-pointer whitespace-nowrap ${activeTab === 'tests' ? 'border-[var(--primary)] text-[var(--primary-hover)]' : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}`}><Database className="w-4 h-4" /> Banka úloh</button>
         </div>
 
         <div className="p-6 space-y-3 max-h-[75vh] overflow-y-auto">
@@ -482,48 +482,48 @@ export const ExportModal: React.FC<ExportModalProps> = ({
             <>
               <div className="p-3.5 rounded-xl transition-all flex flex-wrap gap-3 items-center justify-between bg-[var(--bg-surface-2)] border border-[var(--border-default)]">
                 <div className="flex items-start gap-3">
-                  <div className="p-2.5 rounded-lg bg-[var(--accent-cyan-highlight)] text-[var(--accent-cyan)]"><FileCode className="w-5 h-5" /></div>
-                  <div><h4 className="text-xs font-bold text-[var(--text-primary)]">HTML prezentace</h4><p className="text-[11px] mt-0.5 text-[var(--text-muted)]">Reveal.js se speaker notes.</p></div>
+                  <div className="p-2.5 rounded-lg bg-[var(--primary-highlight)] text-[var(--primary-hover)]"><FileCode className="w-5 h-5" /></div>
+                  <div><h4 className="text-xs font-bold text-[var(--text-primary)]">HTML prezentace</h4><p className="text-xs mt-0.5 text-[var(--text-secondary)]">Reveal.js se speaker notes.</p></div>
                 </div>
-                <button onClick={handleDownloadHtml} className="btn-primary px-3.5 py-2 text-xs">Stáhnout interaktivní HTML</button>
+                <button onClick={handleDownloadHtml} className="btn-primary px-3.5 py-2 text-xs cursor-pointer">Stáhnout interaktivní HTML</button>
               </div>
 
               <div className="p-3.5 rounded-xl transition-all space-y-3 bg-[var(--bg-surface-2)] border border-[var(--border-default)]">
                 <div className="flex items-start gap-3">
-                  <div className="p-2.5 rounded-lg bg-[var(--warning-highlight)] text-[var(--warning)]"><Presentation className="w-5 h-5" /></div>
-                  <div><h4 className="text-xs font-bold text-[var(--text-primary)]">Stáhnout prezentaci (.pptx)</h4><p className="text-[11px] mt-0.5 text-[var(--text-muted)]">{deck.template === 'op2' ? 'OP2: modrý pruh a bílé logo školy.' : 'Standardní PowerPoint.'} Titulní strana, obsah a uvedené zdroje.</p></div>
+                  <div className="p-2.5 rounded-lg bg-amber-500/12 text-amber-800 dark:text-amber-300"><Presentation className="w-5 h-5" /></div>
+                  <div><h4 className="text-xs font-bold text-[var(--text-primary)]">Stáhnout prezentaci (.pptx)</h4><p className="text-xs mt-0.5 text-[var(--text-secondary)]">{deck.template === 'op2' ? 'OP2: modrý pruh a bílé logo školy.' : 'Standardní PowerPoint.'} Titulní strana, obsah a uvedené zdroje.</p></div>
                 </div>
                 <div className="pt-2 flex flex-wrap gap-3 items-center justify-end border-t border-[var(--border-subtle)]">
-                  <button onClick={handleDownloadPptx} disabled={isExportingPptx} className="px-3.5 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors bg-[var(--warning)] text-[var(--text-inverse)]">{isExportingPptx ? <Sparkles className="w-4 h-4 animate-spin" /> : <Presentation className="w-4 h-4" />}{isExportingPptx ? 'Generuji...' : 'Stáhnout prezentaci (.pptx)'}</button>
+                  <button onClick={handleDownloadPptx} disabled={isExportingPptx} className="px-3.5 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors bg-amber-700 hover:bg-amber-800 text-white cursor-pointer disabled:opacity-50">{isExportingPptx ? <Loader2 className="w-4 h-4 animate-spin" /> : <Presentation className="w-4 h-4" />}{isExportingPptx ? 'Generuji...' : 'Stáhnout prezentaci (.pptx)'}</button>
                 </div>
               </div>
 
-              <div className="p-3.5 rounded-xl transition-all space-y-3 bg-[var(--primary-highlight)] border border-[var(--primary)]">
+              <div className="p-3.5 rounded-xl transition-all space-y-3 bg-[var(--primary-highlight)] border border-[var(--primary)]/35">
                 <div className="flex items-start gap-3">
                   <div className="p-2.5 rounded-lg bg-[var(--bg-surface)] text-[var(--primary-hover)]"><Layers className="w-5 h-5" /></div>
                   <div>
                     <div className="flex items-center gap-2"><h4 className="text-xs font-bold text-[var(--text-primary)]">Původní školní vzhled (.pptx)</h4></div>
-                    <p className="text-[11px] mt-0.5 text-[var(--text-secondary)]">Samostatný starší export se zeleno-oranžovým akcentem. Nepoužívá OP2; pro OP2 zvolte „Stáhnout prezentaci (.pptx)“.</p>
+                    <p className="text-xs mt-0.5 text-[var(--text-secondary)]">Samostatný starší export se zeleno-oranžovým akcentem. Nepoužívá OP2; pro OP2 zvolte „Stáhnout prezentaci (.pptx)“.</p>
                   </div>
                 </div>
                 <div className="pt-2 flex flex-wrap gap-3 items-center justify-between border-t border-[var(--border-subtle)]">
-                  <label className="flex items-center gap-2 text-xs font-semibold cursor-pointer text-[var(--text-secondary)]">
+                  <label className="flex items-center gap-2 text-xs font-semibold cursor-pointer text-[var(--text-primary)]">
                     <input type="checkbox" checked={textOnlyMode} onChange={(e) => setTextOnlyMode(e.target.checked)} className="w-4 h-4 rounded cursor-pointer accent-[var(--primary)]"/>
                     <span>Čistý textový mód</span>
                   </label>
-                  <button onClick={handleInjectIntoSelectedTemplate} disabled={isInjecting} className="btn-primary px-4 py-2 text-xs flex items-center gap-1.5">{isInjecting ? <Sparkles className="w-4 h-4 animate-spin" /> : <Layers className="w-4 h-4" />}{isInjecting ? 'Vkládám data...' : 'Exportovat do šablony'}</button>
+                  <button onClick={handleInjectIntoSelectedTemplate} disabled={isInjecting} className="btn-primary px-4 py-2 text-xs flex items-center gap-1.5 cursor-pointer">{isInjecting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Layers className="w-4 h-4" />}{isInjecting ? 'Vkládám data...' : 'Exportovat do šablony'}</button>
                 </div>
               </div>
               {activeWorkspaceId && (
                 <div className="p-3.5 rounded-xl flex items-center justify-between bg-[var(--bg-surface-2)] border border-[var(--border-subtle)]">
                   <div className="flex items-start gap-3">
-                    <div className="p-2.5 rounded-lg bg-[#1674bb]/10 text-[#1674bb]"><Download className="w-5 h-5" /></div>
+                    <div className="p-2.5 rounded-lg bg-[var(--primary-highlight)] text-[var(--primary-hover)]"><Download className="w-5 h-5" /></div>
                     <div>
                       <h4 className="text-xs font-bold text-[var(--text-primary)]">Přenositelný balíček (.oneapp.json)</h4>
-                      <p className="text-[11px] mt-0.5 text-[var(--text-muted)]">Kompletní lekce (výpisky, snímky, test i vazby ŠVP) bez API klíčů a tokenů.</p>
+                      <p className="text-xs mt-0.5 text-[var(--text-secondary)]">Kompletní lekce (výpisky, snímky, test i vazby ŠVP) bez API klíčů a tokenů.</p>
                     </div>
                   </div>
-                  <button onClick={() => void handleDownloadPortablePackage()} className="btn-secondary px-3.5 py-2 text-xs">
+                  <button onClick={() => void handleDownloadPortablePackage()} className="btn-secondary px-3.5 py-2 text-xs cursor-pointer">
                     Stáhnout .oneapp.json
                   </button>
                 </div>
@@ -533,50 +533,52 @@ export const ExportModal: React.FC<ExportModalProps> = ({
 
           {activeTab === 'document' && (
             <>
-              <div className="p-3.5 rounded-xl transition-all flex items-center justify-between bg-[var(--bg-surface-2)] border border-[var(--border-default)]">
+              <div className="p-3.5 rounded-xl transition-all flex items-center justify-between gap-3 bg-[var(--bg-surface-2)] border border-[var(--border-default)]">
                 <div className="flex items-start gap-3">
                   <div className="p-2.5 rounded-lg bg-[var(--primary-highlight)] text-[var(--primary-hover)]"><Printer className="w-5 h-5" /></div>
-                  <div><h4 className="text-xs font-bold text-[var(--text-primary)]">Tisk skript do PDF (A4)</h4><p className="text-[11px] mt-0.5 text-[var(--text-muted)]">Vysází skripta s kapitolami, diagramy a testovými otázkami.</p></div>
+                  <div><h4 className="text-xs font-bold text-[var(--text-primary)]">Tisk skript do PDF (A4)</h4><p className="text-xs mt-0.5 text-[var(--text-secondary)]">Vysází skripta s kapitolami, diagramy a testovými otázkami.</p></div>
                 </div>
-                <button onClick={handlePrintDocumentA4} disabled={isExportingDocPdf || !doc} className="btn-primary px-3.5 py-2 text-xs flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed"><Printer className="w-4 h-4" /> Vytisknout / PDF</button>
+                <button onClick={handlePrintDocumentA4} disabled={isExportingDocPdf || !doc} className="btn-primary px-3.5 py-2 text-xs flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shrink-0"><Printer className="w-4 h-4" /> Vytisknout / PDF</button>
               </div>
-              <div className="p-3.5 rounded-xl flex items-center justify-between bg-[var(--bg-surface-2)] border border-[var(--border-subtle)]">
+              <div className="p-3.5 rounded-xl flex items-center justify-between gap-3 bg-[var(--bg-surface-2)] border border-[var(--border-subtle)]">
                 <div className="flex items-start gap-3">
-                  <div className="p-2.5 rounded-lg bg-[var(--warning-highlight)] text-[var(--warning)]"><Download className="w-5 h-5" /></div>
-                  <div><h4 className="text-xs font-bold text-[var(--text-primary)]">Stáhnout PDF (1:1 Vizuální podoba)</h4><p className="text-[11px] mt-0.5 text-[var(--text-muted)]">Vygeneruje offline PDF přesně tak, jak to vidíš v editoru bez tiskového dialogu.</p></div>
+                  <div className="p-2.5 rounded-lg bg-amber-500/12 text-amber-800 dark:text-amber-300"><Download className="w-5 h-5" /></div>
+                  <div><h4 className="text-xs font-bold text-[var(--text-primary)]">Stáhnout PDF (1:1 Vizuální podoba)</h4><p className="text-xs mt-0.5 text-[var(--text-secondary)]">Vygeneruje offline PDF přesně tak, jak to vidíš v editoru bez tiskového dialogu.</p></div>
                 </div>
-                <button onClick={handleDownloadVisualPdf} disabled={isExportingVisualPdf || !doc} className="btn-secondary px-3.5 py-2 text-xs flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed"><Download className="w-4 h-4" /> {isExportingVisualPdf ? 'Generuji...' : 'Stáhnout 1:1 PDF'}</button>
+                <button onClick={handleDownloadVisualPdf} disabled={isExportingVisualPdf || !doc} className="btn-secondary px-3.5 py-2 text-xs flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shrink-0"><Download className="w-4 h-4" /> {isExportingVisualPdf ? 'Generuji...' : 'Stáhnout 1:1 PDF'}</button>
               </div>
-              <div className="p-3.5 rounded-xl flex items-center justify-between bg-[var(--bg-surface-2)] border border-[var(--border-subtle)]">
+              <div className="p-3.5 rounded-xl flex items-center justify-between gap-3 bg-[var(--bg-surface-2)] border border-[var(--border-subtle)]">
                 <div className="flex items-start gap-3">
                   <div className="p-2.5 rounded-lg bg-[var(--bg-inset)] text-[var(--text-secondary)]"><FileText className="w-5 h-5" /></div>
                   <div><h4 className="text-xs font-bold text-[var(--text-primary)]">Stáhnout Markdown (.md)</h4></div>
                 </div>
-                <button onClick={handleDownloadMarkdown} disabled={!doc} className="btn-secondary px-3.5 py-2 text-xs disabled:opacity-40 disabled:cursor-not-allowed">Stáhnout .md</button>
+                <button onClick={handleDownloadMarkdown} disabled={!doc} className="btn-secondary px-3.5 py-2 text-xs disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shrink-0">Stáhnout .md</button>
               </div>
-              <div className="p-3.5 rounded-xl flex items-center justify-between bg-[var(--bg-surface-2)] border border-[var(--border-subtle)]">
+              <div className="p-3.5 rounded-xl flex items-center justify-between gap-3 bg-[var(--bg-surface-2)] border border-[var(--border-subtle)]">
                 <div className="flex items-start gap-3">
-                  <div className="p-2.5 rounded-lg bg-[var(--accent-cyan-highlight)] text-[var(--accent-cyan)]"><FileCode className="w-5 h-5" /></div>
-                  <div><h4 className="text-xs font-bold text-[var(--text-primary)]">Stáhnout HTML (.html)</h4><p className="text-[11px] mt-0.5 text-[var(--text-muted)]">Offline formát včetně veškeré grafiky, diagramů a barev.</p></div>
+                  <div className="p-2.5 rounded-lg bg-sky-500/12 text-sky-800 dark:text-sky-300"><FileCode className="w-5 h-5" /></div>
+                  <div><h4 className="text-xs font-bold text-[var(--text-primary)]">Stáhnout HTML (.html)</h4><p className="text-xs mt-0.5 text-[var(--text-secondary)]">Offline formát včetně veškeré grafiky, diagramů a barev.</p></div>
                 </div>
-                <button onClick={handleDownloadDocHtml} disabled={!doc} className="btn-secondary px-3.5 py-2 text-xs flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed"><Download className="w-4 h-4" /> Stáhnout HTML</button>
+                <button onClick={handleDownloadDocHtml} disabled={!doc} className="btn-secondary px-3.5 py-2 text-xs flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shrink-0"><Download className="w-4 h-4" /> Stáhnout HTML</button>
               </div>
-              <div className="p-3.5 rounded-xl flex items-center justify-between bg-[var(--bg-surface-2)] border border-[var(--border-subtle)]">
+              <div className="p-3.5 rounded-xl flex items-center justify-between gap-3 bg-[var(--bg-surface-2)] border border-[var(--border-subtle)]">
                 <div className="flex items-start gap-3">
-                  <div className="p-2.5 rounded-lg bg-[var(--success-highlight)] text-[var(--success)]"><CloudUpload className="w-5 h-5" /></div>
-                  <div><h4 className="text-xs font-bold text-[var(--text-primary)]">Sdílet výpisky do Google Classroom</h4><p className="text-[11px] mt-0.5 text-[var(--text-muted)]">Publikuje interaktivní HTML výpisky online a předá odkaz do Učebny.</p></div>
+                  <div className="p-2.5 rounded-lg bg-emerald-500/12 text-emerald-800 dark:text-emerald-300"><CloudUpload className="w-5 h-5" /></div>
+                  <div><h4 className="text-xs font-bold text-[var(--text-primary)]">Sdílet výpisky do Google Classroom</h4><p className="text-xs mt-0.5 text-[var(--text-secondary)]">Publikuje interaktivní HTML výpisky online a předá odkaz do Učebny.</p></div>
                 </div>
-                <button onClick={() => setActiveTab('classroom')} disabled={!doc} className="btn-secondary px-3.5 py-2 text-xs flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed"><CloudUpload className="w-4 h-4 text-[var(--success)]" /> Sdílet do Učebny</button>
+                <button onClick={() => setActiveTab('classroom')} disabled={!doc} className="btn-secondary px-3.5 py-2 text-xs flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shrink-0"><CloudUpload className="w-4 h-4 text-emerald-700 dark:text-emerald-300" /> Sdílet do Učebny</button>
               </div>
             </>
           )}
 
           {activeTab === 'classroom' && (
-            <div className="p-4 rounded-xl flex flex-col items-center text-center space-y-4 bg-[var(--success-highlight)] border border-[var(--success)]">
-              <div className="w-16 h-16 rounded-2xl flex items-center justify-center mb-2 bg-[var(--bg-surface)] text-[var(--success)]"><GraduationCap className="w-8 h-8" /></div>
-              <div>
-                <h4 className="text-sm font-bold text-[var(--text-primary)]">Publikovat do Google Classroom</h4>
-                <p className="text-xs mt-2 max-w-md mx-auto text-[var(--text-secondary)]">Vytvoří webovou stránku na GitHub Pages a připojí ji jako nový studijní materiál do kurzu v Google Classroom.</p>
+            <div className="p-5 rounded-xl flex flex-col items-center text-center space-y-4 bg-[var(--bg-surface-2)] border border-[var(--border-default)]">
+              <div className="space-y-1.5">
+                <h4 className="text-sm font-bold text-[var(--text-primary)] flex items-center justify-center gap-2">
+                  <GraduationCap className="w-5 h-5 text-emerald-700 dark:text-emerald-300 shrink-0" />
+                  <span>Publikovat do Google Classroom</span>
+                </h4>
+                <p className="text-xs max-w-md mx-auto text-[var(--text-secondary)]">Vytvoří webovou stránku na GitHub Pages a připojí ji jako nový studijní materiál do kurzu v Google Classroom.</p>
               </div>
               <div className="mt-2 mb-2 flex flex-wrap items-center justify-center gap-3 w-full max-w-lg">
                 <div className="flex items-center gap-2">
@@ -596,12 +598,12 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                 </div>
 
                 {publishConfig.mode === 'school_proxy' ? (
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex flex-wrap items-center justify-center gap-2">
                     <span
-                      className={`text-xs px-2.5 py-1 rounded-lg border flex items-center gap-1.5 ${
+                      className={`text-xs font-semibold px-2.5 py-1 rounded-md border flex items-center gap-1.5 ${
                         authStatus === 'authenticated' && isTeacherVerified && user
-                          ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-500'
-                          : 'border-amber-500/50 bg-amber-500/10 text-amber-500'
+                          ? 'border-emerald-500/30 bg-emerald-500/12 text-emerald-800 dark:text-emerald-300'
+                          : 'border-amber-500/35 bg-amber-500/12 text-amber-800 dark:text-amber-300'
                       }`}
                     >
                       {authStatus === 'authenticated' && isTeacherVerified && user ? (
@@ -640,10 +642,10 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowGithubConfig(!showGithubConfig)}
-                    className={`text-xs px-2.5 py-1 rounded-lg border flex items-center gap-1.5 transition-colors ${
+                    className={`text-xs font-semibold px-2.5 py-1 rounded-md border flex items-center gap-1.5 transition-colors cursor-pointer ${
                       githubTokenSource !== 'none'
-                        ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20'
-                        : 'border-amber-500/50 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20'
+                        ? 'border-emerald-500/30 bg-emerald-500/12 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-500/20'
+                        : 'border-amber-500/35 bg-amber-500/12 text-amber-800 dark:text-amber-300 hover:bg-amber-500/20'
                     }`}
                   >
                     {githubTokenSource !== 'none' ? <ShieldCheck className="w-3.5 h-3.5" /> : <AlertTriangle className="w-3.5 h-3.5" />}
@@ -660,15 +662,15 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                 <div className="w-full max-w-lg p-3.5 rounded-xl text-left bg-[var(--bg-surface)] border border-[var(--border-default)] shadow-sm space-y-2.5">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-[var(--text-primary)] flex items-center gap-1.5">
-                      <Key className="w-4 h-4 text-[var(--accent-cyan)]" /> Nastavení GitHub přístupu ({publishConfig.owner}/{publishConfig.repo})
+                      <Key className="w-4 h-4 text-[var(--primary-hover)]" /> Nastavení GitHub přístupu ({publishConfig.owner}/{publishConfig.repo})
                     </span>
                     {githubTokenSource !== 'none' && (
-                      <button onClick={() => setShowGithubConfig(false)} className="text-[var(--text-muted)] hover:text-[var(--text-primary)] text-xs">
+                      <button onClick={() => setShowGithubConfig(false)} className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-xs cursor-pointer">
                         Zavřít
                       </button>
                     )}
                   </div>
-                  <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
+                  <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
                     Pro nahrávání na GitHub Pages vložte svůj GitHub <strong>Personal Access Token (classic)</strong> s oprávněním <code>repo</code>. Token se ukládá bezpečně pouze do vašeho prohlížeče.
                   </p>
                   <div className="flex gap-2">
@@ -677,34 +679,34 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                       value={githubPatInput}
                       onChange={(e) => setGithubPatInput(e.target.value)}
                       placeholder="Vložte svůj GitHub Personal Access Token..."
-                      className="flex-1 bg-[var(--bg-inset)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-1.5 text-xs outline-none focus:border-[var(--accent-cyan)] font-mono"
+                      className="flex-1 bg-[var(--bg-inset)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-1.5 text-xs outline-none focus:border-[var(--primary)] font-mono"
                     />
                     <button
                       onClick={handleSaveGithubPat}
                       disabled={isVerifyingGithub || !githubPatInput.trim()}
-                      className="btn-primary px-3 py-1.5 text-xs flex items-center gap-1 font-semibold disabled:opacity-50"
+                      className="btn-primary px-3 py-1.5 text-xs flex items-center gap-1 font-semibold disabled:opacity-50 cursor-pointer"
                     >
-                      {isVerifyingGithub ? <Sparkles className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+                      {isVerifyingGithub ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
                       Uložit a ověřit
                     </button>
                   </div>
                   {githubVerifyMsg && (
-                    <div className={`p-2 rounded text-[11px] ${githubVerifyMsg.ok ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 'bg-red-500/10 text-red-400 border border-red-500/20'}`}>
+                    <div className={`p-2 rounded text-xs border ${githubVerifyMsg.ok ? 'bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border-emerald-500/25' : 'bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/25'}`}>
                       {githubVerifyMsg.text}
                     </div>
                   )}
-                  <div className="flex items-center justify-between pt-1 border-t border-[var(--border-subtle)] text-[10px]">
+                  <div className="flex items-center justify-between pt-1.5 border-t border-[var(--border-subtle)] text-xs">
                     <button
                       onClick={handleVerifyCurrentToken}
                       disabled={isVerifyingGithub || githubTokenSource === 'none'}
-                      className="text-[var(--accent-cyan)] hover:underline disabled:opacity-40"
+                      className="text-[var(--primary-hover)] hover:underline disabled:opacity-40 cursor-pointer"
                     >
                       Otestovat aktuální spojení
                     </button>
                     {githubTokenSource === 'pat' && (
                       <button
                         onClick={handleClearGithubPat}
-                        className="text-red-400 hover:underline"
+                        className="text-red-700 dark:text-red-300 hover:underline cursor-pointer"
                       >
                         Odstranit uložený PAT
                       </button>
@@ -716,26 +718,26 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                 <button
                   onClick={handlePublishToClassroom}
                   disabled={isPublishingClassroom || isPublishingDocument}
-                  className="p-3.5 rounded-xl text-xs font-bold flex flex-col items-center gap-2 justify-center transition-all bg-[var(--success)] text-[var(--text-inverse)] hover:opacity-95 shadow-sm disabled:opacity-50 cursor-pointer"
+                  className="p-3.5 rounded-xl text-xs font-bold flex flex-col items-center gap-2 justify-center transition-all bg-emerald-700 hover:bg-emerald-800 text-white shadow-sm disabled:opacity-50 cursor-pointer"
                 >
-                  {isPublishingClassroom ? <Sparkles className="w-5 h-5 animate-spin" /> : <Presentation className="w-5 h-5" />}
+                  {isPublishingClassroom ? <Loader2 className="w-5 h-5 animate-spin" /> : <Presentation className="w-5 h-5" />}
                   <span>{isPublishingClassroom ? 'Nahrávám prezentaci...' : 'Sdílet prezentaci do Učebny'}</span>
                 </button>
 
                 <button
                   onClick={handlePublishDocumentToClassroom}
                   disabled={isPublishingClassroom || isPublishingDocument || !doc}
-                  className="p-3.5 rounded-xl text-xs font-bold flex flex-col items-center gap-2 justify-center transition-all bg-[var(--primary)] text-white hover:opacity-95 shadow-sm disabled:opacity-50 cursor-pointer"
+                  className="p-3.5 rounded-xl text-xs font-bold flex flex-col items-center gap-2 justify-center transition-all bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white shadow-sm disabled:opacity-50 cursor-pointer"
                 >
-                  {isPublishingDocument ? <Sparkles className="w-5 h-5 animate-spin" /> : <FileText className="w-5 h-5" />}
+                  {isPublishingDocument ? <Loader2 className="w-5 h-5 animate-spin" /> : <FileText className="w-5 h-5" />}
                   <span>{isPublishingDocument ? 'Nahrávám výpisky...' : 'Sdílet výpisky (HTML) do Učebny'}</span>
                 </button>
               </div>
 
               {publishedUrlInfo && (
-                <div className="w-full max-w-lg p-3.5 rounded-xl text-left bg-[var(--bg-surface)] border border-[var(--success)] space-y-2 mt-2">
+                <div className="w-full max-w-lg p-3.5 rounded-xl text-left bg-[var(--bg-surface)] border border-emerald-500/40 space-y-2 mt-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-[var(--success)] flex items-center gap-1.5">
+                    <span className="text-xs font-bold text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5">
                       <Check className="w-4 h-4" /> Publikováno na GitHub Pages
                     </span>
                     <button
@@ -743,12 +745,12 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                         navigator.clipboard.writeText(publishedUrlInfo.publicUrl);
                         notifications.success('Odkaz zkopírován do schránky!');
                       }}
-                      className="btn-secondary px-2 py-0.5 text-[11px] flex items-center gap-1"
+                      className="btn-secondary px-2 py-0.5 text-xs flex items-center gap-1 cursor-pointer"
                     >
-                      <Copy className="w-3 h-3" /> Kopírovat odkaz
+                      <Copy className="w-3.5 h-3.5" /> Kopírovat odkaz
                     </button>
                   </div>
-                  <p className="text-[11px] font-mono break-all text-[var(--text-secondary)] bg-[var(--bg-inset)] p-2 rounded border border-[var(--border-subtle)]">
+                  <p className="text-xs font-mono break-all text-[var(--text-secondary)] bg-[var(--bg-inset)] p-2 rounded border border-[var(--border-subtle)]">
                     {publishedUrlInfo.publicUrl}
                   </p>
                   <div className="pt-1 flex justify-end">
@@ -764,16 +766,16 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                 </div>
               )}
 
-              <div className="mt-4 pt-4 w-full flex flex-col items-center border-t border-[var(--success)]">
-                <h5 className="text-xs font-bold mb-1 text-[var(--success)]">Máte vlastní HTML soubor (např. simulaci)?</h5>
-                <p className="text-[10px] mb-3 max-w-sm text-[var(--text-muted)]">Můžete nahrát libovolný .html soubor z počítače. Aplikace ho nahraje na váš GitHub a nasdílí do Učebny stejným způsobem.</p>
+              <div className="mt-4 pt-4 w-full flex flex-col items-center border-t border-[var(--border-subtle)]">
+                <h5 className="text-xs font-bold mb-1 text-[var(--text-primary)]">Máte vlastní HTML soubor (např. simulaci)?</h5>
+                <p className="text-xs mb-3 max-w-sm text-[var(--text-secondary)]">Můžete nahrát libovolný .html soubor z počítače. Aplikace ho nahraje na váš GitHub a nasdílí do Učebny stejným způsobem.</p>
                 <input type="file" accept=".html" ref={fileInputRef} onChange={handleCustomHtmlUpload} className="hidden" />
                 <button 
                   onClick={() => fileInputRef.current?.click()}
                   disabled={isUploadingCustomHtml}
-                  className="px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2 bg-[var(--bg-surface)] text-[var(--success)] border border-[var(--success)]"
+                  className="btn-secondary px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2 cursor-pointer"
                 >
-                  {isUploadingCustomHtml ? <Sparkles className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
+                  {isUploadingCustomHtml ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
                   {isUploadingCustomHtml ? 'Nahrávám a čekám na GitHub...' : 'Nahrát vlastní HTML'}
                 </button>
               </div>
@@ -782,10 +784,10 @@ export const ExportModal: React.FC<ExportModalProps> = ({
 
           {activeTab === 'tests' && (
             <div className="space-y-3">
-              <div className="p-3.5 rounded-xl transition-all flex items-center justify-between bg-[var(--bg-surface-2)] border border-[var(--border-default)]">
+              <div className="p-3.5 rounded-xl transition-all flex items-center justify-between gap-3 bg-[var(--bg-surface-2)] border border-[var(--border-default)]">
                 <div className="flex items-start gap-3">
                   <div className="p-2.5 rounded-lg bg-[var(--primary-highlight)] text-[var(--primary-hover)]"><Printer className="w-5 h-5" /></div>
-                  <div><h4 className="text-xs font-bold text-[var(--text-primary)]">Tisk testu (A4)</h4><p className="text-[11px] mt-0.5 text-[var(--text-muted)]">Přepněte se do režimu Návrhář testů a tiskněte pomocí Ctrl+P.</p></div>
+                  <div><h4 className="text-xs font-bold text-[var(--text-primary)]">Tisk testu (A4)</h4><p className="text-xs mt-0.5 text-[var(--text-secondary)]">Přepněte se do režimu Návrhář testů a tiskněte pomocí Ctrl+P.</p></div>
                 </div>
                 <button 
                   onClick={() => {
@@ -799,35 +801,35 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                       }, 300);
                     }
                   }} 
-                  className="btn-primary px-3.5 py-2 text-xs flex items-center gap-1.5"
+                  className="btn-primary px-3.5 py-2 text-xs flex items-center gap-1.5 cursor-pointer shrink-0"
                 >
                   <Printer className="w-4 h-4" /> Vytisknout test
                 </button>
               </div>
 
-              <div className="p-3.5 rounded-xl transition-all flex items-center justify-between bg-[var(--bg-surface-2)] border border-[var(--border-default)]">
+              <div className="p-3.5 rounded-xl transition-all flex items-center justify-between gap-3 bg-[var(--bg-surface-2)] border border-[var(--border-default)]">
                 <div className="flex items-start gap-3">
-                  <div className="p-2.5 rounded-lg bg-[var(--accent-cyan-highlight)] text-[var(--accent-cyan)]"><Download className="w-5 h-5" /></div>
-                  <div><h4 className="text-xs font-bold text-[var(--text-primary)]">Export do Banky úloh (JSON)</h4><p className="text-[11px] mt-0.5 text-[var(--text-muted)]">Stáhne otázky v surovém formátu pro další zpracování.</p></div>
+                  <div className="p-2.5 rounded-lg bg-sky-500/12 text-sky-800 dark:text-sky-300"><Download className="w-5 h-5" /></div>
+                  <div><h4 className="text-xs font-bold text-[var(--text-primary)]">Export do Banky úloh (JSON)</h4><p className="text-xs mt-0.5 text-[var(--text-secondary)]">Stáhne otázky v surovém formátu pro další zpracování.</p></div>
                 </div>
                 <button 
                   onClick={handleDownloadTestsJson} 
                   disabled={!doc?.quiz_bank}
-                  className="btn-secondary px-3.5 py-2 text-xs flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="btn-secondary px-3.5 py-2 text-xs flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shrink-0"
                 >
                   <Download className="w-4 h-4" /> Stáhnout JSON
                 </button>
               </div>
 
-              <div className="p-3.5 rounded-xl flex items-center justify-between bg-[var(--bg-surface-2)] border border-[var(--error)]">
+              <div className="p-3.5 rounded-xl flex items-center justify-between gap-3 bg-[var(--bg-surface-2)] border border-[var(--border-default)]">
                 <div className="flex items-start gap-3">
-                  <div className="p-2.5 rounded-lg bg-[var(--error-highlight)] text-[var(--error)]"><FileCode className="w-5 h-5" /></div>
-                  <div><h4 className="text-xs font-bold text-[var(--text-primary)]">Google Formulář (kvíz) (Apps Script)</h4><p className="text-[11px] mt-0.5 text-[var(--text-muted)]">Vygeneruje kód, který automaticky vytvoří samoopravovací Google Formulář.</p></div>
+                  <div className="p-2.5 rounded-lg bg-red-500/12 text-red-700 dark:text-red-300"><FileCode className="w-5 h-5" /></div>
+                  <div><h4 className="text-xs font-bold text-[var(--text-primary)]">Google Formulář (kvíz) (Apps Script)</h4><p className="text-xs mt-0.5 text-[var(--text-secondary)]">Vygeneruje kód, který automaticky vytvoří samoopravovací Google Formulář.</p></div>
                 </div>
                 <button 
                   onClick={() => setShowGasCode(!showGasCode)} 
                   disabled={!doc}
-                  className="px-3.5 py-2 rounded-lg text-xs font-bold transition-colors whitespace-nowrap shrink-0 bg-[var(--error)] text-[var(--text-inverse)] disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="px-3.5 py-2 rounded-lg text-xs font-bold transition-colors whitespace-nowrap shrink-0 bg-red-700 hover:bg-red-800 text-white disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                 >
                   {showGasCode ? 'Skrýt kód' : 'Zobrazit kód'}
                 </button>
@@ -836,20 +838,20 @@ export const ExportModal: React.FC<ExportModalProps> = ({
               {showGasCode && (
                 <div className="p-4 rounded-xl animate-in fade-in slide-in-from-top-2 bg-[var(--bg-inset)] border border-[var(--border-default)]">
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs text-[var(--text-muted)]">Vložte tento kód do script.new a spusťte jej.</span>
-                    <button onClick={handleCopyGasScript} className="btn-ghost text-xs px-2 py-1 flex items-center gap-1"><Copy className="w-3 h-3"/> Kopírovat</button>
+                    <span className="text-xs text-[var(--text-secondary)]">Vložte tento kód do script.new a spusťte jej.</span>
+                    <button onClick={handleCopyGasScript} className="btn-ghost text-xs px-2 py-1 flex items-center gap-1 cursor-pointer"><Copy className="w-3.5 h-3.5"/> Kopírovat</button>
                   </div>
-                  <pre className="text-[10px] font-mono overflow-auto max-h-48 p-3 rounded-lg text-[var(--error)] bg-[var(--bg-surface)]">{gasScript}</pre>
+                  <pre className="text-xs font-mono overflow-auto max-h-48 p-3 rounded-lg text-[var(--text-primary)] bg-[var(--bg-surface)] border border-[var(--border-subtle)]">{gasScript}</pre>
                   <a href="https://script.new" target="_blank" rel="noopener noreferrer" className="btn-primary mt-3 block text-center w-full py-2 text-xs">Otevřít script.new (Google Apps Script)</a>
                 </div>
               )}
 
-              <div className="p-3.5 rounded-xl flex items-center justify-between bg-[var(--bg-surface-2)] border border-[var(--border-subtle)]">
+              <div className="p-3.5 rounded-xl flex items-center justify-between gap-3 bg-[var(--bg-surface-2)] border border-[var(--border-subtle)]">
                 <div className="flex items-start gap-3">
                   <div className="p-2.5 rounded-lg bg-[var(--bg-inset)] text-[var(--text-secondary)]"><Database className="w-5 h-5" /></div>
-                  <div><h4 className="text-xs font-bold text-[var(--text-primary)]">Export pro Moodle (GIFT)</h4><p className="text-[11px] mt-0.5 text-[var(--text-muted)]">Stáhne banku úloh pro import do Moodle kvízu.</p></div>
+                  <div><h4 className="text-xs font-bold text-[var(--text-primary)]">Export pro Moodle (GIFT)</h4><p className="text-xs mt-0.5 text-[var(--text-secondary)]">Stáhne banku úloh pro import do Moodle kvízu.</p></div>
                 </div>
-                <button onClick={handleDownloadMoodle} disabled={!doc} className="btn-secondary px-3.5 py-2 text-xs disabled:opacity-40 disabled:cursor-not-allowed">Stáhnout .txt</button>
+                <button onClick={handleDownloadMoodle} disabled={!doc} className="btn-secondary px-3.5 py-2 text-xs disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shrink-0">Stáhnout .txt</button>
               </div>
             </div>
           )}

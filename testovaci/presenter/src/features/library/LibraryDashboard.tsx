@@ -10,7 +10,6 @@ import {
   Play,
   Plus,
   Search,
-  Sparkles,
   Trash2,
   Upload,
   CheckCircle2,
@@ -44,15 +43,15 @@ interface LibraryDashboardProps {
 const SUBJECT_BADGE: Record<SubjectTheme, { label: string; className: string }> = {
   os: {
     label: 'Operační systémy',
-    className: 'bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/20',
+    className: 'bg-blue-500/10 text-blue-800 dark:text-blue-300 border-blue-500/25',
   },
   net: {
     label: 'Počítačové sítě',
-    className: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20',
+    className: 'bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border-emerald-500/25',
   },
   cyber: {
     label: 'Kybernetická bezpečnost',
-    className: 'bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-500/20',
+    className: 'bg-purple-500/10 text-purple-800 dark:text-purple-300 border-purple-500/25',
   },
 };
 
@@ -224,22 +223,17 @@ export const LibraryDashboard: React.FC<LibraryDashboardProps> = ({
       {/* Page Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[var(--border-subtle)] pb-5">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#1674bb]/10 text-[#1674bb] border border-[#1674bb]/20">
-              Local-First Knihovna
-            </span>
-            <span className="text-xs text-[var(--text-muted)]">
-              VOŠ a SPŠE Františka Křižíka
-            </span>
-          </div>
+          <p className="text-xs font-semibold text-[var(--text-secondary)] mb-1">
+            VOŠ a SPŠE Františka Křižíka
+          </p>
           <h1
             className="text-2xl font-extrabold tracking-tight text-[var(--text-primary)]"
             style={{ fontFamily: 'var(--font-display)' }}
           >
-            Plány & Knihovna
+            Plány &amp; Knihovna
           </h1>
           <p className="text-sm text-[var(--text-secondary)] mt-0.5">
-            Vaše lekce jsou automaticky ukládány do prohlížeče (IndexedDB). Ukázky najdete odděleně v galerii šablon.
+            Vaše lekce se automaticky ukládají v prohlížeči. Hotové ukázky najdete v záložce Šablony.
           </p>
         </div>
 
@@ -290,7 +284,7 @@ export const LibraryDashboard: React.FC<LibraryDashboardProps> = ({
       {isNewLessonOpen && (
         <form
           onSubmit={handleCreateLessonSubmit}
-          className="p-4 rounded-2xl border border-[#1674bb]/30 bg-[var(--bg-surface)] shadow-sm flex flex-col md:flex-row items-stretch md:items-end gap-3"
+          className="p-4 rounded-xl border border-[var(--primary)]/30 bg-[var(--bg-surface)] shadow-sm flex flex-col md:flex-row items-stretch md:items-end gap-3"
         >
           <div className="flex-1 space-y-1">
             <label className="text-xs font-bold text-[var(--text-secondary)]">Název nové lekce</label>
@@ -300,7 +294,7 @@ export const LibraryDashboard: React.FC<LibraryDashboardProps> = ({
               onChange={(e) => setNewLessonTitle(e.target.value)}
               placeholder="Např. Bash a shell v Linuxu (3 × 45 min)"
               autoFocus
-              className="input-field w-full px-3 py-2 text-sm rounded-xl"
+              className="input-field w-full px-3 py-2 text-sm rounded-lg"
             />
           </div>
           <div className="w-full md:w-56 space-y-1">
@@ -308,7 +302,7 @@ export const LibraryDashboard: React.FC<LibraryDashboardProps> = ({
             <select
               value={newLessonTheme}
               onChange={(e) => setNewLessonTheme(e.target.value as SubjectTheme)}
-              className="input-field w-full px-3 py-2 text-sm rounded-xl"
+              className="input-field w-full px-3 py-2 text-sm rounded-lg"
             >
               <option value="os">Operační systémy (OS)</option>
               <option value="net">Počítačové sítě (Sítě)</option>
@@ -347,7 +341,7 @@ export const LibraryDashboard: React.FC<LibraryDashboardProps> = ({
         <TabButton
           active={activeTab === 'templates'}
           onClick={() => setActiveTab('templates')}
-          icon={<Sparkles className="w-4 h-4" />}
+          icon={<Layers className="w-4 h-4" />}
           label={`Ukázky & Šablony (${SAMPLE_TEMPLATES.length})`}
         />
       </div>
@@ -363,7 +357,7 @@ export const LibraryDashboard: React.FC<LibraryDashboardProps> = ({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Hledat podle názvu, třídy nebo autora..."
-                className="input-field w-full pl-9 pr-3 py-2 text-xs rounded-xl"
+                className="input-field w-full pl-9 pr-3 py-2 text-xs rounded-lg"
               />
             </div>
 
@@ -382,7 +376,7 @@ export const LibraryDashboard: React.FC<LibraryDashboardProps> = ({
                   onClick={() => setThemeFilter(chip.id)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                     themeFilter === chip.id
-                      ? 'bg-[#1674bb] text-white'
+                      ? 'bg-[var(--primary)] text-[var(--primary-text-on)]'
                       : 'bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   }`}
                 >
@@ -394,16 +388,14 @@ export const LibraryDashboard: React.FC<LibraryDashboardProps> = ({
 
           {isLoading ? (
             <div className="p-10 text-center text-sm text-[var(--text-secondary)] animate-pulse">
-              Načítám uložené lekce z IndexedDB...
+              Načítám uložené lekce…
             </div>
           ) : items.length === 0 ? (
-            <div className="p-10 rounded-2xl border border-dashed border-[var(--border-default)] bg-[var(--bg-surface)] text-center space-y-4">
-              <div className="w-12 h-12 rounded-2xl bg-[#1674bb]/10 text-[#1674bb] flex items-center justify-center mx-auto">
-                <FolderOpen className="w-6 h-6" />
-              </div>
-              <div className="max-w-md mx-auto space-y-1">
-                <h2 className="text-base font-bold text-[var(--text-primary)]">
-                  Zatím nemáte žádné vlastní lekce
+            <div className="p-10 rounded-xl border border-dashed border-[var(--border-default)] bg-[var(--bg-surface)] text-center space-y-4">
+              <div className="max-w-md mx-auto space-y-2">
+                <h2 className="text-base font-bold text-[var(--text-primary)] flex items-center justify-center gap-2.5">
+                  <FolderOpen className="w-5 h-5 text-[var(--primary-hover)] shrink-0" />
+                  <span>Zatím nemáte žádné vlastní lekce</span>
                 </h2>
                 <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
                   Začněte čistou lekcí, naimportujte Markdown či JSON, nebo si zkopírujte připravenou šablonu z galerie ukázek.
@@ -429,12 +421,12 @@ export const LibraryDashboard: React.FC<LibraryDashboardProps> = ({
                   onClick={() => setActiveTab('templates')}
                   className="btn-ghost px-4 py-2 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                 >
-                  <Sparkles className="w-4 h-4" /> Prohlédnout Ukázky & Šablony
+                  <Layers className="w-4 h-4" /> Prohlédnout Ukázky &amp; Šablony
                 </button>
               </div>
             </div>
           ) : filteredItems.length === 0 ? (
-            <div className="p-8 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-center text-xs text-[var(--text-secondary)]">
+            <div className="p-8 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-center text-xs text-[var(--text-secondary)]">
               Vyhledávání neodpovídá žádná lekce.
             </div>
           ) : (
@@ -446,16 +438,16 @@ export const LibraryDashboard: React.FC<LibraryDashboardProps> = ({
                 return (
                   <div
                     key={item.id}
-                    className={`p-5 rounded-2xl border bg-[var(--bg-surface)] flex flex-col justify-between gap-4 transition-all ${
+                    className={`p-5 rounded-xl border bg-[var(--bg-surface)] flex flex-col justify-between gap-4 transition-all ${
                       isActive
-                        ? 'border-[#1674bb] ring-2 ring-[#1674bb]/15 shadow-sm'
-                        : 'border-[var(--border-default)] hover:border-[#1674bb]/60'
+                        ? 'border-[var(--primary)] ring-2 ring-[var(--primary)]/15 shadow-sm'
+                        : 'border-[var(--border-default)] hover:border-[var(--primary)]/60'
                     }`}
                   >
                     <div className="space-y-3">
                       <div className="flex items-start justify-between gap-2">
                         <span
-                          className={`px-2 py-0.5 rounded-md text-[10px] font-bold border ${badge.className}`}
+                          className={`px-2 py-0.5 rounded-md text-xs font-bold border ${badge.className}`}
                         >
                           {badge.label}
                         </span>
@@ -483,7 +475,7 @@ export const LibraryDashboard: React.FC<LibraryDashboardProps> = ({
                             {item.curriculumRefs.map((ref, idx) => (
                               <span
                                 key={`${ref.classCode}-${idx}`}
-                                className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-[var(--bg-surface-2)] text-[var(--text-secondary)] border border-[var(--border-subtle)]"
+                                className="px-1.5 py-0.5 rounded-md text-xs font-mono bg-[var(--bg-surface-2)] text-[var(--text-secondary)] border border-[var(--border-subtle)]"
                               >
                                 {ref.classCode}
                               </span>
@@ -492,7 +484,7 @@ export const LibraryDashboard: React.FC<LibraryDashboardProps> = ({
                         )}
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-3 text-[11px] text-[var(--text-muted)]">
+                      <div className="flex flex-wrap items-center gap-3 text-xs [font-variant-numeric:tabular-nums] text-[var(--text-secondary)]">
                         <span className="flex items-center gap-1">
                           <Layers className="w-3.5 h-3.5" /> {item.slidesCount} snímků
                         </span>
@@ -506,30 +498,30 @@ export const LibraryDashboard: React.FC<LibraryDashboardProps> = ({
                     </div>
 
                     <div className="pt-3 border-t border-[var(--border-subtle)] space-y-2.5">
-                      <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)]">
+                      <div className="flex items-center justify-between text-xs [font-variant-numeric:tabular-nums] text-[var(--text-secondary)]">
                         <span className="flex items-center gap-1">
-                          <Clock className="w-3 h-3" /> {formatUpdatedAt(item.sync.updatedAt)}
+                          <Clock className="w-3.5 h-3.5" /> {formatUpdatedAt(item.sync.updatedAt)}
                         </span>
                         {item.authors[0] && <span className="truncate max-w-[120px]">{item.authors[0]}</span>}
                       </div>
 
                       {isConfirming ? (
-                        <div className="flex items-center justify-between gap-2 p-2 rounded-xl bg-red-500/10 border border-red-500/20">
-                          <span className="text-[11px] font-bold text-red-600 dark:text-red-400">
+                        <div className="flex items-center justify-between gap-2 p-2 rounded-lg bg-red-500/10 border border-red-500/25">
+                          <span className="text-xs font-bold text-red-700 dark:text-red-300">
                             Opravdu smazat?
                           </span>
                           <div className="flex items-center gap-1">
                             <button
                               type="button"
                               onClick={() => void handleDeleteConfirmed(item.id, item.title)}
-                              className="px-2.5 py-1 rounded-lg bg-red-600 text-white text-[11px] font-bold cursor-pointer"
+                              className="px-2.5 py-1 rounded-md bg-red-700 hover:bg-red-800 text-white text-xs font-bold cursor-pointer"
                             >
                               Smazat
                             </button>
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteId(null)}
-                              className="btn-ghost px-2 py-1 text-[11px] cursor-pointer"
+                              className="btn-ghost px-2 py-1 text-xs cursor-pointer"
                             >
                               Zrušit
                             </button>
@@ -572,7 +564,7 @@ export const LibraryDashboard: React.FC<LibraryDashboardProps> = ({
                             type="button"
                             onClick={() => setConfirmDeleteId(item.id)}
                             title="Smazat lekci"
-                            className="p-1.5 rounded-lg border border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-red-500 hover:border-red-500/40 cursor-pointer"
+                            className="p-1.5 rounded-lg border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-red-700 dark:hover:text-red-300 hover:border-red-500/40 cursor-pointer"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -599,7 +591,7 @@ export const LibraryDashboard: React.FC<LibraryDashboardProps> = ({
       {/* TAB 3: Ukázky & Šablony */}
       {activeTab === 'templates' && (
         <div className="space-y-4">
-          <div className="p-4 rounded-xl bg-[#1674bb]/5 border border-[#1674bb]/20 text-xs text-[var(--text-secondary)]">
+          <div className="p-4 rounded-xl bg-[var(--primary-highlight)] border border-[var(--primary)]/25 text-xs text-[var(--text-primary)]">
             Ukázkové lekce jsou oddělené od vašich projektů a nikdy nepřepíší vaši práci. Kliknutím na{' '}
             <strong>„Použít jako základ“</strong> vytvoříte novou samostatnou kopii s vlastním ID.
           </div>
@@ -610,16 +602,16 @@ export const LibraryDashboard: React.FC<LibraryDashboardProps> = ({
               return (
                 <div
                   key={tpl.id}
-                  className="p-5 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] flex flex-col justify-between gap-4"
+                  className="p-5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] flex flex-col justify-between gap-4"
                 >
                   <div className="space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
                       <span
-                        className={`px-2 py-0.5 rounded-md text-[10px] font-bold border ${badge.className}`}
+                        className={`px-2 py-0.5 rounded-md text-xs font-bold border ${badge.className}`}
                       >
                         {badge.label}
                       </span>
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/10 text-purple-700 dark:text-purple-300 border border-purple-500/20">
+                      <span className="px-2 py-0.5 rounded-md text-xs font-bold bg-purple-500/10 text-purple-800 dark:text-purple-300 border border-purple-500/25">
                         Ukázková šablona · {tpl.recommendedClass}
                       </span>
                     </div>
@@ -629,7 +621,7 @@ export const LibraryDashboard: React.FC<LibraryDashboardProps> = ({
                       {tpl.description}
                     </p>
 
-                    <div className="flex items-center gap-4 text-[11px] text-[var(--text-muted)] pt-1">
+                    <div className="flex items-center gap-4 text-xs [font-variant-numeric:tabular-nums] text-[var(--text-secondary)] pt-1">
                       <span className="flex items-center gap-1">
                         <Layers className="w-3.5 h-3.5" /> {tpl.slidesCount} snímků
                       </span>
@@ -647,7 +639,7 @@ export const LibraryDashboard: React.FC<LibraryDashboardProps> = ({
                     onClick={() => void handleUseSample(tpl)}
                     className="btn-primary w-full py-2.5 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
                   >
-                    <Sparkles className="w-4 h-4" /> Použít jako základ
+                    <Copy className="w-4 h-4" /> Použít jako základ
                   </button>
                 </div>
               );
@@ -678,9 +670,9 @@ function TabButton({
     <button
       type="button"
       onClick={onClick}
-      className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+      className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
         active
-          ? 'bg-[#1674bb] text-white shadow-sm'
+          ? 'bg-[var(--primary)] text-[var(--primary-text-on)] shadow-sm'
           : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border border-[var(--border-subtle)] hover:text-[var(--text-primary)]'
       }`}
     >

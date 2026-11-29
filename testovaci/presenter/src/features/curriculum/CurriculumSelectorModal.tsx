@@ -4,7 +4,7 @@ import {
   BookOpen,
   Clock,
   ChevronRight,
-  Sparkles,
+  ArrowRight,
   CheckCircle2,
   Wrench,
   Check,
@@ -140,11 +140,11 @@ export const CurriculumSelectorModal: React.FC<CurriculumSelectorModalProps> = (
       role="dialog"
       aria-modal="true"
     >
-      <div className="w-full max-w-3xl rounded-2xl shadow-2xl overflow-hidden bg-[var(--bg-surface)] border border-[var(--border-default)] flex flex-col max-h-[85vh] animate-in fade-in zoom-in-95 duration-200">
+      <div className="w-full max-w-3xl rounded-xl shadow-xl overflow-hidden bg-[var(--bg-surface)] border border-[var(--border-default)] flex flex-col max-h-[85vh] animate-in fade-in zoom-in-95 duration-200">
         {/* Modal Header */}
         <div className="px-6 py-4 flex items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-surface-2)]">
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-[#1674bb]/10 text-[#1674bb]">
+            <div className="p-2 rounded-lg bg-[var(--primary-highlight)] text-[var(--primary-hover)]">
               <BookOpen className="w-5 h-5" />
             </div>
             <div>
@@ -161,7 +161,7 @@ export const CurriculumSelectorModal: React.FC<CurriculumSelectorModalProps> = (
           </div>
           <button
             onClick={onClose}
-            className="p-1 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-inset)] transition-colors cursor-pointer"
+            className="p-1 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-inset)] transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -181,16 +181,16 @@ export const CurriculumSelectorModal: React.FC<CurriculumSelectorModalProps> = (
                 }}
                 className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold border-b-2 transition-all whitespace-nowrap cursor-pointer ${
                   isActive
-                    ? 'border-[#1674bb] text-[#1674bb]'
+                    ? 'border-[var(--primary)] text-[var(--primary-hover)]'
                     : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
-                <span className="px-1.5 py-0.5 rounded bg-[#1674bb]/10 text-[#1674bb] text-[10px] font-mono">
+                <span className="px-1.5 py-0.5 rounded-md bg-[var(--primary-highlight)] text-[var(--primary-hover)] text-xs font-mono border border-[var(--primary)]/20">
                   {plan.classCode}
                 </span>
                 <span className="truncate max-w-[160px]">{plan.subjectName}</span>
                 {mode === 'bind_workspace' && refCount > 0 && (
-                  <span className="px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[10px]">
+                  <span className="px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 text-xs">
                     {refCount}
                   </span>
                 )}
@@ -200,17 +200,17 @@ export const CurriculumSelectorModal: React.FC<CurriculumSelectorModalProps> = (
         </div>
 
         {/* Class Summary Bar with Live Coverage */}
-        <div className="px-6 py-2.5 bg-[#1674bb]/5 border-b border-[#1674bb]/10 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div className="flex flex-wrap items-center gap-2 text-[#1674bb] font-semibold">
+        <div className="px-6 py-2.5 bg-[var(--primary-highlight)] border-b border-[var(--primary)]/15 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex flex-wrap items-center gap-2 text-[var(--primary-hover)] font-semibold">
             <span>Dotace: {activePlan.hoursTotal} hodin</span>
             <span>·</span>
-            <span className="text-[var(--text-secondary)]">
+            <span className="text-[var(--text-secondary)] [font-variant-numeric:tabular-nums]">
               Pokrytí: {coveredHours}/{totalUnitHours}h
               {activePlan.labs.length > 0 ? ` · Cvičení: ${coveredLabs}/${activePlan.labs.length}` : ''}
             </span>
           </div>
           {mode === 'bind_workspace' && (
-            <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+            <span className="text-xs font-bold text-emerald-800 dark:text-emerald-300">
               Vybráno vazeb: {draftRefs.length}
             </span>
           )}
@@ -232,7 +232,7 @@ export const CurriculumSelectorModal: React.FC<CurriculumSelectorModalProps> = (
                     onClick={() => setExpandedUnitId(isExpanded ? null : unit.id)}
                     className="flex-1 flex items-center gap-3 text-left cursor-pointer"
                   >
-                    <span className="flex items-center gap-1 text-[11px] font-mono text-[var(--text-muted)] bg-[var(--bg-surface)] px-2 py-0.5 rounded border border-[var(--border-subtle)] shrink-0">
+                    <span className="flex items-center gap-1 text-xs font-mono [font-variant-numeric:tabular-nums] text-[var(--text-secondary)] bg-[var(--bg-surface)] px-2 py-0.5 rounded-md border border-[var(--border-subtle)] shrink-0">
                       <Clock className="w-3 h-3" />
                       {unit.period} · {unit.allocatedHours}h
                     </span>
@@ -244,13 +244,13 @@ export const CurriculumSelectorModal: React.FC<CurriculumSelectorModalProps> = (
                       <button
                         type="button"
                         onClick={() => toggleRef({ unitId: unit.id })}
-                        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer flex items-center gap-1 ${
+                        className={`px-2.5 py-1 rounded-lg text-xs font-bold border cursor-pointer flex items-center gap-1 ${
                           unitBound
-                            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
+                            ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-500/30'
                             : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
                         }`}
                       >
-                        {unitBound && <Check className="w-3 h-3" />}
+                        {unitBound && <Check className="w-3.5 h-3.5" />}
                         {unitBound ? 'Propojeno' : 'Propojit jednotku'}
                       </button>
                     )}
@@ -260,8 +260,8 @@ export const CurriculumSelectorModal: React.FC<CurriculumSelectorModalProps> = (
                       className="p-1 cursor-pointer"
                     >
                       <ChevronRight
-                        className={`w-4 h-4 text-[var(--text-muted)] transition-transform duration-200 ${
-                          isExpanded ? 'rotate-90 text-[#1674bb]' : ''
+                        className={`w-4 h-4 text-[var(--text-secondary)] transition-transform duration-200 ${
+                          isExpanded ? 'rotate-90 text-[var(--primary-hover)]' : ''
                         }`}
                       />
                     </button>
@@ -270,7 +270,7 @@ export const CurriculumSelectorModal: React.FC<CurriculumSelectorModalProps> = (
 
                 {isExpanded && (
                   <div className="px-4 pb-3 pt-1 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] space-y-1.5">
-                    <p className="text-[11px] font-semibold text-[var(--text-muted)] uppercase tracking-wider mb-2">
+                    <p className="text-xs font-semibold text-[var(--text-secondary)] uppercase tracking-wider mb-2">
                       Dílčí témata výuky:
                     </p>
                     {unit.topics.map((topic) => {
@@ -278,7 +278,7 @@ export const CurriculumSelectorModal: React.FC<CurriculumSelectorModalProps> = (
                       return (
                         <div
                           key={topic.id}
-                          className="group flex items-center justify-between p-2 rounded-lg hover:bg-[#1674bb]/10 border border-transparent hover:border-[#1674bb]/30 transition-all cursor-pointer"
+                          className="group flex items-center justify-between p-2 rounded-lg hover:bg-[var(--primary-highlight)] border border-transparent hover:border-[var(--primary)]/30 transition-all cursor-pointer"
                           onClick={() => {
                             if (mode === 'bind_workspace') {
                               toggleRef({ unitId: unit.id, topicId: topic.id });
@@ -292,21 +292,21 @@ export const CurriculumSelectorModal: React.FC<CurriculumSelectorModalProps> = (
                             <CheckCircle2
                               className={`w-4 h-4 mt-0.5 shrink-0 ${
                                 topicBound
-                                  ? 'text-emerald-500 opacity-100'
-                                  : 'text-[#1674bb] opacity-70 group-hover:opacity-100'
+                                  ? 'text-emerald-700 dark:text-emerald-300 opacity-100'
+                                  : 'text-[var(--primary-hover)] opacity-75 group-hover:opacity-100'
                               }`}
                             />
-                            <span className="text-xs text-[var(--text-primary)] group-hover:text-[#1674bb] font-medium leading-relaxed">
+                            <span className="text-xs text-[var(--text-primary)] group-hover:text-[var(--primary-hover)] font-medium leading-relaxed">
                               {topic.title}
                             </span>
                           </div>
                           {mode === 'bind_workspace' ? (
-                            <span className="text-[10px] font-bold text-[#1674bb]">
+                            <span className="text-xs font-bold text-[var(--primary-hover)]">
                               {topicBound ? 'Vybráno' : '+ Připojit'}
                             </span>
                           ) : (
-                            <button className="opacity-0 group-hover:opacity-100 px-2 py-1 rounded bg-[#1674bb] text-white text-[10px] font-bold flex items-center gap-1 transition-opacity">
-                              <Sparkles className="w-3 h-3" /> Zvolit téma
+                            <button className="opacity-0 group-hover:opacity-100 px-2 py-1 rounded-md bg-[var(--primary)] text-[var(--primary-text-on)] text-xs font-bold flex items-center gap-1 transition-opacity">
+                              <ArrowRight className="w-3.5 h-3.5" /> Zvolit téma
                             </button>
                           )}
                         </div>
@@ -322,7 +322,7 @@ export const CurriculumSelectorModal: React.FC<CurriculumSelectorModalProps> = (
           {activePlan.labs.length > 0 && (
             <div className="pt-3 border-t border-[var(--border-subtle)] space-y-2">
               <div className="text-xs font-bold text-[var(--text-primary)] flex items-center gap-1.5">
-                <Wrench className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                <Wrench className="w-4 h-4 text-emerald-700 dark:text-emerald-300" />
                 Praktická cvičení (CVIČENÍ — {activePlan.labs.length})
               </div>
               <div className="space-y-1.5">
@@ -343,19 +343,19 @@ export const CurriculumSelectorModal: React.FC<CurriculumSelectorModalProps> = (
                           onClose();
                         }
                       }}
-                      className={`p-2.5 rounded-xl border flex items-center justify-between gap-2 cursor-pointer transition-colors ${
+                      className={`p-2.5 rounded-lg border flex items-center justify-between gap-2 cursor-pointer transition-colors ${
                         labBound
                           ? 'bg-emerald-500/10 border-emerald-500/30'
-                          : 'bg-[var(--bg-surface-2)] border-[var(--border-subtle)] hover:border-[#1674bb]'
+                          : 'bg-[var(--bg-surface-2)] border-[var(--border-subtle)] hover:border-[var(--primary)]'
                       }`}
                     >
                       <div className="flex items-center gap-2 text-xs">
-                        <span className="font-mono font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+                        <span className="font-mono font-bold px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-800 dark:text-emerald-300">
                           {lab.displayNumber}
                         </span>
                         <span className="text-[var(--text-primary)] font-medium">{lab.title}</span>
                       </div>
-                      <span className="text-[11px] font-bold text-[#1674bb] shrink-0">
+                      <span className="text-xs font-bold text-[var(--primary-hover)] shrink-0">
                         {mode === 'bind_workspace'
                           ? labBound
                             ? 'Propojeno ✓'

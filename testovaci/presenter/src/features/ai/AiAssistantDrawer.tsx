@@ -223,12 +223,12 @@ Odpověz česky. Pokud uživatel chce přímo upravit prezentaci, vrať JSON obj
   return (
     <aside
       aria-label="AI Asistent"
-      className="w-full xl:w-80 shrink-0 rounded-2xl border border-slate-800 bg-slate-900/95 flex flex-col max-h-[75vh] xl:max-h-[calc(100vh-180px)] overflow-hidden shadow-xl"
+      className="w-full xl:w-80 shrink-0 rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] flex flex-col max-h-[75vh] xl:max-h-[calc(100vh-180px)] overflow-hidden shadow-md"
     >
-      <div className="px-4 py-3 border-b border-slate-800 flex items-center justify-between gap-2 bg-slate-950/60">
+      <div className="px-4 py-3 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 bg-[var(--bg-surface-2)]">
         <div className="flex items-center gap-2 min-w-0">
-          <Sparkles className="w-4 h-4 text-brand-accent shrink-0" />
-          <span className="text-sm font-bold text-white truncate">AI Asistent</span>
+          <Sparkles className="w-4 h-4 text-[var(--primary-hover)] shrink-0" />
+          <span className="text-sm font-bold text-[var(--text-primary)] truncate">AI Asistent</span>
         </div>
         <div className="flex items-center gap-1">
           <button
@@ -237,7 +237,7 @@ Odpověz česky. Pokud uživatel chce přímo upravit prezentaci, vrať JSON obj
               setApiKeyDraft(effectiveKey);
               setShowKeyInput((v) => !v);
             }}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
+            className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] cursor-pointer"
             title="Nastavení API klíče"
             aria-label="Nastavení Gemini API klíče"
           >
@@ -246,7 +246,7 @@ Odpověz česky. Pokud uživatel chce přímo upravit prezentaci, vrať JSON obj
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
+            className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] cursor-pointer"
             aria-label="Zavřít AI Asistenta"
           >
             <X className="w-4 h-4" />
@@ -255,21 +255,21 @@ Odpověz česky. Pokud uživatel chce přímo upravit prezentaci, vrať JSON obj
       </div>
 
       {showKeyInput && (
-        <div className="p-3 border-b border-slate-800 bg-slate-950/40 space-y-2">
-          <label className="block text-[11px] font-semibold text-slate-400">Gemini API klíč</label>
+        <div className="p-3 border-b border-[var(--border-subtle)] bg-[var(--bg-inset)] space-y-2">
+          <label className="block text-xs font-semibold text-[var(--text-secondary)]">Gemini API klíč</label>
           <div className="flex gap-1.5">
             <input
               type="password"
               value={apiKeyDraft}
               onChange={(e) => setApiKeyDraft(e.target.value)}
               placeholder="AIza..."
-              className="input-field text-xs py-1 flex-1"
+              className="input-field text-xs py-1 px-2 flex-1"
             />
             <button
               type="button"
               onClick={handleSaveKey}
               disabled={!isHydrated}
-              className="btn-primary px-2.5 py-1 text-xs flex items-center gap-1 disabled:opacity-40"
+              className="btn-primary px-2.5 py-1 text-xs flex items-center gap-1 disabled:opacity-40 cursor-pointer"
             >
               <Check className="w-3.5 h-3.5" />
             </button>
@@ -280,7 +280,7 @@ Odpověz česky. Pokud uživatel chce přímo upravit prezentaci, vrať JSON obj
               setSelectedModel(e.target.value);
               saveGeminiSettings({ apiKey: effectiveKey, model: e.target.value });
             }}
-            className="input-field text-xs py-1 w-full"
+            className="input-field text-xs py-1 px-2 w-full"
           >
             {GEMINI_MODELS.map((m) => (
               <option key={m.id} value={m.id}>
@@ -300,13 +300,13 @@ Odpověz česky. Pokud uživatel chce přímo upravit prezentaci, vrať JSON obj
             }`}
           >
             {m.role === 'assistant' && (
-              <Bot className="w-4 h-4 text-brand-accent shrink-0 mt-1" />
+              <Bot className="w-4 h-4 text-[var(--primary-hover)] shrink-0 mt-1" />
             )}
             <div
               className={`rounded-xl px-3 py-2 max-w-[85%] whitespace-pre-wrap ${
                 m.role === 'user'
-                  ? 'bg-brand-accent text-white'
-                  : 'bg-slate-800/80 text-slate-200 border border-slate-700/70'
+                  ? 'bg-[var(--primary)] text-[var(--primary-text-on)]'
+                  : 'bg-[var(--bg-surface-2)] text-[var(--text-primary)] border border-[var(--border-subtle)]'
               }`}
             >
               {m.text}
@@ -314,26 +314,26 @@ Odpověz česky. Pokud uživatel chce přímo upravit prezentaci, vrať JSON obj
           </div>
         ))}
         {isLoading && (
-          <div className="flex items-center gap-2 text-xs text-slate-400">
-            <Loader2 className="w-3.5 h-3.5 animate-spin text-brand-accent" />
+          <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
+            <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--primary-hover)]" />
             <span>Generuji odpověď...</span>
           </div>
         )}
         <div ref={messagesEndRef} />
       </div>
 
-      <form onSubmit={handleSend} className="p-3 border-t border-slate-800 flex items-center gap-2">
+      <form onSubmit={handleSend} className="p-3 border-t border-[var(--border-subtle)] bg-[var(--bg-surface-2)] flex items-center gap-2">
         <input
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Napište instrukci pro AI..."
-          className="input-field text-xs py-1.5 flex-1"
+          className="input-field text-xs py-1.5 px-2.5 flex-1"
         />
         <button
           type="submit"
           disabled={isLoading || !query.trim()}
-          className="btn-primary p-2 disabled:opacity-40"
+          className="btn-primary p-2 disabled:opacity-40 cursor-pointer"
           aria-label="Odeslat zprávu AI"
         >
           <Send className="w-3.5 h-3.5" />

@@ -23,7 +23,7 @@ interface PackMeta {
   minutes: number;
   mode: 'builder' | 'logforge';
   icon: React.ReactNode;
-  color: string;
+  iconBg: string;
 }
 
 const AVAILABLE_PACKS: PackMeta[] = [
@@ -34,8 +34,8 @@ const AVAILABLE_PACKS: PackMeta[] = [
     tasksCount: 20,
     minutes: 10,
     mode: 'builder',
-    icon: <Terminal className="w-6 h-6 text-blue-400" />,
-    color: 'border-blue-500/40 hover:border-blue-400 bg-blue-950/20',
+    icon: <Terminal className="w-6 h-6 text-[var(--primary)]" />,
+    iconBg: 'bg-[var(--primary-highlight)] border-[var(--primary)]/25',
   },
   {
     id: 'disk-management',
@@ -44,8 +44,8 @@ const AVAILABLE_PACKS: PackMeta[] = [
     tasksCount: 12,
     minutes: 8,
     mode: 'builder',
-    icon: <HardDrive className="w-6 h-6 text-amber-400" />,
-    color: 'border-amber-500/40 hover:border-amber-400 bg-amber-950/20',
+    icon: <HardDrive className="w-6 h-6 text-[var(--warning)]" />,
+    iconBg: 'bg-[var(--warning-highlight)] border-[var(--warning)]/25',
   },
   {
     id: 'processes-services',
@@ -54,8 +54,8 @@ const AVAILABLE_PACKS: PackMeta[] = [
     tasksCount: 12,
     minutes: 8,
     mode: 'builder',
-    icon: <Cpu className="w-6 h-6 text-purple-400" />,
-    color: 'border-purple-500/40 hover:border-purple-400 bg-purple-950/20',
+    icon: <Cpu className="w-6 h-6 text-[var(--primary)]" />,
+    iconBg: 'bg-[var(--primary-highlight)] border-[var(--primary)]/25',
   },
   {
     id: 'permissions-ownership',
@@ -64,8 +64,8 @@ const AVAILABLE_PACKS: PackMeta[] = [
     tasksCount: 12,
     minutes: 8,
     mode: 'builder',
-    icon: <Shield className="w-6 h-6 text-emerald-400" />,
-    color: 'border-emerald-500/40 hover:border-emerald-400 bg-emerald-950/20',
+    icon: <Shield className="w-6 h-6 text-[var(--success)]" />,
+    iconBg: 'bg-[var(--success-highlight)] border-[var(--success)]/25',
   },
   {
     id: 'log-forge',
@@ -74,8 +74,8 @@ const AVAILABLE_PACKS: PackMeta[] = [
     tasksCount: 10,
     minutes: 12,
     mode: 'logforge',
-    icon: <Database className="w-6 h-6 text-pink-400" />,
-    color: 'border-pink-500/40 hover:border-pink-400 bg-pink-950/20',
+    icon: <Database className="w-6 h-6 text-[var(--primary)]" />,
+    iconBg: 'bg-[var(--primary-highlight)] border-[var(--primary)]/25',
   },
 ];
 
@@ -88,8 +88,8 @@ const FIREWALL_PACKS: PackMeta[] = [
     tasksCount: 14,
     minutes: 10,
     mode: 'builder',
-    icon: <Flame className="w-6 h-6 text-orange-400" />,
-    color: 'border-orange-500/40 hover:border-orange-400 bg-orange-950/20',
+    icon: <Flame className="w-6 h-6 text-[var(--warning)]" />,
+    iconBg: 'bg-[var(--warning-highlight)] border-[var(--warning)]/25',
   },
   {
     id: 'firewall-firewalld',
@@ -98,8 +98,8 @@ const FIREWALL_PACKS: PackMeta[] = [
     tasksCount: 16,
     minutes: 12,
     mode: 'builder',
-    icon: <BrickWall className="w-6 h-6 text-red-400" />,
-    color: 'border-red-500/40 hover:border-red-400 bg-red-950/20',
+    icon: <BrickWall className="w-6 h-6 text-[var(--error)]" />,
+    iconBg: 'bg-[var(--error-highlight)] border-[var(--error)]/25',
   },
   {
     id: 'firewall-windows',
@@ -108,8 +108,8 @@ const FIREWALL_PACKS: PackMeta[] = [
     tasksCount: 13,
     minutes: 10,
     mode: 'builder',
-    icon: <Monitor className="w-6 h-6 text-sky-400" />,
-    color: 'border-sky-500/40 hover:border-sky-400 bg-sky-950/20',
+    icon: <Monitor className="w-6 h-6 text-[var(--primary)]" />,
+    iconBg: 'bg-[var(--primary-highlight)] border-[var(--primary)]/25',
   },
   {
     id: 'firewall-compare',
@@ -118,8 +118,8 @@ const FIREWALL_PACKS: PackMeta[] = [
     tasksCount: 10,
     minutes: 10,
     mode: 'builder',
-    icon: <GitCompare className="w-6 h-6 text-yellow-300" />,
-    color: 'border-yellow-500/40 hover:border-yellow-400 bg-yellow-950/20',
+    icon: <GitCompare className="w-6 h-6 text-[var(--success)]" />,
+    iconBg: 'bg-[var(--success-highlight)] border-[var(--success)]/25',
   },
 ];
 
@@ -127,31 +127,31 @@ const PackCard: React.FC<{ pack: PackMeta; onClick: () => void; badge?: string }
   <button
     type="button"
     onClick={onClick}
-    className={`p-5 rounded-2xl border-2 text-left transition-all hover:scale-[1.01] active:scale-[0.99] flex flex-col justify-between gap-4 shadow-lg ${pack.color} min-h-[140px]`}
+    className="p-5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] hover:border-[var(--primary)] text-left transition-[border-color,box-shadow] duration-150 ease-out flex flex-col justify-between gap-4 shadow-[var(--shadow-sm)] hover:shadow-[var(--shadow-md)] min-h-[140px] cursor-pointer"
   >
     <div className="flex items-start justify-between gap-3">
       <div className="flex items-center gap-3">
-        <div className="p-3 rounded-xl bg-slate-900/80 border border-slate-700/60 shrink-0">
+        <div className={`p-3 rounded-lg border shrink-0 ${pack.iconBg}`}>
           {pack.icon}
         </div>
         <div>
-          <h3 className="text-lg font-bold text-white leading-tight">
+          <h3 className="text-lg font-bold text-[var(--text-primary)] leading-tight">
             {pack.title}
           </h3>
-          <span className="text-xs text-slate-400 mt-1 block">
+          <span className="text-xs text-[var(--text-secondary)] mt-1 block">
             {pack.subtitle}
           </span>
         </div>
       </div>
-      <ChevronRight className="w-5 h-5 text-slate-500 shrink-0 mt-2" />
+      <ChevronRight className="w-5 h-5 text-[var(--text-muted)] shrink-0 mt-2" />
     </div>
 
-    <div className="flex items-center justify-between text-xs font-mono text-slate-400 pt-3 border-t border-slate-800/80">
+    <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] pt-3 border-t border-[var(--border-subtle)] tabular-nums">
       <span className="flex items-center gap-1.5">
         <Clock className="w-3.5 h-3.5" />
         ~{pack.minutes} min
       </span>
-      <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-semibold">
+      <span className="px-2 py-0.5 rounded bg-[var(--bg-surface-2)] text-[var(--text-secondary)] border border-[var(--border-subtle)] font-semibold">
         {badge ?? `${pack.tasksCount} úloh`}
       </span>
     </div>
@@ -173,17 +173,17 @@ export const PackSelector: React.FC = () => {
         <button
           type="button"
           onClick={() => setShowFirewallVariants(false)}
-          className="self-start min-h-[48px] px-4 rounded-xl border border-slate-700 bg-slate-900/70 text-slate-300 hover:text-white hover:border-slate-500 flex items-center gap-2 text-sm font-semibold"
+          className="btn-secondary self-start min-h-[48px] px-4 flex items-center gap-2 text-sm font-semibold cursor-pointer"
         >
           <ChevronLeft className="w-4 h-4" />
           Zpět na témata
         </button>
 
         <div className="text-center flex flex-col gap-2">
-          <h1 className="text-3xl md:text-4xl font-extrabold text-white tracking-tight font-mono">
+          <h1 className="text-3xl md:text-4xl font-extrabold text-[var(--text-primary)] tracking-tight font-mono">
             Který firewall?
           </h1>
-          <p className="text-slate-400 text-sm md:text-base max-w-xl mx-auto">
+          <p className="text-[var(--text-secondary)] text-sm md:text-base max-w-xl mx-auto">
             Vyberte nástroj. Bloky skládáte stejně jako jinde – distraktory často pocházejí z „cizí“ syntaxe jiného firewallu.
           </p>
         </div>
@@ -205,17 +205,17 @@ export const PackSelector: React.FC = () => {
     tasksCount: firewallTotalTasks,
     minutes: 10,
     mode: 'builder',
-    icon: <BrickWall className="w-6 h-6 text-red-400" />,
-    color: 'border-red-500/40 hover:border-red-400 bg-red-950/20',
+    icon: <BrickWall className="w-6 h-6 text-[var(--error)]" />,
+    iconBg: 'bg-[var(--error-highlight)] border-[var(--error)]/25',
   };
 
   return (
     <div className="w-full max-w-4xl mx-auto px-4 py-8 flex flex-col gap-6">
       <div className="text-center flex flex-col gap-2">
-        <h1 className="text-3xl md:text-4xl font-extrabold text-white tracking-tight font-mono">
+        <h1 className="text-3xl md:text-4xl font-extrabold text-[var(--text-primary)] tracking-tight font-mono">
           Vyberte téma rozcvičky
         </h1>
-        <p className="text-slate-400 text-sm md:text-base max-w-xl mx-auto">
+        <p className="text-[var(--text-secondary)] text-sm md:text-base max-w-xl mx-auto">
           Krátké 5–10minutové interaktivní úlohy s přetahováním bloků příkazů a rour pro studenty IT.
         </p>
       </div>

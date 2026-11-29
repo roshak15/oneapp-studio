@@ -78,24 +78,24 @@ export const TableBlockEditor: React.FC<TableBlockEditorProps> = ({
   };
 
   return (
-    <div className="space-y-3 bg-slate-950/60 border border-slate-800 rounded-xl p-3">
+    <div className="space-y-3 bg-[var(--bg-inset)] border border-[var(--border-default)] rounded-xl p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs font-semibold text-slate-300">
-          <Table2 className="w-4 h-4 text-brand-accent" />
-          <span>Vizuální editor tabulky ({headers.length} × {rows.length})</span>
+        <div className="flex items-center gap-2 text-xs font-semibold text-[var(--text-primary)]">
+          <Table2 className="w-4 h-4 text-[var(--primary)]" />
+          <span className="tabular-nums">Vizuální editor tabulky ({headers.length} × {rows.length})</span>
         </div>
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={addColumn}
-            className="text-xs px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 flex items-center gap-1"
+            className="btn-secondary text-xs px-2.5 py-1 flex items-center gap-1 cursor-pointer"
           >
             <Plus className="w-3 h-3" /> Sloupec
           </button>
           <button
             type="button"
             onClick={addRow}
-            className="text-xs px-2 py-1 rounded bg-brand-accent/20 hover:bg-brand-accent/30 text-brand-accent border border-brand-accent/30 flex items-center gap-1"
+            className="text-xs px-2.5 py-1 rounded-md bg-[var(--primary-highlight)] hover:opacity-90 text-[var(--primary)] border border-[var(--primary)]/30 font-semibold flex items-center gap-1 cursor-pointer"
           >
             <Plus className="w-3 h-3" /> Řádek
           </button>
@@ -103,7 +103,7 @@ export const TableBlockEditor: React.FC<TableBlockEditorProps> = ({
       </div>
 
       {rows.length > maxRowsPerSlideWarning && (
-        <div className="flex items-center gap-2 text-xs text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg px-3 py-1.5">
+        <div className="flex items-center gap-2 text-xs text-[var(--warning)] bg-[var(--warning-highlight)] border border-[var(--warning)]/35 rounded-lg px-3 py-1.5 tabular-nums">
           <AlertTriangle className="w-4 h-4 shrink-0" />
           <span>
             Tabulka má {rows.length} řádků (doporučeno max {maxRowsPerSlideWarning} na 1 snímek kvůli čitelnosti a exportu).
@@ -112,7 +112,7 @@ export const TableBlockEditor: React.FC<TableBlockEditorProps> = ({
       )}
 
       <div>
-        <label className="block text-[11px] font-semibold text-slate-400 uppercase mb-1">
+        <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
           Popisek tabulky (volitelný)
         </label>
         <input
@@ -120,15 +120,15 @@ export const TableBlockEditor: React.FC<TableBlockEditorProps> = ({
           value={value.caption ?? ''}
           onChange={(e) => onChange({ ...value, headers, rows, caption: e.target.value })}
           placeholder="Např. Přehled hlavních parametrů"
-          className="input-field text-xs py-1.5"
+          className="input-field w-full text-xs py-1.5 px-2.5"
         />
       </div>
 
-      <div className="overflow-x-auto border border-slate-800 rounded-lg">
+      <div className="overflow-x-auto border border-[var(--border-default)] rounded-lg bg-[var(--bg-surface)]">
         <table className="w-full text-xs border-collapse">
           <thead>
-            <tr className="bg-slate-900/90 border-b border-slate-800">
-              <th className="w-16 px-2 py-1.5 text-left text-[10px] font-semibold text-slate-500 uppercase">
+            <tr className="bg-[var(--bg-surface-2)] border-b border-[var(--border-default)]">
+              <th className="w-16 px-2 py-1.5 text-left text-xs font-semibold text-[var(--text-muted)]">
                 Pořadí
               </th>
               {headers.map((h, colIdx) => (
@@ -139,7 +139,7 @@ export const TableBlockEditor: React.FC<TableBlockEditorProps> = ({
                       value={h}
                       aria-label={`Hlavička sloupce ${colIdx + 1}`}
                       onChange={(e) => updateHeader(colIdx, e.target.value)}
-                      className="input-field text-xs py-1 px-2 font-semibold"
+                      className="input-field w-full text-xs py-1 px-2 font-semibold"
                     />
                     {headers.length > 1 && (
                       <button
@@ -147,7 +147,7 @@ export const TableBlockEditor: React.FC<TableBlockEditorProps> = ({
                         onClick={() => removeColumn(colIdx)}
                         title="Smazat sloupec"
                         aria-label={`Smazat sloupec ${colIdx + 1}`}
-                        className="p-1 text-slate-500 hover:text-red-400"
+                        className="p-1 text-[var(--text-muted)] hover:text-[var(--error)] cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -161,13 +161,13 @@ export const TableBlockEditor: React.FC<TableBlockEditorProps> = ({
           <tbody>
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={headers.length + 2} className="px-3 py-4 text-center text-slate-500">
+                <td colSpan={headers.length + 2} className="px-3 py-4 text-center text-[var(--text-muted)]">
                   Zatím žádné řádky — klikněte na „+ Řádek“.
                 </td>
               </tr>
             ) : (
               rows.map((row, rowIdx) => (
-                <tr key={rowIdx} className="border-b border-slate-800/70 last:border-b-0">
+                <tr key={rowIdx} className="border-b border-[var(--border-subtle)] last:border-b-0">
                   <td className="px-1.5 py-1">
                     <div className="flex items-center gap-0.5">
                       <button
@@ -175,7 +175,7 @@ export const TableBlockEditor: React.FC<TableBlockEditorProps> = ({
                         onClick={() => moveRow(rowIdx, -1)}
                         disabled={rowIdx === 0}
                         aria-label={`Posunout řádek ${rowIdx + 1} nahoru`}
-                        className="p-1 text-slate-400 hover:text-white disabled:opacity-30"
+                        className="p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)] disabled:opacity-30 cursor-pointer"
                       >
                         <ArrowUp className="w-3 h-3" />
                       </button>
@@ -184,7 +184,7 @@ export const TableBlockEditor: React.FC<TableBlockEditorProps> = ({
                         onClick={() => moveRow(rowIdx, 1)}
                         disabled={rowIdx === rows.length - 1}
                         aria-label={`Posunout řádek ${rowIdx + 1} dolů`}
-                        className="p-1 text-slate-400 hover:text-white disabled:opacity-30"
+                        className="p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)] disabled:opacity-30 cursor-pointer"
                       >
                         <ArrowDown className="w-3 h-3" />
                       </button>
@@ -197,7 +197,7 @@ export const TableBlockEditor: React.FC<TableBlockEditorProps> = ({
                         value={row[colIdx] ?? ''}
                         aria-label={`Buňka ${rowIdx + 1}-${colIdx + 1}`}
                         onChange={(e) => updateCell(rowIdx, colIdx, e.target.value)}
-                        className="input-field text-xs py-1 px-2"
+                        className="input-field w-full text-xs py-1 px-2"
                       />
                     </td>
                   ))}
@@ -207,7 +207,7 @@ export const TableBlockEditor: React.FC<TableBlockEditorProps> = ({
                       onClick={() => removeRow(rowIdx)}
                       title="Smazat řádek"
                       aria-label={`Smazat řádek ${rowIdx + 1}`}
-                      className="p-1 text-slate-500 hover:text-red-400"
+                      className="p-1 text-[var(--text-muted)] hover:text-[var(--error)] cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -235,14 +235,14 @@ interface TerminalBlockEditorProps {
 
 export const TerminalBlockEditor: React.FC<TerminalBlockEditorProps> = ({ value, onChange }) => {
   return (
-    <div className="space-y-3 bg-slate-950/60 border border-slate-800 rounded-xl p-3">
-      <div className="flex items-center gap-2 text-xs font-semibold text-emerald-400">
+    <div className="space-y-3 bg-[var(--bg-inset)] border border-[var(--border-default)] rounded-xl p-3">
+      <div className="flex items-center gap-2 text-xs font-semibold text-[var(--success)]">
         <Terminal className="w-4 h-4" />
         <span>Editor terminálu</span>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
         <div>
-          <label className="block text-[11px] font-semibold text-slate-400 uppercase mb-1">
+          <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
             Prompt
           </label>
           <input
@@ -250,11 +250,11 @@ export const TerminalBlockEditor: React.FC<TerminalBlockEditorProps> = ({ value,
             value={value.prompt ?? ''}
             onChange={(e) => onChange({ ...value, prompt: e.target.value })}
             placeholder="student@linux:~$"
-            className="input-field text-xs font-mono py-1.5"
+            className="input-field w-full text-xs font-mono py-1.5 px-2.5"
           />
         </div>
         <div className="md:col-span-3">
-          <label className="block text-[11px] font-semibold text-slate-400 uppercase mb-1">
+          <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
             Příkaz
           </label>
           <input
@@ -262,12 +262,12 @@ export const TerminalBlockEditor: React.FC<TerminalBlockEditorProps> = ({ value,
             value={value.command}
             onChange={(e) => onChange({ ...value, command: e.target.value })}
             placeholder="ls -la /var/log"
-            className="input-field text-xs font-mono py-1.5 text-emerald-300"
+            className="input-field w-full text-xs font-mono py-1.5 px-2.5 font-semibold"
           />
         </div>
       </div>
       <div>
-        <label className="block text-[11px] font-semibold text-slate-400 uppercase mb-1">
+        <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
           Výstup terminálu
         </label>
         <textarea
@@ -275,7 +275,7 @@ export const TerminalBlockEditor: React.FC<TerminalBlockEditorProps> = ({ value,
           onChange={(e) => onChange({ ...value, output: e.target.value })}
           rows={4}
           placeholder="total 48&#10;drwxr-xr-x 12 root root 4096 ..."
-          className="input-field text-xs font-mono leading-relaxed"
+          className="input-field w-full text-xs font-mono leading-relaxed p-2.5"
         />
       </div>
     </div>
@@ -379,13 +379,13 @@ export const ContentBlockEditorList: React.FC<ContentBlockEditorListProps> = ({
     <div className="space-y-3">
       {title && (
         <div className="flex items-center justify-between gap-2">
-          <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">{title}</h4>
-          <span className="text-[11px] text-slate-500">{blocks.length} bloků</span>
+          <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">{title}</h4>
+          <span className="text-xs text-[var(--text-muted)] tabular-nums">{blocks.length} bloků</span>
         </div>
       )}
 
       {blocks.length === 0 ? (
-        <div className="text-xs text-slate-500 border border-dashed border-slate-700 rounded-xl p-4 text-center">
+        <div className="text-xs text-[var(--text-muted)] border border-dashed border-[var(--border-default)] rounded-xl p-4 text-center">
           Zatím žádné obsahové bloky. Přidejte blok níže.
         </div>
       ) : (
@@ -393,14 +393,14 @@ export const ContentBlockEditorList: React.FC<ContentBlockEditorListProps> = ({
           {blocks.map((block, index) => (
             <div
               key={block.id || index}
-              className="bg-slate-900/70 border border-slate-800 rounded-xl p-3 space-y-3"
+              className="bg-[var(--bg-surface-2)] border border-[var(--border-default)] rounded-xl p-3 space-y-3"
             >
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-2">
                 <div className="flex items-center gap-2">
-                  <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">
+                  <span className="text-xs font-mono tabular-nums px-1.5 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-secondary)]">
                     #{index + 1}
                   </span>
-                  <span className="text-xs font-semibold text-white">
+                  <span className="text-xs font-semibold text-[var(--text-primary)]">
                     {BLOCK_KIND_LABELS[block.kind]}
                   </span>
                 </div>
@@ -409,7 +409,7 @@ export const ContentBlockEditorList: React.FC<ContentBlockEditorListProps> = ({
                     <button
                       type="button"
                       onClick={() => onMoveBlockToOtherColumn(index)}
-                      className="text-[11px] px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center gap-1"
+                      className="btn-secondary text-xs px-2 py-1 flex items-center gap-1 cursor-pointer"
                       title={moveTargetLabel}
                     >
                       <ArrowLeftRight className="w-3 h-3" />
@@ -421,7 +421,7 @@ export const ContentBlockEditorList: React.FC<ContentBlockEditorListProps> = ({
                     onClick={() => moveBlock(index, -1)}
                     disabled={index === 0}
                     aria-label={`Posunout blok ${index + 1} nahoru`}
-                    className="p-1 text-slate-400 hover:text-white disabled:opacity-30"
+                    className="p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)] disabled:opacity-30 cursor-pointer"
                   >
                     <ArrowUp className="w-3.5 h-3.5" />
                   </button>
@@ -430,7 +430,7 @@ export const ContentBlockEditorList: React.FC<ContentBlockEditorListProps> = ({
                     onClick={() => moveBlock(index, 1)}
                     disabled={index === blocks.length - 1}
                     aria-label={`Posunout blok ${index + 1} dolů`}
-                    className="p-1 text-slate-400 hover:text-white disabled:opacity-30"
+                    className="p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)] disabled:opacity-30 cursor-pointer"
                   >
                     <ArrowDown className="w-3.5 h-3.5" />
                   </button>
@@ -438,7 +438,7 @@ export const ContentBlockEditorList: React.FC<ContentBlockEditorListProps> = ({
                     type="button"
                     onClick={() => removeBlock(index)}
                     aria-label={`Odstranit blok ${index + 1}`}
-                    className="p-1 text-slate-400 hover:text-red-400"
+                    className="p-1 text-[var(--text-muted)] hover:text-[var(--error)] cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -451,25 +451,25 @@ export const ContentBlockEditorList: React.FC<ContentBlockEditorListProps> = ({
                   onChange={(e) => updateBlockAt(index, { ...block, markdown: e.target.value })}
                   rows={4}
                   placeholder="Text odstavce (podporuje **tučné**, `kód`, [1] citace)..."
-                  className="input-field text-sm leading-relaxed"
+                  className="input-field w-full p-2.5 text-sm leading-relaxed"
                 />
               )}
 
               {block.kind === 'bullets' && (
                 <div className="space-y-2">
-                  <label className="inline-flex items-center gap-2 text-xs text-slate-300">
+                  <label className="inline-flex items-center gap-2 text-xs text-[var(--text-secondary)] cursor-pointer">
                     <input
                       type="checkbox"
                       checked={Boolean(block.ordered)}
                       onChange={(e) => updateBlockAt(index, { ...block, ordered: e.target.checked })}
-                      className="rounded border-slate-700 bg-slate-900 text-brand-accent"
+                      className="rounded accent-[var(--primary)]"
                     />
                     Číslovaný seznam
                   </label>
                   <div className="space-y-1.5">
                     {block.items.map((item, itemIdx) => (
                       <div key={itemIdx} className="flex items-center gap-2">
-                        <span className="text-xs text-slate-500 w-5 text-right font-mono">
+                        <span className="text-xs text-[var(--text-muted)] w-5 text-right font-mono tabular-nums">
                           {block.ordered ? `${itemIdx + 1}.` : '•'}
                         </span>
                         <input
@@ -480,7 +480,7 @@ export const ContentBlockEditorList: React.FC<ContentBlockEditorListProps> = ({
                             nextItems[itemIdx] = e.target.value;
                             updateBlockAt(index, { ...block, items: nextItems });
                           }}
-                          className="input-field text-sm flex-1 py-1.5"
+                          className="input-field text-sm flex-1 py-1.5 px-2.5"
                         />
                         <button
                           type="button"
@@ -491,7 +491,7 @@ export const ContentBlockEditorList: React.FC<ContentBlockEditorListProps> = ({
                             })
                           }
                           aria-label="Smazat odrážku"
-                          className="p-1 text-slate-500 hover:text-red-400"
+                          className="p-1 text-[var(--text-muted)] hover:text-[var(--error)] cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -502,7 +502,7 @@ export const ContentBlockEditorList: React.FC<ContentBlockEditorListProps> = ({
                       onClick={() =>
                         updateBlockAt(index, { ...block, items: [...block.items, ''] })
                       }
-                      className="text-xs text-brand-accent hover:underline flex items-center gap-1"
+                      className="text-xs font-semibold text-[var(--primary)] hover:underline flex items-center gap-1 cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" /> Přidat položku
                     </button>
@@ -514,7 +514,7 @@ export const ContentBlockEditorList: React.FC<ContentBlockEditorListProps> = ({
                 <div className="space-y-2">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <div>
-                      <label className="block text-[11px] font-semibold text-slate-400 uppercase mb-1">
+                      <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
                         Jazyk
                       </label>
                       <input
@@ -523,11 +523,11 @@ export const ContentBlockEditorList: React.FC<ContentBlockEditorListProps> = ({
                         onChange={(e) =>
                           updateBlockAt(index, { ...block, language: e.target.value })
                         }
-                        className="input-field text-xs font-mono py-1.5"
+                        className="input-field w-full text-xs font-mono py-1.5 px-2.5"
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-semibold text-slate-400 uppercase mb-1">
+                      <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
                         Soubor (volitelně)
                       </label>
                       <input
@@ -537,7 +537,7 @@ export const ContentBlockEditorList: React.FC<ContentBlockEditorListProps> = ({
                           updateBlockAt(index, { ...block, filename: e.target.value })
                         }
                         placeholder="např. report.sh"
-                        className="input-field text-xs font-mono py-1.5"
+                        className="input-field w-full text-xs font-mono py-1.5 px-2.5"
                       />
                     </div>
                   </div>
@@ -545,7 +545,7 @@ export const ContentBlockEditorList: React.FC<ContentBlockEditorListProps> = ({
                     value={block.snippet}
                     onChange={(e) => updateBlockAt(index, { ...block, snippet: e.target.value })}
                     rows={5}
-                    className="input-field text-xs font-mono leading-relaxed"
+                    className="input-field w-full p-2.5 text-xs font-mono leading-relaxed"
                   />
                 </div>
               )}
@@ -597,7 +597,7 @@ export const ContentBlockEditorList: React.FC<ContentBlockEditorListProps> = ({
                           variant: e.target.value as 'info' | 'warning' | 'tip' | 'exam' | 'success',
                         })
                       }
-                      className="input-field text-xs py-1.5"
+                      className="input-field text-xs py-1.5 px-2"
                     >
                       <option value="info">Info</option>
                       <option value="tip">Tip</option>
@@ -610,7 +610,7 @@ export const ContentBlockEditorList: React.FC<ContentBlockEditorListProps> = ({
                       value={block.title}
                       onChange={(e) => updateBlockAt(index, { ...block, title: e.target.value })}
                       placeholder="Nadpis boxu"
-                      className="input-field text-xs py-1.5 sm:col-span-2"
+                      className="input-field w-full text-xs py-1.5 px-2.5 sm:col-span-2"
                     />
                   </div>
                   <textarea
@@ -618,7 +618,7 @@ export const ContentBlockEditorList: React.FC<ContentBlockEditorListProps> = ({
                     onChange={(e) => updateBlockAt(index, { ...block, markdown: e.target.value })}
                     rows={3}
                     placeholder="Obsah poznámky..."
-                    className="input-field text-sm"
+                    className="input-field w-full p-2.5 text-sm"
                   />
                 </div>
               )}
@@ -629,14 +629,14 @@ export const ContentBlockEditorList: React.FC<ContentBlockEditorListProps> = ({
                     value={block.code}
                     onChange={(e) => updateBlockAt(index, { ...block, code: e.target.value })}
                     rows={4}
-                    className="input-field text-xs font-mono"
+                    className="input-field w-full p-2.5 text-xs font-mono"
                   />
                   <input
                     type="text"
                     value={block.caption ?? ''}
                     onChange={(e) => updateBlockAt(index, { ...block, caption: e.target.value })}
                     placeholder="Popisek diagramu (volitelný)"
-                    className="input-field text-xs py-1.5"
+                    className="input-field w-full text-xs py-1.5 px-2.5"
                   />
                 </div>
               )}
@@ -648,7 +648,7 @@ export const ContentBlockEditorList: React.FC<ContentBlockEditorListProps> = ({
                     value={block.url}
                     onChange={(e) => updateBlockAt(index, { ...block, url: e.target.value })}
                     placeholder="URL nebo data URI obrázku"
-                    className="input-field text-xs py-1.5"
+                    className="input-field w-full text-xs py-1.5 px-2.5"
                   />
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <input
@@ -656,14 +656,14 @@ export const ContentBlockEditorList: React.FC<ContentBlockEditorListProps> = ({
                       value={block.alt}
                       onChange={(e) => updateBlockAt(index, { ...block, alt: e.target.value })}
                       placeholder="Alternativní popis (alt)"
-                      className="input-field text-xs py-1.5"
+                      className="input-field w-full text-xs py-1.5 px-2.5"
                     />
                     <input
                       type="text"
                       value={block.caption ?? ''}
                       onChange={(e) => updateBlockAt(index, { ...block, caption: e.target.value })}
                       placeholder="Popisek pod obrázkem"
-                      className="input-field text-xs py-1.5"
+                      className="input-field w-full text-xs py-1.5 px-2.5"
                     />
                   </div>
                 </div>
@@ -676,21 +676,21 @@ export const ContentBlockEditorList: React.FC<ContentBlockEditorListProps> = ({
                     value={block.url}
                     onChange={(e) => updateBlockAt(index, { ...block, url: e.target.value })}
                     placeholder="URL vloženého obsahu (YouTube, iframe...)"
-                    className="input-field text-xs py-1.5"
+                    className="input-field w-full text-xs py-1.5 px-2.5"
                   />
                   <input
                     type="text"
                     value={block.title ?? ''}
                     onChange={(e) => updateBlockAt(index, { ...block, title: e.target.value })}
                     placeholder="Titulek embedu"
-                    className="input-field text-xs py-1.5"
+                    className="input-field w-full text-xs py-1.5 px-2.5"
                   />
                 </div>
               )}
 
               {block.kind === 'chart' && (
-                <div className="text-xs text-slate-400">
-                  Graf: <strong className="text-slate-200">{block.chart.title}</strong> ({block.chart.type})
+                <div className="text-xs text-[var(--text-secondary)]">
+                  Graf: <strong className="text-[var(--text-primary)]">{block.chart.title}</strong> ({block.chart.type})
                 </div>
               )}
             </div>
@@ -703,7 +703,7 @@ export const ContentBlockEditorList: React.FC<ContentBlockEditorListProps> = ({
           value={newKind}
           onChange={(e) => setNewKind(e.target.value as EditableBlockKind)}
           aria-label="Typ nového bloku"
-          className="input-field text-xs py-1.5 w-auto flex-1 min-w-[160px]"
+          className="input-field text-xs py-1.5 px-2 w-auto flex-1 min-w-[160px]"
         >
           <option value="markdown_prose">Odstavec / Markdown</option>
           <option value="bullets">Odrážkový seznam</option>

@@ -45,15 +45,15 @@ export const StudentShell: React.FC = () => {
               />
             </div>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <span className="font-bold text-sm text-[var(--text-primary)]">
                   SPŠE Františka Křižíka
                 </span>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 inline-flex items-center gap-1">
-                  <GraduationCap className="w-3 h-3" /> Studentský portál
+                <span className="px-2 py-0.5 rounded-md text-xs font-bold bg-emerald-500/12 text-emerald-800 dark:text-emerald-300 border border-emerald-500/25 inline-flex items-center gap-1">
+                  <GraduationCap className="w-3.5 h-3.5" /> Studentský portál
                 </span>
               </div>
-              <p className="text-[11px] text-[var(--text-muted)]">
+              <p className="text-xs text-[var(--text-secondary)]">
                 Okamžitý přístup bez přihlášení
               </p>
             </div>
@@ -64,13 +64,13 @@ export const StudentShell: React.FC = () => {
               to="/play"
               className="px-3 py-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface-2)] text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] inline-flex items-center gap-1.5"
             >
-              <KeyRound className="w-3.5 h-3.5 text-[#1674bb]" /> PIN hodiny
+              <KeyRound className="w-3.5 h-3.5 text-[var(--primary-hover)]" /> PIN hodiny
             </Link>
             <Link
               to="/play/lab"
               className="px-3 py-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface-2)] text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] inline-flex items-center gap-1.5"
             >
-              <Terminal className="w-3.5 h-3.5 text-emerald-500" /> CmdLab
+              <Terminal className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-300" /> CmdLab
             </Link>
             <button
               type="button"
@@ -78,7 +78,7 @@ export const StudentShell: React.FC = () => {
               title={isDark ? 'Přepnout na světlý režim' : 'Přepnout na tmavý režim'}
               className="p-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
             >
-              {isDark ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-slate-600" />}
+              {isDark ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-[var(--text-secondary)]" />}
             </button>
           </div>
         </div>

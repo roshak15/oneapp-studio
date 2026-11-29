@@ -21,7 +21,6 @@ import {
   SavedProjectMeta,
 } from '../../services/storage/localProject';
 import { useNotifications } from '../../shared/ui/notifications';
-import { fireConfetti } from '../../shared/ui/confetti';
 
 interface ProjectStorageModalProps {
   isOpen: boolean;
@@ -66,7 +65,6 @@ const ProjectStorageModalContent: React.FC<ProjectStorageModalProps> = ({
     setSelectedId(targetId);
     refreshList();
     notifications.success(`Projekt „${name}“ byl uložen do prohlížeče!`);
-    fireConfetti({ particleCount: 50, spread: 60, origin: { y: 0.7 } });
   };
 
   const handleLoadSelected = (idToLoad: string) => {
@@ -77,7 +75,6 @@ const ProjectStorageModalContent: React.FC<ProjectStorageModalProps> = ({
     }
     onLoadProject(data.deck, data.document);
     notifications.success(`Projekt „${data.name}“ byl úspěšně načten.`);
-    fireConfetti({ particleCount: 60, spread: 65, origin: { y: 0.7 } });
     onClose();
   };
 
@@ -106,25 +103,25 @@ const ProjectStorageModalContent: React.FC<ProjectStorageModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl w-full max-w-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+      <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl w-full max-w-2xl shadow-xl overflow-hidden flex flex-col max-h-[85vh]">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-surface-2)]">
-          <div className="flex items-center gap-2.5 text-[var(--primary)]">
-            <div className="p-2 rounded-xl bg-[var(--primary-highlight)]">
+          <div className="flex items-center gap-2.5 text-[var(--primary-hover)]">
+            <div className="p-2 rounded-lg bg-[var(--primary-highlight)]">
               <Database className="w-5 h-5" />
             </div>
             <div>
               <h2 className="text-base font-bold text-[var(--text-primary)]">
                 Správce projektů v prohlížeči
               </h2>
-              <p className="text-xs text-[var(--text-muted)]">
+              <p className="text-xs text-[var(--text-secondary)]">
                 Ulož si rozpracované prezentace lokálně do počítače a kdykoliv se k nim vrať.
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg hover:bg-[var(--bg-inset)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+            className="p-1.5 rounded-lg hover:bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -141,18 +138,18 @@ const ProjectStorageModalContent: React.FC<ProjectStorageModalProps> = ({
               value={projectName}
               onChange={(e) => setProjectName(e.target.value)}
               placeholder="Zadej název prezentace..."
-              className="input-field flex-1 px-3 py-2 text-xs rounded-xl"
+              className="input-field flex-1 px-3 py-2 text-xs rounded-lg"
             />
             <button
               onClick={() => handleSaveCurrent(true)}
-              className="btn-primary px-4 py-2 text-xs flex items-center gap-1.5 whitespace-nowrap"
+              className="btn-primary px-4 py-2 text-xs flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
             >
               <Plus className="w-4 h-4" /> Uložit jako nový
             </button>
             {selectedId && (
               <button
                 onClick={() => handleSaveCurrent(false)}
-                className="btn-secondary px-3 py-2 text-xs flex items-center gap-1.5 whitespace-nowrap"
+                className="btn-secondary px-3 py-2 text-xs flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
                 title="Přepsat aktuálně vybraný slot"
               >
                 <Upload className="w-3.5 h-3.5" /> Přepsat vybraný
@@ -170,10 +167,12 @@ const ProjectStorageModalContent: React.FC<ProjectStorageModalProps> = ({
           </div>
 
           {projects.length === 0 ? (
-            <div className="text-center py-10 px-4 rounded-xl border border-dashed border-[var(--border-default)] bg-[var(--bg-inset)]">
-              <Database className="w-8 h-8 mx-auto text-[var(--text-muted)] opacity-50 mb-2" />
-              <p className="text-xs font-semibold text-[var(--text-secondary)]">Zatím žádný uložený projekt</p>
-              <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
+            <div className="text-center py-10 px-4 rounded-xl border border-dashed border-[var(--border-default)] bg-[var(--bg-inset)] space-y-1.5">
+              <p className="text-xs font-semibold text-[var(--text-primary)] flex items-center justify-center gap-2">
+                <Database className="w-4 h-4 text-[var(--text-secondary)]" />
+                <span>Zatím žádný uložený projekt</span>
+              </p>
+              <p className="text-xs text-[var(--text-secondary)]">
                 Pomocí formuláře výše můžeš uložit aktuální stav své práce.
               </p>
             </div>
@@ -207,22 +206,22 @@ const ProjectStorageModalContent: React.FC<ProjectStorageModalProps> = ({
                           {proj.name}
                         </h4>
                         {proj.subject && (
-                          <span className="text-[10px] px-1.5 py-0.2 rounded bg-[var(--bg-inset)] text-[var(--text-muted)] shrink-0">
+                          <span className="text-xs px-1.5 py-0.5 rounded-md bg-[var(--bg-inset)] text-[var(--text-secondary)] border border-[var(--border-subtle)] shrink-0">
                             {proj.subject}
                           </span>
                         )}
                       </div>
-                      <div className="flex items-center gap-3 mt-1 text-[11px] text-[var(--text-muted)]">
+                      <div className="flex items-center gap-3 mt-1 text-xs [font-variant-numeric:tabular-nums] text-[var(--text-secondary)]">
                         <span className="flex items-center gap-1">
-                          <Layers className="w-3 h-3" /> {proj.slidesCount} snímků
+                          <Layers className="w-3.5 h-3.5" /> {proj.slidesCount} snímků
                         </span>
                         {proj.sectionsCount > 0 && (
                           <span className="flex items-center gap-1">
-                            <FileText className="w-3 h-3" /> {proj.sectionsCount} kapitol
+                            <FileText className="w-3.5 h-3.5" /> {proj.sectionsCount} kapitol
                           </span>
                         )}
                         <span className="flex items-center gap-1">
-                          <Calendar className="w-3 h-3" /> {formatDate(proj.updatedAt)}
+                          <Calendar className="w-3.5 h-3.5" /> {formatDate(proj.updatedAt)}
                         </span>
                       </div>
                     </div>
@@ -233,7 +232,7 @@ const ProjectStorageModalContent: React.FC<ProjectStorageModalProps> = ({
                       <>
                         <button
                           onClick={(e) => handleConfirmDelete(proj.id, proj.name, e)}
-                          className="px-2.5 py-1 rounded-lg bg-red-600 text-white text-xs font-semibold hover:bg-red-700"
+                          className="px-2.5 py-1 rounded-lg bg-red-700 text-white text-xs font-semibold hover:bg-red-800 cursor-pointer"
                         >
                           Potvrdit smazání
                         </button>
@@ -242,7 +241,7 @@ const ProjectStorageModalContent: React.FC<ProjectStorageModalProps> = ({
                             e.stopPropagation();
                             setConfirmDeleteId(null);
                           }}
-                          className="btn-ghost px-2 py-1 text-xs"
+                          className="btn-ghost px-2 py-1 text-xs cursor-pointer"
                         >
                           Zrušit
                         </button>
@@ -254,7 +253,7 @@ const ProjectStorageModalContent: React.FC<ProjectStorageModalProps> = ({
                             e.stopPropagation();
                             handleLoadSelected(proj.id);
                           }}
-                          className="btn-primary px-3 py-1.5 text-xs flex items-center gap-1 font-semibold"
+                          className="btn-primary px-3 py-1.5 text-xs flex items-center gap-1 font-semibold cursor-pointer"
                           title="Načíst tento projekt do studia"
                         >
                           <Download className="w-3.5 h-3.5" /> Načíst
@@ -264,7 +263,7 @@ const ProjectStorageModalContent: React.FC<ProjectStorageModalProps> = ({
                             e.stopPropagation();
                             setConfirmDeleteId(proj.id);
                           }}
-                          className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-red-500 hover:bg-red-500/10 transition-colors"
+                          className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-red-700 dark:hover:text-red-300 hover:bg-red-500/10 transition-colors cursor-pointer"
                           title="Smazat projekt"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -279,12 +278,12 @@ const ProjectStorageModalContent: React.FC<ProjectStorageModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between px-6 py-3.5 border-t border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-xs text-[var(--text-muted)]">
+        <div className="flex items-center justify-between px-6 py-3.5 border-t border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-xs text-[var(--text-secondary)]">
           <div className="flex items-center gap-1.5">
             <AlertCircle className="w-3.5 h-3.5" />
             <span>Data zůstávají pouze ve tvém webovém prohlížeči.</span>
           </div>
-          <button onClick={onClose} className="btn-secondary px-4 py-1.5 text-xs">
+          <button onClick={onClose} className="btn-secondary px-4 py-1.5 text-xs cursor-pointer">
             Zavřít
           </button>
         </div>

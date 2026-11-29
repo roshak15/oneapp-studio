@@ -245,8 +245,8 @@ export const CurriculumMatrixView: React.FC<CurriculumMatrixViewProps> = ({
             onClick={() => setSelectedClassFilter('all')}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
               selectedClassFilter === 'all'
-                ? 'bg-[#1674bb] text-white'
-                : 'bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-secondary)]'
+                ? 'bg-[var(--primary)] text-[var(--primary-text-on)]'
+                : 'bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
             Vše
@@ -258,8 +258,8 @@ export const CurriculumMatrixView: React.FC<CurriculumMatrixViewProps> = ({
               onClick={() => setSelectedClassFilter(plan.classCode)}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
                 selectedClassFilter === plan.classCode
-                  ? 'bg-[#1674bb] text-white'
-                  : 'bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-secondary)]'
+                  ? 'bg-[var(--primary)] text-[var(--primary-text-on)]'
+                  : 'bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
               {plan.classCode} ({plan.hoursTotal}h)
@@ -311,23 +311,23 @@ export const CurriculumMatrixView: React.FC<CurriculumMatrixViewProps> = ({
           return (
             <div
               key={plan.id}
-              className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] overflow-hidden"
+              className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] overflow-hidden"
             >
               {/* Plan Card Header */}
               <div className="p-4 bg-[var(--bg-surface-2)] border-b border-[var(--border-subtle)] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="px-2 py-0.5 rounded bg-[#1674bb]/10 text-[#1674bb] font-mono text-xs font-bold">
+                    <span className="px-2 py-0.5 rounded-md bg-[var(--primary-highlight)] text-[var(--primary-hover)] font-mono text-xs font-bold border border-[var(--primary)]/20">
                       {plan.classCode}
                     </span>
-                    <h3 className="text-sm font-bold text-[var(--text-primary)]">
+                    <h2 className="text-sm font-bold text-[var(--text-primary)]">
                       {plan.subjectName} ({plan.grade}. roč.)
-                    </h3>
+                    </h2>
                     <span
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                      className={`px-2 py-0.5 rounded-md text-xs font-bold border ${
                         isImported
-                          ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25'
-                          : 'bg-[var(--bg-inset)] text-[var(--text-muted)] border-[var(--border-subtle)]'
+                          ? 'bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border-emerald-500/25'
+                          : 'bg-[var(--bg-inset)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
                       }`}
                     >
                       {isImported
@@ -338,14 +338,14 @@ export const CurriculumMatrixView: React.FC<CurriculumMatrixViewProps> = ({
                       <button
                         type="button"
                         onClick={() => void revertPlanToDefault(plan.classCode)}
-                        className="text-[11px] text-[var(--text-muted)] hover:text-red-500 flex items-center gap-1 cursor-pointer"
+                        className="text-xs text-[var(--text-secondary)] hover:text-red-700 dark:hover:text-red-300 flex items-center gap-1 cursor-pointer"
                         title="Obnovit výchozí šablonu"
                       >
-                        <RotateCcw className="w-3 h-3" /> Obnovit výchozí
+                        <RotateCcw className="w-3.5 h-3.5" /> Obnovit výchozí
                       </button>
                     )}
                   </div>
-                  <div className="text-xs text-[var(--text-muted)] flex flex-wrap gap-x-3 gap-y-0.5">
+                  <div className="text-xs text-[var(--text-secondary)] flex flex-wrap gap-x-3 gap-y-0.5 [font-variant-numeric:tabular-nums]">
                     <span>Šk. r. {plan.schoolYear}</span>
                     {plan.teachers.length > 0 && <span>Autoři: {plan.teachers.join(', ')}</span>}
                     <span>
@@ -358,25 +358,25 @@ export const CurriculumMatrixView: React.FC<CurriculumMatrixViewProps> = ({
                 {/* Dual Coverage Bars */}
                 <div className="flex flex-col sm:flex-row gap-4 min-w-[240px]">
                   <div className="space-y-1 min-w-[180px]">
-                    <div className="text-[11px] font-bold text-[var(--text-primary)]">
+                    <div className="text-xs font-bold [font-variant-numeric:tabular-nums] text-[var(--text-primary)]">
                       Pokrytí výuky: {coveredUnits.length}/{plan.units.length} jednotek ({coveredHours}/
                       {totalAllocatedHours}h)
                     </div>
                     <div className="w-full h-2 rounded-full bg-[var(--bg-inset)] overflow-hidden border border-[var(--border-subtle)]">
                       <div
-                        className="h-full bg-[#1674bb] transition-all"
+                        className="h-full bg-[var(--primary)] transition-all"
                         style={{ width: `${unitPct}%` }}
                       />
                     </div>
                   </div>
                   {plan.labs.length > 0 && (
                     <div className="space-y-1 min-w-[150px]">
-                      <div className="text-[11px] font-bold text-[var(--text-primary)]">
+                      <div className="text-xs font-bold [font-variant-numeric:tabular-nums] text-[var(--text-primary)]">
                         Cvičení: {coveredLabsCount}/{plan.labs.length} labů
                       </div>
                       <div className="w-full h-2 rounded-full bg-[var(--bg-inset)] overflow-hidden border border-[var(--border-subtle)]">
                         <div
-                          className="h-full bg-emerald-500 transition-all"
+                          className="h-full bg-emerald-600 transition-all"
                           style={{ width: `${labsPct}%` }}
                         />
                       </div>
@@ -413,7 +413,7 @@ export const CurriculumMatrixView: React.FC<CurriculumMatrixViewProps> = ({
                     >
                       <div className="space-y-1 min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-[var(--bg-surface-2)] text-[var(--text-secondary)]">
+                          <span className="text-xs font-semibold [font-variant-numeric:tabular-nums] px-2 py-0.5 rounded-md bg-[var(--bg-surface-2)] text-[var(--text-secondary)] border border-[var(--border-subtle)]">
                             {unit.period} · {unit.allocatedHours}h
                           </span>
                           <span className="text-sm font-bold text-[var(--text-primary)]">
@@ -426,9 +426,9 @@ export const CurriculumMatrixView: React.FC<CurriculumMatrixViewProps> = ({
                             return (
                               <span
                                 key={topic.id}
-                                className={`text-[11px] px-2 py-0.5 rounded border ${
+                                className={`text-xs px-2 py-0.5 rounded-md border ${
                                   hasTopicLink
-                                    ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25 font-semibold'
+                                    ? 'bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border-emerald-500/25 font-semibold'
                                     : 'text-[var(--text-secondary)] bg-[var(--bg-inset)] border-[var(--border-subtle)]'
                                 }`}
                               >
@@ -489,10 +489,10 @@ export const CurriculumMatrixView: React.FC<CurriculumMatrixViewProps> = ({
                     }
                     className="w-full px-4 py-3 flex items-center justify-between text-xs font-bold text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] cursor-pointer"
                   >
-                    <span className="flex items-center gap-2">
-                      <Wrench className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                      PRAKTICKÁ CVIČENÍ (CVIČENÍ — {plan.labs.length})
-                    </span>
+                      <span className="flex items-center gap-2">
+                        <Wrench className="w-4 h-4 text-emerald-700 dark:text-emerald-300" />
+                        PRAKTICKÁ CVIČENÍ (CVIČENÍ — {plan.labs.length})
+                      </span>
                     {labsExpanded ? (
                       <ChevronDown className="w-4 h-4" />
                     ) : (
@@ -515,7 +515,7 @@ export const CurriculumMatrixView: React.FC<CurriculumMatrixViewProps> = ({
                           >
                             <div className="space-y-1 min-w-0">
                               <div className="flex flex-wrap items-center gap-2 text-xs">
-                                <span className="font-mono font-bold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
+                                <span className="font-mono font-bold px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border border-emerald-500/20">
                                   {lab.displayNumber}
                                 </span>
                                 <span className="font-semibold text-[var(--text-primary)]">
@@ -529,7 +529,7 @@ export const CurriculumMatrixView: React.FC<CurriculumMatrixViewProps> = ({
                                       key={packId}
                                       type="button"
                                       onClick={() => onNavigateLab?.(packId)}
-                                      className="px-2 py-0.5 rounded text-[10px] font-mono bg-[#1674bb]/10 text-[#1674bb] hover:bg-[#1674bb]/20 flex items-center gap-1 cursor-pointer"
+                                      className="px-2 py-0.5 rounded-md text-xs font-mono bg-[var(--primary-highlight)] text-[var(--primary-hover)] border border-[var(--primary)]/20 hover:opacity-90 flex items-center gap-1 cursor-pointer"
                                     >
                                       <Terminal className="w-3 h-3" /> CmdLab: {packId}
                                     </button>
@@ -591,7 +591,7 @@ export const CurriculumMatrixView: React.FC<CurriculumMatrixViewProps> = ({
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-4xl max-h-[88vh] overflow-y-auto rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-default)] shadow-2xl p-5 space-y-4">
+          <div className="w-full max-w-4xl max-h-[88vh] overflow-y-auto rounded-xl bg-[var(--bg-surface)] border border-[var(--border-default)] shadow-xl p-5 space-y-4">
             <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
               <span className="text-sm font-bold text-[var(--text-primary)]">
                 Hromadný import a aktualizace tematických plánů (.docx)
@@ -621,13 +621,13 @@ export const CurriculumMatrixView: React.FC<CurriculumMatrixViewProps> = ({
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-lg rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-default)] shadow-2xl p-5 space-y-4">
+          <div className="w-full max-w-lg rounded-xl bg-[var(--bg-surface)] border border-[var(--border-default)] shadow-xl p-5 space-y-4">
             <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
               <div>
                 <h4 className="text-sm font-bold text-[var(--text-primary)]">
                   Propojit existující lekci
                 </h4>
-                <p className="text-xs text-[var(--text-muted)]">{linkPickerTarget.label}</p>
+                <p className="text-xs text-[var(--text-secondary)]">{linkPickerTarget.label}</p>
               </div>
               <button
                 type="button"
@@ -643,12 +643,12 @@ export const CurriculumMatrixView: React.FC<CurriculumMatrixViewProps> = ({
                   key={ws.id}
                   type="button"
                   onClick={() => void handleLinkExistingWorkspace(ws.id)}
-                  className="w-full p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] hover:border-[#1674bb] text-left flex items-center justify-between gap-2 cursor-pointer"
+                  className="w-full p-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] hover:border-[var(--primary)] text-left flex items-center justify-between gap-2 cursor-pointer"
                 >
                   <span className="text-xs font-bold text-[var(--text-primary)] truncate">
                     {ws.title}
                   </span>
-                  <span className="text-[11px] text-[#1674bb] font-semibold shrink-0">
+                  <span className="text-xs text-[var(--primary-hover)] font-semibold shrink-0">
                     Připojit →
                   </span>
                 </button>

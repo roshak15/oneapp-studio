@@ -202,27 +202,29 @@ export const TeacherDashboard: React.FC = () => {
   return (
     <div className="w-full max-w-5xl mx-auto px-4 py-6 md:py-8 flex flex-col gap-6">
       {/* Teacher Dashboard Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-5">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[var(--border-subtle)] pb-5">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-2xl bg-purple-600/20 border border-purple-500/40 flex items-center justify-center text-purple-400">
+          <div className="w-12 h-12 rounded-xl bg-[var(--primary-highlight)] border border-[var(--primary)]/30 flex items-center justify-center text-[var(--primary)]">
             <GraduationCap className="w-7 h-7" />
           </div>
           <div>
-            <h1 className="text-2xl md:text-3xl font-extrabold text-white tracking-tight">
+            <h1 className="text-2xl md:text-3xl font-extrabold text-[var(--text-primary)] tracking-tight">
               Učitelský režim
             </h1>
-            <p className="text-slate-400 text-xs md:text-sm">
+            <p className="text-[var(--text-secondary)] text-xs md:text-sm">
               Promítnutí rozcvičky studentům, editor vlastních úloh a sběr výsledků bez serveru.
             </p>
           </div>
         </div>
 
         {/* Tab switcher */}
-        <div className="flex items-center gap-1.5 p-1 bg-slate-900 border border-slate-800 rounded-xl">
+        <div className="flex items-center gap-1 p-1 bg-[var(--bg-surface-2)] border border-[var(--border-default)] rounded-lg">
           <button
             onClick={() => setActiveTab('projector')}
-            className={`px-3.5 py-2 rounded-lg text-xs font-semibold font-mono transition-colors flex items-center gap-2 ${
-              activeTab === 'projector' ? 'bg-purple-600 text-white shadow-md' : 'text-slate-400 hover:text-white'
+            className={`px-3.5 py-2 rounded-md text-xs font-semibold font-mono transition-colors flex items-center gap-2 cursor-pointer ${
+              activeTab === 'projector'
+                ? 'bg-[var(--primary)] text-[var(--primary-text-on)] shadow-[var(--shadow-sm)]'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
             <QrCode className="w-4 h-4" />
@@ -231,8 +233,10 @@ export const TeacherDashboard: React.FC = () => {
 
           <button
             onClick={() => setActiveTab('editor')}
-            className={`px-3.5 py-2 rounded-lg text-xs font-semibold font-mono transition-colors flex items-center gap-2 ${
-              activeTab === 'editor' ? 'bg-purple-600 text-white shadow-md' : 'text-slate-400 hover:text-white'
+            className={`px-3.5 py-2 rounded-md text-xs font-semibold font-mono transition-colors flex items-center gap-2 cursor-pointer ${
+              activeTab === 'editor'
+                ? 'bg-[var(--primary)] text-[var(--primary-text-on)] shadow-[var(--shadow-sm)]'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
             <FileCode className="w-4 h-4" />
@@ -241,8 +245,10 @@ export const TeacherDashboard: React.FC = () => {
 
           <button
             onClick={() => setActiveTab('results')}
-            className={`px-3.5 py-2 rounded-lg text-xs font-semibold font-mono transition-colors flex items-center gap-2 ${
-              activeTab === 'results' ? 'bg-purple-600 text-white shadow-md' : 'text-slate-400 hover:text-white'
+            className={`px-3.5 py-2 rounded-md text-xs font-semibold font-mono transition-colors flex items-center gap-2 cursor-pointer tabular-nums ${
+              activeTab === 'results'
+                ? 'bg-[var(--primary)] text-[var(--primary-text-on)] shadow-[var(--shadow-sm)]'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
             <Users className="w-4 h-4" />
@@ -256,8 +262,8 @@ export const TeacherDashboard: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
           {/* Controls */}
           <div className="md:col-span-5 flex flex-col gap-4">
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col gap-3">
-              <label className="text-xs uppercase font-mono font-bold text-slate-300">
+            <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-5 flex flex-col gap-3 shadow-[var(--shadow-sm)]">
+              <label className="text-xs uppercase font-mono font-bold text-[var(--text-secondary)]">
                 1. Vyberte sadu úloh pro hodinu:
               </label>
 
@@ -266,14 +272,14 @@ export const TeacherDashboard: React.FC = () => {
                   <button
                     key={p.id}
                     onClick={() => setSelectedPackId(p.id)}
-                    className={`p-3 rounded-xl border-2 text-left font-mono text-sm transition-all flex items-center justify-between ${
+                    className={`p-3 rounded-lg border text-left font-mono text-sm transition-colors flex items-center justify-between cursor-pointer ${
                       selectedPackId === p.id
-                        ? 'border-purple-500 bg-purple-950/40 text-white font-bold'
-                        : 'border-slate-800 bg-slate-950 text-slate-400 hover:border-slate-700'
+                        ? 'border-[var(--primary)] bg-[var(--primary-highlight)] text-[var(--text-primary)] font-bold'
+                        : 'border-[var(--border-default)] bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
                     }`}
                   >
                     <span>{p.title}</span>
-                    {selectedPackId === p.id && <Check className="w-4 h-4 text-purple-400" />}
+                    {selectedPackId === p.id && <Check className="w-4 h-4 text-[var(--primary)]" />}
                   </button>
                 ))}
               </div>
@@ -282,12 +288,12 @@ export const TeacherDashboard: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleCopyLink}
-                  className="w-full py-3 px-4 rounded-xl border border-purple-500/50 bg-purple-950/30 text-purple-300 hover:bg-purple-900/40 font-bold text-xs font-mono transition-colors flex items-center justify-center gap-2 min-h-[44px]"
+                  className="btn-secondary w-full py-3 px-4 border-[var(--primary)]/40 text-[var(--primary)] font-bold text-xs font-mono flex items-center justify-center gap-2 min-h-[44px] cursor-pointer"
                 >
                   {copiedLink ? (
                     <>
-                      <Check className="w-4 h-4 text-emerald-400" />
-                      <span className="text-emerald-400">Přímý odkaz zkopírován!</span>
+                      <Check className="w-4 h-4 text-[var(--success)]" />
+                      <span className="text-[var(--success)]">Přímý odkaz zkopírován!</span>
                     </>
                   ) : (
                     <>
@@ -301,21 +307,21 @@ export const TeacherDashboard: React.FC = () => {
           </div>
 
           {/* Large Projector Card */}
-          <div className="md:col-span-7 bg-slate-900 border-2 border-purple-500/40 rounded-3xl p-6 md:p-8 flex flex-col items-center text-center gap-4 shadow-2xl">
-            <h2 className="text-xl md:text-2xl font-extrabold text-white">
+          <div className="md:col-span-7 bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-6 md:p-8 flex flex-col items-center text-center gap-4 shadow-[var(--shadow-md)]">
+            <h2 className="text-xl md:text-2xl font-extrabold text-[var(--text-primary)]">
               Naskenujte a začněte rozcvičku
             </h2>
-            <p className="text-slate-400 text-xs md:text-sm max-w-sm">
+            <p className="text-[var(--text-secondary)] text-xs md:text-sm max-w-sm">
               Studenti otevřou fotoaparát telefonu a namíří na projekční plochu. Není potřeba žádná instalace ani registrace.
             </p>
 
             {projectorQrUrl && (
-              <div className="p-4 bg-white rounded-2xl shadow-xl">
+              <div className="p-4 bg-white rounded-xl border border-[var(--border-subtle)] shadow-[var(--shadow-sm)]">
                 <img src={projectorQrUrl} alt="QR kód pro studenty" className="w-64 h-64 md:w-80 md:h-80" />
               </div>
             )}
 
-            <span className="text-xs font-mono text-purple-400 font-semibold bg-purple-950/60 px-3 py-1 rounded-full border border-purple-800/40">
+            <span className="text-xs font-mono text-[var(--primary)] font-semibold bg-[var(--primary-highlight)] px-3 py-1 rounded-md border border-[var(--primary)]/25">
               Téma: {DEFAULT_PACKS.find((p) => p.id === selectedPackId)?.title}
             </span>
           </div>
@@ -325,12 +331,12 @@ export const TeacherDashboard: React.FC = () => {
       {/* TAB 2: Visual Content Editor */}
       {activeTab === 'editor' && (
         <div className="flex flex-col gap-5">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col gap-3">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-bold text-white font-mono">
+          <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-5 flex flex-col gap-3 shadow-[var(--shadow-sm)]">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <span className="text-sm font-bold text-[var(--text-primary)] font-mono">
                 Editor a validátor obsahu (JSON)
               </span>
-              <span className="text-xs text-slate-400">
+              <span className="text-xs text-[var(--text-secondary)]">
                 Vložte vlastní balík úloh nebo upravte stávající
               </span>
             </div>
@@ -339,34 +345,34 @@ export const TeacherDashboard: React.FC = () => {
               value={jsonInput}
               onChange={(e) => setJsonInput(e.target.value)}
               placeholder='Vložte sem JSON strukturu balíku podle pack.schema.json...'
-              className="w-full h-80 bg-black/90 border border-slate-800 rounded-xl p-4 font-mono text-xs text-emerald-400 focus:outline-none focus:ring-2 focus:ring-purple-500 resize-y"
+              className="input-field w-full h-80 rounded-lg p-4 font-mono text-xs resize-y"
             />
 
             {editorError && (
-              <div className="p-3 rounded-xl bg-rose-950/60 border border-rose-500/50 text-rose-300 text-xs font-mono flex items-start gap-2">
-                <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+              <div className="p-3 rounded-lg bg-[var(--error-highlight)] border border-[var(--error)]/40 text-[var(--error)] text-xs font-mono flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>{editorError}</span>
               </div>
             )}
 
             {testResults && (
               <div
-                className={`p-4 rounded-xl border text-xs font-mono flex flex-col gap-2 ${
+                className={`p-4 rounded-lg border text-xs font-mono flex flex-col gap-2 ${
                   testResults.passed
-                    ? 'bg-emerald-950/60 border-emerald-500/50 text-emerald-300'
-                    : 'bg-rose-950/60 border-rose-500/50 text-rose-300'
+                    ? 'bg-[var(--success-highlight)] border-[var(--success)]/45 text-[var(--text-primary)]'
+                    : 'bg-[var(--error-highlight)] border-[var(--error)]/45 text-[var(--text-primary)]'
                 }`}
               >
-                <div className="flex items-center gap-2 font-bold">
+                <div className={`flex items-center gap-2 font-bold ${testResults.passed ? 'text-[var(--success)]' : 'text-[var(--error)]'}`}>
                   {testResults.passed ? (
-                    <CheckCircle2 className="w-5 h-5 text-emerald-400" />
+                    <CheckCircle2 className="w-5 h-5" />
                   ) : (
-                    <AlertCircle className="w-5 h-5 text-rose-400" />
+                    <AlertCircle className="w-5 h-5" />
                   )}
                   <span>{testResults.message}</span>
                 </div>
                 {testResults.failures && (
-                  <ul className="list-disc pl-5 space-y-1 text-rose-200">
+                  <ul className="list-disc pl-5 space-y-1 text-[var(--text-primary)]">
                     {testResults.failures.map((f, i) => (
                       <li key={i}>{f}</li>
                     ))}
@@ -381,7 +387,7 @@ export const TeacherDashboard: React.FC = () => {
                 type="button"
                 onClick={handleTestSolutions}
                 disabled={!jsonInput.trim()}
-                className="py-3 px-5 rounded-xl font-bold bg-purple-600 hover:bg-purple-500 disabled:opacity-40 text-white text-xs font-mono transition-colors flex items-center gap-2 min-h-[44px]"
+                className="py-3 px-5 rounded-lg font-bold bg-[var(--primary)] hover:bg-[var(--primary-hover)] disabled:opacity-40 text-[var(--primary-text-on)] text-xs font-mono transition-colors flex items-center gap-2 min-h-[44px] cursor-pointer"
               >
                 <Play className="w-4 h-4 fill-current" />
                 <span>Otestovat řešení balíku</span>
@@ -391,7 +397,7 @@ export const TeacherDashboard: React.FC = () => {
                 type="button"
                 onClick={handleRunCustomPack}
                 disabled={!jsonInput.trim()}
-                className="py-3 px-5 rounded-xl font-bold bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white text-xs font-mono transition-colors flex items-center gap-2 min-h-[44px]"
+                className="py-3 px-5 rounded-lg font-bold bg-[var(--success)] hover:opacity-90 disabled:opacity-40 text-white text-xs font-mono transition-opacity flex items-center gap-2 min-h-[44px] cursor-pointer"
               >
                 <span>Spustit v aplikaci bez deploye</span>
               </button>
@@ -404,11 +410,11 @@ export const TeacherDashboard: React.FC = () => {
       {activeTab === 'results' && (
         <div className="flex flex-col gap-6">
           {/* Offline Student Code Importer */}
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col gap-3">
-            <span className="text-sm font-bold text-white font-mono">
+          <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-5 flex flex-col gap-3 shadow-[var(--shadow-sm)]">
+            <span className="text-sm font-bold text-[var(--text-primary)] font-mono">
               Offline načtení kódu studenta
             </span>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-[var(--text-secondary)]">
               Pokud škola nemá internet, student po dokončení zkopíruje svůj offline kód (nebo naskenujete jeho QR) a vložíte jej sem:
             </p>
 
@@ -418,26 +424,26 @@ export const TeacherDashboard: React.FC = () => {
                 value={studentCodeInput}
                 onChange={(e) => setStudentCodeInput(e.target.value)}
                 placeholder="Vložte offline kód studenta..."
-                className="flex-1 bg-black/80 border border-slate-800 rounded-xl px-4 text-xs font-mono text-white focus:outline-none focus:ring-2 focus:ring-purple-500 min-h-[44px]"
+                className="input-field flex-1 rounded-lg px-4 text-xs font-mono min-h-[44px]"
               />
               <button
                 type="button"
                 onClick={handleImportStudentCode}
-                className="py-2.5 px-5 rounded-xl font-bold bg-purple-600 hover:bg-purple-500 text-white text-xs font-mono transition-colors min-h-[44px]"
+                className="py-2.5 px-5 rounded-lg font-bold bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--primary-text-on)] text-xs font-mono transition-colors min-h-[44px] cursor-pointer"
               >
                 Zaznamenat
               </button>
             </div>
 
             {importStatus && (
-              <p className="text-xs font-mono text-emerald-400 mt-1">{importStatus}</p>
+              <p className="text-xs font-mono text-[var(--success)] mt-1">{importStatus}</p>
             )}
           </div>
 
           {/* Results Table & Export */}
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col gap-4">
+          <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-5 flex flex-col gap-4 shadow-[var(--shadow-sm)]">
             <div className="flex items-center justify-between">
-              <span className="text-sm font-bold text-white font-mono">
+              <span className="text-sm font-bold text-[var(--text-primary)] font-mono tabular-nums">
                 Odevzdané výsledky studentů ({importedStudents.length})
               </span>
 
@@ -445,7 +451,7 @@ export const TeacherDashboard: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleExportClassCsv}
-                  className="py-2 px-3.5 rounded-xl border border-emerald-500/40 bg-emerald-950/30 hover:bg-emerald-900/40 text-emerald-300 text-xs font-mono font-bold transition-colors flex items-center gap-1.5"
+                  className="py-2 px-3.5 rounded-lg border border-[var(--success)]/40 bg-[var(--success-highlight)] hover:opacity-90 text-[var(--success)] text-xs font-mono font-bold transition-opacity flex items-center gap-1.5 cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>Stáhnout CSV třídy</span>
@@ -454,13 +460,13 @@ export const TeacherDashboard: React.FC = () => {
             </div>
 
             {importedStudents.length === 0 ? (
-              <p className="text-xs text-slate-500 font-mono italic py-6 text-center">
+              <p className="text-xs text-[var(--text-muted)] font-mono italic py-6 text-center">
                 Zatím nebyly zaznamenány žádné výsledky studentů.
               </p>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs font-mono text-slate-300">
-                  <thead className="bg-slate-950 text-slate-400 border-b border-slate-800 uppercase text-[10px]">
+                <table className="w-full text-left text-xs font-mono text-[var(--text-secondary)]">
+                  <thead className="bg-[var(--bg-surface-2)] text-[var(--text-secondary)] border-b border-[var(--border-default)] uppercase text-xs">
                     <tr>
                       <th className="p-3">Jméno studenta</th>
                       <th className="p-3">Téma</th>
@@ -469,16 +475,16 @@ export const TeacherDashboard: React.FC = () => {
                       <th className="p-3">Čas</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800">
+                  <tbody className="divide-y divide-[var(--border-subtle)]">
                     {importedStudents.map((st, i) => (
-                      <tr key={i} className="hover:bg-slate-950/60">
-                        <td className="p-3 font-bold text-white">{st.studentName}</td>
-                        <td className="p-3 text-purple-300">{st.packId}</td>
-                        <td className="p-3 text-amber-400 font-bold">{st.totalScore} b</td>
-                        <td className="p-3">
+                      <tr key={i} className="hover:bg-[var(--bg-surface-hover)]">
+                        <td className="p-3 font-bold text-[var(--text-primary)]">{st.studentName}</td>
+                        <td className="p-3 text-[var(--primary)]">{st.packId}</td>
+                        <td className="p-3 text-[var(--warning)] font-bold tabular-nums">{st.totalScore} b</td>
+                        <td className="p-3 tabular-nums">
                           {Object.values(st.tasks).filter((t) => t.completed).length} úloh
                         </td>
-                        <td className="p-3 text-slate-400">
+                        <td className="p-3 text-[var(--text-muted)] tabular-nums">
                           {new Date(st.completedAt || st.startedAt).toLocaleTimeString('cs-CZ')}
                         </td>
                       </tr>

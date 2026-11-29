@@ -201,19 +201,19 @@ export const GeminiAssistant: React.FC<{ activeSlideIndex?: number, activeSlide?
     return (
       <button 
         onClick={() => setIsOpen(true)}
-        className="fixed bottom-6 right-6 p-4 rounded-full shadow-[0_0_20px_rgba(59,130,246,0.5)] bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-500 text-white hover:scale-110 hover:shadow-[0_0_30px_rgba(139,92,246,0.6)] transition-all z-50 flex items-center justify-center group"
+        className="fixed bottom-6 right-6 p-3.5 rounded-xl shadow-md bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--primary-text-on)] transition-colors z-50 flex items-center justify-center cursor-pointer"
         title="Otevřít Gemini AI asistenta"
       >
-        <Sparkles className="w-7 h-7 group-hover:rotate-12 transition-transform" />
+        <Sparkles className="w-6 h-6" />
       </button>
     );
   }
 
   return (
-    <div className={`fixed bottom-6 right-6 flex flex-col shadow-2xl bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl overflow-hidden z-50 transition-all duration-200 ${isExpanded ? 'w-[600px] h-[80vh]' : 'w-[380px] h-[550px]'}`}>
+    <div className={`fixed bottom-6 right-6 flex flex-col shadow-xl bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl overflow-hidden z-50 transition-all duration-200 ${isExpanded ? 'w-[600px] h-[80vh]' : 'w-[380px] h-[550px]'}`}>
       {/* Header */}
       <div className="flex items-center justify-between p-3.5 bg-[var(--bg-surface-2)] border-b border-[var(--border-subtle)]">
-        <div className="flex items-center gap-2 text-[var(--accent-cyan)]">
+        <div className="flex items-center gap-2 text-[var(--primary-hover)]">
           <Bot className="w-5 h-5" />
           <h3 className="font-bold text-sm text-[var(--text-primary)]">GeminiAI Asistent</h3>
         </div>
@@ -221,7 +221,7 @@ export const GeminiAssistant: React.FC<{ activeSlideIndex?: number, activeSlide?
           <button
             onClick={() => setShowKeyConfig(!showKeyConfig)}
             title={hasApiKey ? 'Změnit Gemini API klíč' : 'Vložit Gemini API klíč'}
-            className={`p-1 rounded transition-colors ${hasApiKey ? 'text-[var(--text-muted)] hover:text-[var(--text-primary)]' : 'text-amber-400 bg-amber-400/10'}`}
+            className={`p-1 rounded transition-colors cursor-pointer ${hasApiKey ? 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]' : 'text-amber-800 dark:text-amber-300 bg-amber-500/15'}`}
           >
             <Key className="w-4 h-4" />
           </button>
@@ -232,17 +232,17 @@ export const GeminiAssistant: React.FC<{ activeSlideIndex?: number, activeSlide?
               setDraftModel(nextModel);
               saveGeminiSettings({ apiKey: effectiveGemini.apiKey, model: nextModel });
             }}
-            className="text-[10px] bg-[var(--bg-main)] text-[var(--text-primary)] border border-[var(--border-default)] rounded px-1.5 py-0.5 outline-none"
+            className="text-xs bg-[var(--bg-main)] text-[var(--text-primary)] border border-[var(--border-default)] rounded-md px-1.5 py-0.5 outline-none"
           >
             {GEMINI_MODELS.map(m => (
               <option key={m.id} value={m.id}>{m.label}</option>
             ))}
           </select>
-          <div className="flex items-center gap-1 text-[var(--text-muted)] border-l border-[var(--border-subtle)] pl-2">
-            <button onClick={() => setIsExpanded(!isExpanded)} className="p-1 hover:text-[var(--text-primary)] rounded">
+          <div className="flex items-center gap-1 text-[var(--text-secondary)] border-l border-[var(--border-subtle)] pl-2">
+            <button onClick={() => setIsExpanded(!isExpanded)} className="p-1 hover:text-[var(--text-primary)] rounded cursor-pointer">
               {isExpanded ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
             </button>
-            <button onClick={() => setIsOpen(false)} className="p-1 hover:text-[var(--text-primary)] rounded">
+            <button onClick={() => setIsOpen(false)} className="p-1 hover:text-[var(--text-primary)] rounded cursor-pointer">
               <X className="w-4 h-4" />
             </button>
           </div>
@@ -252,17 +252,17 @@ export const GeminiAssistant: React.FC<{ activeSlideIndex?: number, activeSlide?
       {/* API Key Banner / Config */}
       {(showKeyConfig || !hasApiKey) && (
         <div className="p-3 bg-amber-500/10 border-b border-amber-500/20 text-xs">
-          <div className="flex items-center justify-between font-semibold text-amber-300 mb-1.5">
+          <div className="flex items-center justify-between font-semibold text-amber-800 dark:text-amber-300 mb-1.5">
             <span className="flex items-center gap-1.5"><Key className="w-3.5 h-3.5" /> Nastavení Gemini API klíče</span>
             {hasApiKey && (
-              <button onClick={() => setShowKeyConfig(false)} className="text-[var(--text-muted)] hover:text-white">
+              <button onClick={() => setShowKeyConfig(false)} className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer">
                 <X className="w-3.5 h-3.5" />
               </button>
             )}
           </div>
-          <p className="text-[var(--text-muted)] mb-2">
+          <p className="text-[var(--text-secondary)] mb-2">
             Získejte bezplatný klíč na{' '}
-            <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" className="underline text-[var(--accent-cyan)]">
+            <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" className="underline text-[var(--primary-hover)] font-semibold">
               Google AI Studio
             </a>.
           </p>
@@ -272,11 +272,11 @@ export const GeminiAssistant: React.FC<{ activeSlideIndex?: number, activeSlide?
               value={apiKeyInput}
               onChange={(e) => setDraftKey(e.target.value)}
               placeholder="Vložte AIzaSy..."
-              className="flex-1 bg-[var(--bg-inset)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-2.5 py-1 text-xs outline-none focus:border-[var(--accent-cyan)] font-mono"
+              className="flex-1 bg-[var(--bg-inset)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-2.5 py-1 text-xs outline-none focus:border-[var(--primary)] font-mono"
             />
             <button
               onClick={handleSaveApiKey}
-              className="px-2.5 py-1 bg-[var(--accent-cyan)] text-[var(--bg-main)] font-semibold rounded-lg hover:bg-opacity-90 transition-colors flex items-center gap-1"
+              className="btn-primary px-2.5 py-1 text-xs font-semibold rounded-lg flex items-center gap-1 cursor-pointer"
             >
               <Check className="w-3.5 h-3.5" /> Uložit
             </button>
@@ -288,20 +288,20 @@ export const GeminiAssistant: React.FC<{ activeSlideIndex?: number, activeSlide?
       <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-[var(--bg-main)]">
         {messages.map((msg, idx) => (
           <div key={idx} className={`flex gap-3 max-w-[85%] ${msg.role === 'user' ? 'ml-auto flex-row-reverse' : ''}`}>
-            <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${msg.role === 'user' ? 'bg-[var(--primary)] text-white' : 'bg-[var(--accent-cyan-highlight)] text-[var(--accent-cyan)]'}`}>
+            <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${msg.role === 'user' ? 'bg-[var(--primary)] text-[var(--primary-text-on)]' : 'bg-[var(--primary-highlight)] text-[var(--primary-hover)]'}`}>
               {msg.role === 'user' ? <MessageSquare className="w-4 h-4" /> : <Sparkles className="w-4 h-4" />}
             </div>
-            <div className={`p-3 rounded-2xl text-sm whitespace-pre-wrap leading-relaxed ${msg.role === 'user' ? 'bg-[var(--primary)] text-white rounded-tr-none' : 'bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-tl-none'}`}>
+            <div className={`p-3 rounded-xl text-sm whitespace-pre-wrap leading-relaxed ${msg.role === 'user' ? 'bg-[var(--primary)] text-[var(--primary-text-on)] rounded-tr-none' : 'bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-tl-none'}`}>
               {msg.text}
             </div>
           </div>
         ))}
         {isLoading && (
           <div className="flex gap-3 max-w-[85%]">
-            <div className="w-8 h-8 rounded-full bg-[var(--accent-cyan-highlight)] text-[var(--accent-cyan)] flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-full bg-[var(--primary-highlight)] text-[var(--primary-hover)] flex items-center justify-center shrink-0">
               <Sparkles className="w-4 h-4" />
             </div>
-            <div className="p-3 rounded-2xl text-sm bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-muted)] rounded-tl-none flex items-center gap-2">
+            <div className="p-3 rounded-xl text-sm bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-secondary)] rounded-tl-none flex items-center gap-2">
               <Loader2 className="w-4 h-4 animate-spin" /> Gemini přemýšlí...
             </div>
           </div>
@@ -318,13 +318,13 @@ export const GeminiAssistant: React.FC<{ activeSlideIndex?: number, activeSlide?
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && handleSend()}
             placeholder="Napiš, co chceš upravit nebo přidat..."
-            className="flex-1 bg-[var(--bg-inset)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--accent-cyan)] transition-colors"
+            className="flex-1 bg-[var(--bg-inset)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-4 py-2 text-sm outline-none focus:border-[var(--primary)] transition-colors"
             disabled={isLoading}
           />
           <button 
             onClick={handleSend}
             disabled={isLoading || !query.trim()}
-            className="w-10 h-10 rounded-xl bg-[var(--accent-cyan)] text-[var(--bg-main)] flex items-center justify-center disabled:opacity-50 hover:bg-opacity-90 transition-colors"
+            className="btn-primary w-10 h-10 rounded-lg flex items-center justify-center disabled:opacity-50 cursor-pointer"
           >
             <Send className="w-4 h-4" />
           </button>

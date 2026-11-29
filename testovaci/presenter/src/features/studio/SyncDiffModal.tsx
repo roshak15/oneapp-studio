@@ -30,15 +30,15 @@ export const SyncDiffModal: React.FC<SyncDiffModalProps> = ({ diff, onConfirm, o
       role="dialog"
       aria-modal="true"
       aria-label="Synchronizace výpisků ze snímků"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4"
     >
-      <div className="w-full max-w-2xl max-h-[85vh] flex flex-col rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-800 flex items-center justify-between gap-3">
+      <div className="w-full max-w-2xl max-h-[85vh] flex flex-col rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] shadow-[var(--shadow-lg)] overflow-hidden">
+        <div className="px-5 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <GitMerge className="w-5 h-5 text-brand-accent" />
+            <GitMerge className="w-5 h-5 text-[var(--primary)]" />
             <div>
-              <h2 className="text-base font-bold text-white">Nedestruktivní synchronizace ze snímků</h2>
-              <p className="text-xs text-slate-400">
+              <h2 className="text-base font-bold text-[var(--text-primary)]">Nedestruktivní synchronizace ze snímků</h2>
+              <p className="text-xs text-[var(--text-secondary)] tabular-nums">
                 Nové: {diff.addedCount} · Aktualizované: {diff.updatedCount} · Konflikty: {diff.conflictCount} · Vlastní zachované: {diff.preservedOrphanCount}
               </p>
             </div>
@@ -47,7 +47,7 @@ export const SyncDiffModal: React.FC<SyncDiffModalProps> = ({ diff, onConfirm, o
             type="button"
             onClick={onCancel}
             aria-label="Zavřít dialog synchronizace"
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
+            className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -61,17 +61,17 @@ export const SyncDiffModal: React.FC<SyncDiffModalProps> = ({ diff, onConfirm, o
             return (
               <div
                 key={item.key}
-                className="p-3 rounded-xl border border-slate-800 bg-slate-950/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                className="p-3 rounded-lg border border-[var(--border-default)] bg-[var(--bg-inset)] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
               >
                 <div className="space-y-0.5 min-w-0">
                   <div className="flex items-center gap-2">
-                    {item.kind === 'added' && <PlusCircle className="w-4 h-4 text-emerald-400 shrink-0" />}
-                    {item.kind === 'updated' && <CheckCircle2 className="w-4 h-4 text-sky-400 shrink-0" />}
-                    {item.kind === 'conflict' && <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />}
-                    {item.kind === 'preserved_orphan' && <ShieldCheck className="w-4 h-4 text-purple-400 shrink-0" />}
-                    <span className="text-sm font-semibold text-white truncate">{item.title}</span>
+                    {item.kind === 'added' && <PlusCircle className="w-4 h-4 text-[var(--success)] shrink-0" />}
+                    {item.kind === 'updated' && <CheckCircle2 className="w-4 h-4 text-[var(--primary)] shrink-0" />}
+                    {item.kind === 'conflict' && <AlertTriangle className="w-4 h-4 text-[var(--warning)] shrink-0" />}
+                    {item.kind === 'preserved_orphan' && <ShieldCheck className="w-4 h-4 text-[var(--text-secondary)] shrink-0" />}
+                    <span className="text-sm font-semibold text-[var(--text-primary)] truncate">{item.title}</span>
                   </div>
-                  <p className="text-[11px] text-slate-400">{KIND_LABELS[item.kind]}</p>
+                  <p className="text-xs text-[var(--text-secondary)]">{KIND_LABELS[item.kind]}</p>
                 </div>
 
                 {canChoose ? (
@@ -79,10 +79,10 @@ export const SyncDiffModal: React.FC<SyncDiffModalProps> = ({ diff, onConfirm, o
                     <button
                       type="button"
                       onClick={() => setChoices((prev) => ({ ...prev, [item.key]: 'keep_existing' }))}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-medium border ${
+                      className={`px-2.5 py-1 rounded-md text-xs font-semibold border transition-colors cursor-pointer ${
                         action === 'keep_existing'
-                          ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300'
-                          : 'bg-slate-900 border-slate-700 text-slate-400'
+                          ? 'bg-[var(--success-highlight)] border-[var(--success)]/45 text-[var(--success)]'
+                          : 'bg-[var(--bg-surface)] border-[var(--border-default)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)]'
                       }`}
                     >
                       Ponechat stávající
@@ -90,17 +90,17 @@ export const SyncDiffModal: React.FC<SyncDiffModalProps> = ({ diff, onConfirm, o
                     <button
                       type="button"
                       onClick={() => setChoices((prev) => ({ ...prev, [item.key]: 'apply' }))}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-medium border ${
+                      className={`px-2.5 py-1 rounded-md text-xs font-semibold border transition-colors cursor-pointer ${
                         action === 'apply'
-                          ? 'bg-brand-accent/20 border-brand-accent/50 text-brand-accent'
-                          : 'bg-slate-900 border-slate-700 text-slate-400'
+                          ? 'bg-[var(--primary-highlight)] border-[var(--primary)]/50 text-[var(--primary)]'
+                          : 'bg-[var(--bg-surface)] border-[var(--border-default)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)]'
                       }`}
                     >
                       Převzít ze snímku
                     </button>
                   </div>
                 ) : (
-                  <span className="text-[11px] text-slate-500 shrink-0">
+                  <span className="text-xs text-[var(--text-muted)] shrink-0">
                     {action === 'apply' ? 'Přidá se' : 'Zachováno'}
                   </span>
                 )}
@@ -109,8 +109,8 @@ export const SyncDiffModal: React.FC<SyncDiffModalProps> = ({ diff, onConfirm, o
           })}
         </div>
 
-        <div className="px-5 py-3 border-t border-slate-800 flex items-center justify-between gap-3 bg-slate-950/60">
-          <span className="text-xs text-slate-400">
+        <div className="px-5 py-3 border-t border-[var(--border-subtle)] flex items-center justify-between gap-3 bg-[var(--bg-surface-2)]">
+          <span className="text-xs text-[var(--text-secondary)]">
             Banka úloh a testové otázky zůstanou nedotčené.
           </span>
           <div className="flex items-center gap-2">

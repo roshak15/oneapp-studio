@@ -23,40 +23,35 @@ const CARDS: {
   title: string;
   desc: string;
   icon: React.ReactNode;
-  colorVar: string;
-  bgVar: string;
+  tileClass: string;
 }[] = [
   {
     key: 'slides',
     title: 'Prezentace',
     desc: 'Interaktivní HTML (Reveal.js) nebo klasické PowerPoint (.pptx) s podklady pro promítání ve třídě.',
     icon: <Presentation className="w-5 h-5" />,
-    colorVar: 'var(--primary)',
-    bgVar: 'var(--primary-highlight)',
+    tileClass: 'bg-[var(--primary-highlight)] text-[var(--primary-hover)]',
   },
   {
     key: 'document',
     title: 'Výpisky (Dokument)',
     desc: 'A4 studijní skripta ve formátu Markdown nebo Print/PDF s obsahem, boxy a otázkami.',
     icon: <FileText className="w-5 h-5" />,
-    colorVar: 'var(--accent-cyan)',
-    bgVar: 'var(--accent-cyan-highlight)',
+    tileClass: 'bg-sky-500/12 text-sky-800 dark:text-sky-300',
   },
   {
     key: 'classroom',
     title: 'Google Classroom',
     desc: 'Publikace prezentace nebo výpisků na web (GitHub Pages) a přímé sdílení do kurzu Google Classroom.',
     icon: <GraduationCap className="w-5 h-5" />,
-    colorVar: 'var(--success)',
-    bgVar: 'var(--success-highlight)',
+    tileClass: 'bg-emerald-500/12 text-emerald-800 dark:text-emerald-300',
   },
   {
     key: 'tests',
     title: 'Banka úloh',
     desc: 'Export testových otázek jako JSON nebo Moodle GIFT pro import do LMS systému školy.',
     icon: <Database className="w-5 h-5" />,
-    colorVar: 'var(--warning)',
-    bgVar: 'var(--warning-highlight)',
+    tileClass: 'bg-amber-500/12 text-amber-800 dark:text-amber-300',
   },
 ];
 
@@ -72,17 +67,9 @@ export const ExportScreen: React.FC<ExportScreenProps> = ({
         {/* Step badge */}
         <div className="flex justify-center mb-6">
           <span
-            className="badge"
-            style={{
-              background: 'var(--accent-cyan-highlight)',
-              color: 'var(--accent-cyan)',
-              borderColor: 'transparent',
-              padding: '0.375rem 1rem',
-              fontSize: '0.75rem',
-              letterSpacing: '0.1em',
-            }}
+            className="inline-flex items-center px-3.5 py-1 rounded-md text-xs font-bold tracking-wider bg-[var(--primary-highlight)] text-[var(--primary-hover)] border border-[var(--primary)]/20"
           >
-            SDÍLENÍ & EXPORT
+            SDÍLENÍ &amp; EXPORT
           </span>
         </div>
 
@@ -112,18 +99,13 @@ export const ExportScreen: React.FC<ExportScreenProps> = ({
         {/* Kontext */}
         <div className="flex justify-center mb-10">
           <div
-            className="flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold"
-            style={{
-              background: 'var(--bg-surface)',
-              border: '1px solid var(--border-subtle)',
-              color: 'var(--text-secondary)',
-            }}
+            className="flex flex-wrap items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold [font-variant-numeric:tabular-nums] bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-secondary)]"
           >
-            <Download className="w-3.5 h-3.5" style={{ color: 'var(--primary)' }} />
-            Připraveno k exportu: <strong style={{ color: 'var(--text-primary)' }}>{deck.title}</strong>
-            <span style={{ color: 'var(--text-muted)' }}>• {deck.slides.length} snímků</span>
+            <Download className="w-3.5 h-3.5 text-[var(--primary-hover)]" />
+            Připraveno k exportu: <strong className="text-[var(--text-primary)]">{deck.title}</strong>
+            <span className="text-[var(--text-secondary)]">• {deck.slides.length} snímků</span>
             {doc.sections && (
-              <span style={{ color: 'var(--text-muted)' }}>• {doc.sections.length} kapitol</span>
+              <span className="text-[var(--text-secondary)]">• {doc.sections.length} kapitol</span>
             )}
           </div>
         </div>
@@ -134,19 +116,16 @@ export const ExportScreen: React.FC<ExportScreenProps> = ({
             <button
               key={card.key}
               onClick={() => onOpenExportDialog(card.key)}
-              className="panel card-hover p-6 text-left group"
-              style={{ borderRadius: 'var(--radius-xl)' }}
+              className="panel card-hover p-6 rounded-xl text-left group cursor-pointer"
             >
               <div className="flex items-start justify-between mb-4">
                 <div
-                  className="w-12 h-12 rounded-xl flex items-center justify-center"
-                  style={{ background: card.bgVar, color: card.colorVar }}
+                  className={`w-11 h-11 rounded-lg flex items-center justify-center ${card.tileClass}`}
                 >
                   {card.icon}
                 </div>
                 <ChevronRight
-                  className="w-4 h-4 opacity-40 group-hover:opacity-100 group-hover:translate-x-1 transition-all"
-                  style={{ color: card.colorVar }}
+                  className="w-4 h-4 text-[var(--text-secondary)] opacity-60 group-hover:opacity-100 group-hover:text-[var(--primary-hover)] group-hover:translate-x-1 transition-all"
                 />
               </div>
               <h3

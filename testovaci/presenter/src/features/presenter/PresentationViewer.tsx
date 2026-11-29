@@ -217,11 +217,11 @@ export const PresentationViewer: React.FC<PresentationViewerProps> = ({
       {/* Horní lišta náhledu */}
       <div className="presentation-preview-header panel-header px-4 py-2.5 flex items-center justify-between z-10">
         <div className="flex flex-wrap items-center gap-2">
-          <Eye className="w-4 h-4 text-cyan-400" />
+          <Eye className="w-4 h-4 text-[var(--primary)]" />
           <span className="text-xs font-bold">
             Živý Náhled (Reveal.js 16:9 Viewport)
           </span>
-          <span className="text-[11px] font-mono text-[var(--text-muted)]">
+          <span className="text-xs font-mono tabular-nums text-[var(--text-muted)]">
             {mode === 'slide' ? 'Snímek ' : ''}{pageLabel}
           </span>
         </div>
@@ -281,7 +281,7 @@ export const PresentationViewer: React.FC<PresentationViewerProps> = ({
         <div className="absolute top-4 left-6 text-xs font-semibold tracking-wider text-[var(--text-muted)]">
           {deck.subject} | {deck.title}
         </div>
-        <div className="absolute bottom-4 right-6 text-xs font-medium text-[var(--text-faint)]">
+        <div className="absolute bottom-4 right-6 text-xs font-medium text-[var(--text-muted)]">
           {deck.author}
         </div>
 
@@ -329,7 +329,7 @@ export const PresentationViewer: React.FC<PresentationViewerProps> = ({
           const watermarkColor = isOp2 ? (effectiveScheme === 'blue' ? '#ffffff' : '#1674bb') : 'var(--primary)';
           return (
         <div
-          className={`w-full aspect-[16/9] max-h-full panel rounded-2xl p-8 shadow-2xl flex flex-col justify-between relative overflow-hidden ${isOp2 ? 'op2-slide' : ''} ${
+          className={`w-full aspect-[16/9] max-h-full panel rounded-xl p-8 shadow-[var(--shadow-lg)] flex flex-col justify-between relative overflow-hidden ${isOp2 ? 'op2-slide' : ''} ${
             isFullscreen ? 'max-w-[1600px]' : 'max-w-4xl'
           }`}
           data-template={deck.template ?? 'default'}
@@ -410,7 +410,7 @@ export const PresentationViewer: React.FC<PresentationViewerProps> = ({
               <span className="op2-footer-subject">{deck.subject}</span>
               <span className="op2-footer-page">{pageLabel}</span>
             </footer>
-          ) : <div className="pt-3 flex items-center justify-between text-[11px] border-t border-[var(--border-subtle)] text-[var(--text-muted)]">
+          ) : <div className="pt-3 flex items-center justify-between text-xs border-t border-[var(--border-subtle)] text-[var(--text-muted)] tabular-nums">
             <span>KrizikPrez Engine</span>
             <span>{pageLabel}</span>
           </div>}

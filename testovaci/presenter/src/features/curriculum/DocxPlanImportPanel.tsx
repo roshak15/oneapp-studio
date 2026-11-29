@@ -106,7 +106,7 @@ export const DocxPlanImportPanel: React.FC<DocxPlanImportPanelProps> = ({
         await commitPlanImport(item.diff, remapDecisions[item.fileName]);
       }
       notifications.success(
-        `Uloženo ${chosen.length} tematických plánů do knihovny (IndexedDB).`
+        `Uloženo ${chosen.length} tematických plánů do knihovny.`
       );
       onCommitted?.(chosen.length);
     } catch (err) {
@@ -123,7 +123,7 @@ export const DocxPlanImportPanel: React.FC<DocxPlanImportPanelProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-extrabold text-[var(--text-primary)] flex items-center gap-2">
-            <FileSpreadsheet className="w-5 h-5 text-[#1674bb]" />
+            <FileSpreadsheet className="w-5 h-5 text-[var(--primary-hover)]" />
             Import tematických plánů (.docx)
           </h2>
           <p className="text-xs text-[var(--text-secondary)] mt-0.5">
@@ -161,9 +161,9 @@ export const DocxPlanImportPanel: React.FC<DocxPlanImportPanelProps> = ({
             void handleFiles(e.dataTransfer.files);
           }
         }}
-        className={`p-6 rounded-2xl border-2 border-dashed text-center transition-colors ${
+        className={`p-6 rounded-xl border-2 border-dashed text-center transition-colors ${
           isDragging
-            ? 'border-[#1674bb] bg-[#1674bb]/10'
+            ? 'border-[var(--primary)] bg-[var(--primary-highlight)]'
             : 'border-[var(--border-default)] bg-[var(--bg-surface)]'
         }`}
       >
@@ -177,13 +177,15 @@ export const DocxPlanImportPanel: React.FC<DocxPlanImportPanelProps> = ({
           }}
           className="hidden"
         />
-        <Upload className="w-8 h-8 mx-auto mb-2 text-[#1674bb]" />
-        <p className="text-sm font-bold text-[var(--text-primary)]">
-          {isParsing
-            ? 'Zpracovávám OOXML strukturu .docx...'
-            : 'Přetáhněte soubory .docx sem nebo je vyberte z disku'}
+        <p className="text-sm font-bold text-[var(--text-primary)] flex items-center justify-center gap-2">
+          <Upload className="w-5 h-5 text-[var(--primary-hover)] shrink-0" />
+          <span>
+            {isParsing
+              ? 'Zpracovávám strukturu souboru .docx...'
+              : 'Přetáhněte soubory .docx sem nebo je vyberte z disku'}
+          </span>
         </p>
-        <p className="text-xs text-[var(--text-muted)] mt-1 mb-3">
+        <p className="text-xs text-[var(--text-secondary)] mt-1.5 mb-3">
           Podporuje hromadný výběr všech ročníků (2Op, 3Op, 4Op, 4Ky) včetně sekce CVIČENÍ.
         </p>
         <button
@@ -216,7 +218,7 @@ export const DocxPlanImportPanel: React.FC<DocxPlanImportPanelProps> = ({
             return (
               <div
                 key={item.fileName}
-                className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] overflow-hidden"
+                className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] overflow-hidden"
               >
                 <div className="p-4 bg-[var(--bg-surface-2)] border-b border-[var(--border-subtle)] flex flex-col md:flex-row md:items-center justify-between gap-3">
                   <label className="flex items-start gap-3 cursor-pointer">
@@ -233,15 +235,15 @@ export const DocxPlanImportPanel: React.FC<DocxPlanImportPanelProps> = ({
                     />
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="px-2 py-0.5 rounded bg-[#1674bb]/10 text-[#1674bb] font-mono text-xs font-bold">
+                        <span className="px-2 py-0.5 rounded-md bg-[var(--primary-highlight)] text-[var(--primary-hover)] font-mono text-xs font-bold border border-[var(--primary)]/20">
                           {plan.classCode}
                         </span>
                         <span className="text-sm font-bold text-[var(--text-primary)]">
                           {plan.subjectName}
                         </span>
-                        <span className="text-xs text-[var(--text-muted)]">({item.fileName})</span>
+                        <span className="text-xs text-[var(--text-secondary)]">({item.fileName})</span>
                       </div>
-                      <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--text-secondary)] mt-1">
+                      <div className="flex flex-wrap items-center gap-3 text-xs [font-variant-numeric:tabular-nums] text-[var(--text-secondary)] mt-1">
                         <span>{plan.units.length} jednotek</span>
                         <span>· {item.parsed.stats.topicCount} podtémat</span>
                         <span>· {plan.labs.length} cvičení</span>
@@ -257,7 +259,7 @@ export const DocxPlanImportPanel: React.FC<DocxPlanImportPanelProps> = ({
 
                   <div className="flex flex-wrap items-center gap-2">
                     {diff.summary.preservedWorkspaceRefs > 0 && (
-                      <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25">
+                      <span className="px-2.5 py-1 rounded-md text-xs font-bold bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border border-emerald-500/25">
                         Zachováno {diff.summary.preservedWorkspaceRefs} vazeb na lekce
                       </span>
                     )}
@@ -288,16 +290,16 @@ export const DocxPlanImportPanel: React.FC<DocxPlanImportPanelProps> = ({
                       <span
                         key={wIdx}
                         title={w.message}
-                        className={`px-2 py-0.5 rounded-md text-[11px] font-medium flex items-center gap-1 border ${
+                        className={`px-2 py-0.5 rounded-md text-xs font-medium flex items-center gap-1 border ${
                           w.severity === 'warning'
-                            ? 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/25'
-                            : 'bg-sky-500/10 text-sky-700 dark:text-sky-300 border-sky-500/25'
+                            ? 'bg-amber-500/10 text-amber-800 dark:text-amber-300 border-amber-500/25'
+                            : 'bg-sky-500/10 text-sky-800 dark:text-sky-300 border-sky-500/25'
                         }`}
                       >
                         {w.severity === 'warning' ? (
-                          <AlertTriangle className="w-3 h-3 shrink-0" />
+                          <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
                         ) : (
-                          <Info className="w-3 h-3 shrink-0" />
+                          <Info className="w-3.5 h-3.5 shrink-0" />
                         )}
                         {w.message}
                       </span>
@@ -309,16 +311,16 @@ export const DocxPlanImportPanel: React.FC<DocxPlanImportPanelProps> = ({
                 {isDiffExpanded && (
                   <div className="p-4 space-y-3 text-xs">
                     <div className="flex flex-wrap gap-2">
-                      <span className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-bold">
+                      <span className="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 font-bold">
                         + {diff.summary.addedUnits} přidaných jednotek
                       </span>
-                      <span className="px-2 py-0.5 rounded bg-amber-500/10 text-amber-700 dark:text-amber-300 font-bold">
+                      <span className="px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-800 dark:text-amber-300 font-bold">
                         ~ {diff.summary.modifiedUnits} upravených
                       </span>
-                      <span className="px-2 py-0.5 rounded bg-red-500/10 text-red-700 dark:text-red-300 font-bold">
+                      <span className="px-2 py-0.5 rounded-md bg-red-500/10 text-red-700 dark:text-red-300 font-bold">
                         - {diff.summary.removedUnits} odebraných
                       </span>
-                      <span className="px-2 py-0.5 rounded bg-[#1674bb]/10 text-[#1674bb] font-bold flex items-center gap-1">
+                      <span className="px-2 py-0.5 rounded-md bg-[var(--primary-highlight)] text-[var(--primary-hover)] font-bold flex items-center gap-1">
                         <Wrench className="w-3 h-3" /> +{diff.summary.addedLabs} / ~
                         {diff.summary.modifiedLabs} / -{diff.summary.removedLabs} CVIČENÍ
                       </span>
@@ -400,7 +402,7 @@ export const DocxPlanImportPanel: React.FC<DocxPlanImportPanelProps> = ({
                               <strong>{prefix}</strong> {title}
                             </span>
                             {uDiff.incomingUnit && (
-                              <span className="text-[10px] font-mono shrink-0">
+                              <span className="text-xs font-mono [font-variant-numeric:tabular-nums] shrink-0">
                                 {uDiff.incomingUnit.allocatedHours}h · {uDiff.incomingUnit.topics.length} témat
                               </span>
                             )}
@@ -412,14 +414,14 @@ export const DocxPlanImportPanel: React.FC<DocxPlanImportPanelProps> = ({
                     {plan.labs.length > 0 && (
                       <div className="pt-2 border-t border-[var(--border-subtle)]">
                         <div className="font-bold text-[var(--text-primary)] mb-1 flex items-center gap-1.5">
-                          <Layers className="w-3.5 h-3.5 text-[#1674bb]" />
+                          <Layers className="w-3.5 h-3.5 text-[var(--primary-hover)]" />
                           Rozpoznaná CVIČENÍ ({plan.labs.length}):
                         </div>
                         <div className="flex flex-wrap gap-1.5">
                           {plan.labs.map((lab) => (
                             <span
                               key={lab.id}
-                              className="px-2 py-0.5 rounded bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] text-[11px]"
+                              className="px-2 py-0.5 rounded-md bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] text-xs"
                             >
                               <strong>{lab.displayNumber}</strong> {lab.title}
                             </span>

@@ -191,21 +191,21 @@ export const AppShell: React.FC = () => {
   };
 
   const navLinks = [
-    { to: '/library', label: '1. Plány & Knihovna', icon: <FolderOpen className="w-3.5 h-3.5" /> },
-    { to: '/create', label: '2. Import & AI', icon: <Upload className="w-3.5 h-3.5" /> },
+    { to: '/library', label: 'Knihovna', icon: <FolderOpen className="w-3.5 h-3.5" /> },
+    { to: '/create', label: 'Import', icon: <Upload className="w-3.5 h-3.5" /> },
     {
       to: `/lessons/${lessonSegment}/edit`,
-      label: '3. Editor',
+      label: 'Editor',
       icon: <PenSquare className="w-3.5 h-3.5" />,
     },
     {
       to: `/lessons/${lessonSegment}/present`,
-      label: '4. Výuka',
+      label: 'Výuka',
       icon: <Play className="w-3.5 h-3.5" />,
     },
     {
       to: `/lessons/${lessonSegment}/share`,
-      label: '5. Sdílení',
+      label: 'Sdílení',
       icon: <Share2 className="w-3.5 h-3.5" />,
     },
   ];
@@ -228,12 +228,12 @@ export const AppShell: React.FC = () => {
           WebkitBackdropFilter: 'blur(20px)',
         }}
       >
-        <div className="max-w-[1920px] w-full mx-auto flex flex-col xl:flex-row items-center justify-between gap-3">
+        <div className="max-w-[1920px] w-full mx-auto flex flex-col xl:flex-row items-center justify-between gap-2.5">
           {/* Brand */}
-          <div className="flex items-center justify-between w-full xl:w-auto gap-3">
-            <Link to="/library" className="flex items-center gap-2.5">
+          <div className="flex items-center justify-between w-full xl:w-auto gap-2 min-w-0 xl:shrink-0">
+            <Link to="/library" className="flex items-center gap-2.5 min-w-0">
               <div
-                className="w-9 h-9 rounded-xl flex items-center justify-center p-1.5 shadow-sm overflow-hidden shrink-0"
+                className="w-8 h-8 rounded-lg flex items-center justify-center p-1.5 shadow-sm overflow-hidden shrink-0"
                 style={{ background: OP2_BLUE }}
               >
                 <img
@@ -242,25 +242,20 @@ export const AppShell: React.FC = () => {
                   className="w-full h-full object-contain filter brightness-0 invert"
                 />
               </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <span
-                    className="font-bold text-sm text-[var(--text-primary)]"
-                    style={{ fontFamily: 'var(--font-display)' }}
-                  >
-                    OneAPP Studio
-                  </span>
-                  <span className="hidden sm:inline-block px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#1674bb]/10 text-[#1674bb] border border-[#1674bb]/20">
-                    SPŠE Křižíka
-                  </span>
-                </div>
-                <p className="text-[11px] text-[var(--text-muted)]">
+              <div className="min-w-0">
+                <span
+                  className="font-bold text-sm text-[var(--text-primary)] block leading-tight truncate"
+                  style={{ fontFamily: 'var(--font-display)' }}
+                >
+                  OneAPP Studio
+                </span>
+                <p className="text-xs text-[var(--text-secondary)] max-w-[125px] sm:max-w-[190px] truncate">
                   {settings.teacherProfile.schoolName}
                 </p>
               </div>
             </Link>
 
-            <div className="flex xl:hidden items-center gap-2">
+            <div className="flex xl:hidden items-center gap-1.5 shrink-0">
               <StatusBadge
                 variant={statusBadgeVariant}
                 onClick={statusBadgeVariant === 'conflict' ? handleOpenConflictModal : undefined}
@@ -276,15 +271,15 @@ export const AppShell: React.FC = () => {
           </div>
 
           {/* 5 Canonical Teacher Links */}
-          <nav className="flex items-center gap-1 p-1 rounded-xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] overflow-x-auto max-w-full">
+          <nav className="flex items-center gap-1 p-1 rounded-lg bg-[var(--bg-inset)] border border-[var(--border-subtle)] overflow-x-auto max-w-full xl:shrink-0">
             {navLinks.map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
                 className={({ isActive }) =>
-                  `flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
+                  `flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-bold transition-all whitespace-nowrap ${
                     isActive
-                      ? 'bg-[#1674bb] text-white shadow-sm'
+                      ? 'bg-[var(--primary)] text-[var(--primary-text-on)] shadow-sm'
                       : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]'
                   }`
                 }
@@ -296,17 +291,17 @@ export const AppShell: React.FC = () => {
           </nav>
 
           {/* Right Controls & Badges */}
-          <div className="flex flex-wrap items-center gap-2 w-full xl:w-auto justify-end">
+          <div className="flex flex-wrap xl:flex-nowrap items-center gap-1.5 w-full xl:w-auto justify-end xl:shrink-0">
             <Link
               to="/curriculum"
-              className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface-2)] text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              className="hidden sm:inline-flex items-center gap-1 px-2 py-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface-2)] text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] whitespace-nowrap"
             >
-              <BookOpen className="w-3.5 h-3.5 text-[#1674bb]" />
-              <span>ŠVP Matice</span>
+              <BookOpen className="w-3.5 h-3.5 text-[var(--primary-hover)]" />
+              <span>ŠVP</span>
             </Link>
             <Link
               to="/play/lab"
-              className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-xs font-semibold text-emerald-700 dark:text-emerald-300"
+              className="hidden sm:inline-flex items-center gap-1 px-2 py-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-xs font-semibold text-emerald-800 dark:text-emerald-300 whitespace-nowrap"
             >
               <Terminal className="w-3.5 h-3.5" />
               <span>CmdLab</span>
@@ -330,46 +325,46 @@ export const AppShell: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsUserMenuOpen((prev) => !prev)}
-                  className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full border border-[var(--border-default)] bg-[var(--bg-surface-2)] text-xs font-bold cursor-pointer"
+                  className="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface-2)] text-xs font-bold cursor-pointer"
                 >
-                  <span className="w-6 h-6 rounded-full bg-[#1674bb] text-white flex items-center justify-center text-[10px]">
+                  <span className="w-6 h-6 rounded-full bg-[var(--primary)] text-[var(--primary-text-on)] flex items-center justify-center text-xs">
                     {initials}
                   </span>
                   <span className="hidden md:inline max-w-[140px] truncate">{displayName}</span>
-                  <ChevronDown className="w-3 h-3 text-[var(--text-muted)]" />
+                  <ChevronDown className="w-3 h-3 text-[var(--text-secondary)]" />
                 </button>
               ) : (
                 <StatusBadge
                   variant="guest_mode"
                   onClick={() => setIsUserMenuOpen((prev) => !prev)}
-                  title="Local-first nepřihlášený režim — klikněte pro přihlášení @skolakrizik.cz"
+                  title="Nepřihlášený režim — klikněte pro přihlášení @skolakrizik.cz"
                 />
               )}
 
               {isUserMenuOpen && (
-                <div className="absolute right-0 mt-1.5 w-76 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-3.5 shadow-xl z-50 space-y-3 text-xs">
+                <div className="absolute right-0 mt-1.5 w-76 rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-3.5 shadow-lg z-50 space-y-3 text-xs">
                   <div className="flex items-center gap-2.5 pb-2.5 border-b border-[var(--border-subtle)]">
-                    <div className="w-9 h-9 rounded-full bg-[#1674bb]/15 text-[#1674bb] font-bold flex items-center justify-center shrink-0">
+                    <div className="w-9 h-9 rounded-full bg-[var(--primary-highlight)] text-[var(--primary-hover)] font-bold flex items-center justify-center shrink-0">
                       {initials}
                     </div>
                     <div className="min-w-0">
                       <div className="font-bold text-[var(--text-primary)] truncate">
                         {displayName}
                       </div>
-                      <div className="text-[11px] text-[var(--text-muted)] truncate">
+                      <div className="text-xs text-[var(--text-secondary)] truncate">
                         {displayEmail || settings.teacherProfile.schoolName}
                       </div>
                     </div>
                   </div>
 
-                  <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
+                  <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
                     {authStatus === 'authenticated'
-                      ? `Jste přihlášeni školním účtem (${user?.role === 'admin' ? 'Admin' : 'Učitel'}). Změny se ukládají do IndexedDB a synchronizují do cloudu.`
-                      : 'Pracujete v local-first režimu hosta. Všechny změny se automaticky ukládají offline do tohoto prohlížeče.'}
+                      ? `Jste přihlášeni školním účtem (${user?.role === 'admin' ? 'Admin' : 'Učitel'}). Změny se ukládají do prohlížeče a synchronizují do cloudu.`
+                      : 'Pracujete v režimu hosta. Všechny změny se automaticky ukládají offline do tohoto prohlížeče.'}
                   </p>
 
                   {isEmbedded && authStatus !== 'authenticated' && (
-                    <div className="p-2 rounded-lg bg-amber-500/10 border border-amber-500/20 text-[11px] text-amber-700 dark:text-amber-300">
+                    <div className="p-2 rounded-lg bg-amber-500/10 border border-amber-500/20 text-xs text-amber-800 dark:text-amber-200">
                       Embedded prohlížeč: pro spolehlivou cloudovou synchronizaci použijte systémový prohlížeč nebo přenos přes <code>.oneapp.json</code>.
                     </div>
                   )}
@@ -407,7 +402,7 @@ export const AppShell: React.FC = () => {
                           setIsUserMenuOpen(false);
                           void logout();
                         }}
-                        className="w-full py-1.5 px-3 rounded-lg border border-red-500/30 text-red-600 dark:text-red-400 font-bold flex items-center justify-center gap-1.5 hover:bg-red-500/10 cursor-pointer"
+                        className="w-full py-1.5 px-3 rounded-lg border border-red-500/30 text-red-700 dark:text-red-300 font-bold flex items-center justify-center gap-1.5 hover:bg-red-500/10 cursor-pointer"
                       >
                         <LogOut className="w-3.5 h-3.5" /> Odhlásit se (zachovat lokální data)
                       </button>
@@ -437,7 +432,7 @@ export const AppShell: React.FC = () => {
               title={isDark ? 'Přepnout na světlý režim' : 'Přepnout na tmavý režim'}
               className="p-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
             >
-              {isDark ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-slate-600" />}
+              {isDark ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-[var(--text-secondary)]" />}
             </button>
 
             <Link
@@ -460,7 +455,7 @@ export const AppShell: React.FC = () => {
         >
           <div className="max-w-[1920px] mx-auto flex flex-wrap items-center justify-between gap-2.5">
             <div className="flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0" />
+              <AlertTriangle className="w-4 h-4 text-amber-700 dark:text-amber-300 shrink-0" />
               <span>
                 Přihlášení v embedded prohlížeči může být omezené —{' '}
                 <strong>Otevřít přihlášení v systémovém prohlížeči</strong> nebo přeneste lekce přes{' '}
@@ -471,7 +466,7 @@ export const AppShell: React.FC = () => {
               <button
                 type="button"
                 onClick={handleOpenInSystemBrowser}
-                className="px-2.5 py-1 rounded-lg bg-amber-600 text-white font-bold inline-flex items-center gap-1 hover:bg-amber-700 cursor-pointer"
+                className="px-2.5 py-1 rounded-lg bg-amber-700 text-white font-bold inline-flex items-center gap-1 hover:bg-amber-800 cursor-pointer"
               >
                 <ExternalLink className="w-3 h-3" /> Otevřít v prohlížeči
               </button>
@@ -493,7 +488,7 @@ export const AppShell: React.FC = () => {
                 type="button"
                 disabled={isSigningIn}
                 onClick={() => void signInWithSchoolGoogle({ forceRedirect: true })}
-                className="px-2.5 py-1 rounded-lg border border-[#1674bb]/40 text-[#1674bb] bg-[var(--bg-surface)] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                className="px-2.5 py-1 rounded-lg border border-[var(--primary)]/40 text-[var(--primary-hover)] bg-[var(--bg-surface)] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
               >
                 <LogIn className="w-3 h-3" /> Pokusit se přihlásit (redirect)
               </button>

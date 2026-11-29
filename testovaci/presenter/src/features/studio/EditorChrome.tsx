@@ -44,7 +44,7 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({
         {title}
       </span>
       {meta && (
-        <span className="text-[11px] font-mono shrink-0" style={{ color: 'var(--text-muted)' }}>
+        <span className="text-xs font-mono tabular-nums shrink-0" style={{ color: 'var(--text-muted)' }}>
           · {meta}
         </span>
       )}
@@ -53,14 +53,15 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({
     <div className="flex flex-wrap items-center gap-2">
       {actions}
       <div
-        className="flex items-center gap-0.5 p-0.5 rounded-full"
+        className="flex items-center gap-0.5 p-1 rounded-lg"
         style={{ background: 'var(--bg-surface-2)', border: '1px solid var(--border-subtle)' }}
       >
         {modes.map((m) => (
           <button
             key={m.key}
+            type="button"
             onClick={() => onModeChange(m.key)}
-            className="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold transition-all"
+            className="flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer"
             style={
               activeMode === m.key
                 ? {
@@ -86,10 +87,16 @@ export const EditorNote: React.FC<{ icon: React.ReactNode; children: React.React
   children,
 }) => (
   <div
-    className="mx-4 mt-3 flex items-start gap-2 px-3 py-2 rounded-lg text-[11px] leading-relaxed shrink-0"
-    style={{ background: 'var(--primary-highlight)', color: 'var(--primary)' }}
+    className="mx-4 mt-3 flex items-start gap-2 px-3 py-2 rounded-lg text-xs leading-relaxed shrink-0 border"
+    style={{
+      background: 'var(--primary-highlight)',
+      color: 'var(--text-primary)',
+      borderColor: 'color-mix(in srgb, var(--primary) 22%, transparent)',
+    }}
   >
-    <span className="shrink-0 mt-0.5">{icon}</span>
+    <span className="shrink-0 mt-0.5" style={{ color: 'var(--primary)' }}>
+      {icon}
+    </span>
     <span>{children}</span>
   </div>
 );

@@ -396,10 +396,10 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
             <button
               onClick={handleAiSmartFill}
               disabled={isSmartFilling}
-              className="btn-outline flex items-center gap-1.5 px-2.5 py-1 text-xs"
+              className="btn-secondary flex items-center gap-1.5 px-2.5 py-1 text-xs cursor-pointer"
               title="Automaticky doplní chybějící boxy/tipy do kapitol z kontextu."
             >
-              <Sparkles className="w-3 h-3 text-[var(--accent-cyan)]" />
+              <Sparkles className="w-3 h-3 text-[var(--primary)]" />
               {isSmartFilling ? 'AI pracuje...' : 'AI Smart-Fill Boxy'}
             </button>
             {onSyncFromDeck && (
@@ -419,7 +419,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
       {/* Editor Body */}
       {editorMode === 'visual' ? (
         <div className="flex-1 flex flex-col md:flex-row overflow-hidden min-h-0">
-          <div className="md:hidden px-3 py-2 border-b border-[var(--border-subtle)] flex items-center justify-between bg-slate-900/40">
+          <div className="md:hidden px-3 py-2 border-b border-[var(--border-subtle)] flex items-center justify-between bg-[var(--bg-surface-2)]">
             <button
               type="button"
               onClick={() => setSectionDrawerOpenMobile((v) => !v)}
@@ -443,10 +443,10 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
           <div
             className={`${
               sectionDrawerOpenMobile ? 'block max-h-64' : 'hidden md:block'
-            } w-full md:w-56 md:max-h-none shrink-0 border-b md:border-b-0 md:border-r p-3 overflow-y-auto space-y-2`}
+            } w-full md:w-56 md:max-h-none shrink-0 border-b md:border-b-0 md:border-r border-[var(--border-subtle)] bg-[var(--bg-inset)] p-3 overflow-y-auto space-y-2`}
           >
             <div className="flex items-center justify-between mb-1">
-              <span className="text-[11px] font-bold uppercase tracking-wider">
+              <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] tabular-nums">
                 Kapitoly ({doc.sections.length})
               </span>
               <button
@@ -472,33 +472,33 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
                         setActiveSubsectionIndex(null);
                         setSectionDrawerOpenMobile(false);
                       }}
-                      className={`p-2 ${indentClass} rounded-lg border text-left cursor-pointer transition-all ${
+                      className={`p-2 ${indentClass} rounded-lg border text-left cursor-pointer transition-colors ${
                         isRootActive
                           ? 'bg-[var(--primary)] border-[var(--primary)] text-[var(--primary-text-on)]'
-                          : 'card-hover'
+                          : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--primary)]/50 hover:bg-[var(--bg-surface-2)]'
                       }`}
                     >
-                      <div className="flex items-center justify-between text-[11px] font-semibold truncate gap-1">
+                      <div className="flex items-center justify-between text-xs font-semibold truncate gap-1">
                         <span className="truncate">{sec.title}</span>
                         {lvl && (
-                          <span className="text-[9px] font-mono opacity-60 shrink-0">H{lvl}</span>
+                          <span className="text-[11px] font-mono tabular-nums opacity-70 shrink-0">H{lvl}</span>
                         )}
                       </div>
-                      <div className="flex items-center gap-1.5 mt-1 text-[10px]">
-                        {sec.code && <Code className="w-3 h-3 text-cyan-400" />}
-                        {sec.terminal && <Terminal className="w-3 h-3 text-emerald-400" />}
-                        {sec.chart && <BarChart3 className="w-3 h-3 text-amber-400" />}
-                        {sec.callout && <Info className="w-3 h-3 text-purple-400" />}
+                      <div className="flex items-center gap-1.5 mt-1 text-[11px]">
+                        {sec.code && <Code className={`w-3 h-3 ${isRootActive ? 'text-[var(--primary-text-on)]' : 'text-[var(--primary)]'}`} />}
+                        {sec.terminal && <Terminal className={`w-3 h-3 ${isRootActive ? 'text-[var(--primary-text-on)]' : 'text-[var(--success)]'}`} />}
+                        {sec.chart && <BarChart3 className={`w-3 h-3 ${isRootActive ? 'text-[var(--primary-text-on)]' : 'text-[var(--warning)]'}`} />}
+                        {sec.callout && <Info className={`w-3 h-3 ${isRootActive ? 'text-[var(--primary-text-on)]' : 'text-[var(--primary)]'}`} />}
                         {(sec.table || sec.blocks?.some((b) => b.kind === 'table')) && (
-                          <Table className="w-3 h-3 text-blue-400" />
+                          <Table className={`w-3 h-3 ${isRootActive ? 'text-[var(--primary-text-on)]' : 'text-[var(--primary)]'}`} />
                         )}
                         {sec.blocks && sec.blocks.length > 0 && (
-                          <span className="text-[9px] font-mono text-slate-400">
+                          <span className={`text-[11px] font-mono tabular-nums ${isRootActive ? 'opacity-80' : 'text-[var(--text-muted)]'}`}>
                             {sec.blocks.length}b
                           </span>
                         )}
                         {subs.length > 0 && (
-                          <span className="text-[9px] font-mono opacity-75">
+                          <span className="text-[11px] font-mono tabular-nums opacity-75">
                             +{subs.length} H3
                           </span>
                         )}
@@ -516,21 +516,21 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
                             setActiveSubsectionIndex(subIdx);
                             setSectionDrawerOpenMobile(false);
                           }}
-                          className={`p-1.5 pl-5 ml-2 rounded-lg border text-left cursor-pointer transition-all ${
+                          className={`p-1.5 pl-5 ml-2 rounded-lg border text-left cursor-pointer transition-colors ${
                             isSubActive
                               ? 'bg-[var(--primary)] border-[var(--primary)] text-[var(--primary-text-on)]'
-                              : 'card-hover'
+                              : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--primary)]/50 hover:bg-[var(--bg-surface-2)]'
                           }`}
                         >
-                          <div className="flex items-center justify-between text-[11px] font-medium truncate gap-1">
+                          <div className="flex items-center justify-between text-xs font-medium truncate gap-1">
                             <span className="truncate">↳ {sub.title}</span>
-                            <span className="text-[9px] font-mono opacity-60 shrink-0">
+                            <span className="text-[11px] font-mono tabular-nums opacity-70 shrink-0">
                               H{sub.level ?? 3}
                             </span>
                           </div>
                           {sub.blocks && sub.blocks.length > 0 && (
-                            <div className="flex items-center gap-1.5 mt-0.5 text-[10px]">
-                              <span className="text-[9px] font-mono text-slate-400">
+                            <div className="flex items-center gap-1.5 mt-0.5 text-[11px]">
+                              <span className={`text-[11px] font-mono tabular-nums ${isSubActive ? 'opacity-80' : 'text-[var(--text-muted)]'}`}>
                                 {sub.blocks.length}b
                               </span>
                             </div>
@@ -644,7 +644,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
                   <div className="p-3 rounded-xl panel space-y-3">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold flex items-center gap-1.5">
-                        <Layers className="w-4 h-4 text-brand-accent" />
+                        <Layers className="w-4 h-4 text-[var(--primary)]" />
                         Strukturované bloky kapitoly ({activeSection.blocks.length})
                       </span>
                     </div>
@@ -875,7 +875,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
                 <div className="p-3 rounded-xl panel space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold flex items-center gap-1.5">
-                      <Table className="w-4 h-4 text-blue-400" />
+                      <Table className="w-4 h-4 text-[var(--primary)]" />
                       Tabulka v kapitole
                     </span>
                     <button
@@ -920,7 +920,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
                 <div className="p-3 rounded-xl panel space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold flex items-center gap-1.5">
-                      <Terminal className="w-4 h-4 text-emerald-400" />
+                      <Terminal className="w-4 h-4 text-[var(--success)]" />
                       Terminálová ukázka
                     </span>
                     <button
@@ -960,7 +960,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
                 {/* Převod klasické kapitoly na víceblokový režim */}
                 <div className="p-3 rounded-xl panel flex items-center justify-between">
                   <span className="text-xs font-bold flex items-center gap-1.5">
-                    <Layers className="w-4 h-4 text-brand-accent" />
+                    <Layers className="w-4 h-4 text-[var(--primary)]" />
                     Strukturované bloky kapitoly (0)
                   </span>
                   <button
@@ -1049,7 +1049,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
                         newQuestions[idx].difficulty = difficulty;
                         onUpdateDocument({ ...doc, review_questions: newQuestions });
                       }}
-                      className="input-field text-[11px] px-2 py-0.5"
+                      className="input-field text-xs px-2 py-0.5"
                     >
                       <option value="easy">Easy (Snadná)</option>
                       <option value="medium">Medium (Střední)</option>

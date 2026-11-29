@@ -21,19 +21,19 @@ export const BlockPalette: React.FC<BlockPaletteProps> = ({ blocks, onAddBlock }
   return (
     <div
       ref={setNodeRef}
-      className="w-full bg-slate-900/90 border border-slate-800 rounded-2xl p-4 md:p-5 flex flex-col gap-3 shadow-inner"
+      className="w-full pt-3 border-t border-[var(--border-subtle)] flex flex-col gap-3"
       style={{ overscrollBehavior: 'contain' }}
     >
-      <div className="flex items-center justify-between text-xs font-semibold text-slate-400 pb-2 border-b border-slate-800">
-        <span className="flex items-center gap-1.5 uppercase tracking-wider">
-          <Layers className="w-4 h-4 text-sky-400" />
+      <div className="flex items-center justify-between text-xs font-semibold text-[var(--text-secondary)] pb-2 border-b border-[var(--border-subtle)]">
+        <span className="flex items-center gap-1.5 uppercase tracking-wider tabular-nums">
+          <Layers className="w-4 h-4 text-[var(--primary)]" />
           Zásobník bloků ({blocks.length})
         </span>
-        <span className="text-[11px] text-slate-500">Kliknutím vložíte do příkazu</span>
+        <span className="text-xs text-[var(--text-muted)]">Kliknutím vložíte do příkazu</span>
       </div>
 
       {blocks.length === 0 ? (
-        <div className="py-6 text-center text-slate-500 font-mono text-sm italic">
+        <div className="py-6 text-center text-[var(--text-muted)] font-mono text-sm italic">
           Všechny bloky jsou umístěny v terminálu.
         </div>
       ) : (

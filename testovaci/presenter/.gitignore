@@ -30,3 +30,10 @@ yarn-error.log*
 *.njsproj
 *.sln
 *.sw?
+
+# Playwright & CLI audit artifacts
+.playwright-cli/
+playwright-report/
+test-results/
+blob-report/
+playwright/.cache/

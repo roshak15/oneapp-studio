@@ -7,6 +7,7 @@ import {
   Play,
   ArrowRight,
   Sparkles,
+  Bot,
   BookOpen,
   Terminal,
   RotateCcw,
@@ -309,7 +310,7 @@ const StudioWorkspace: React.FC<AppProps> = ({ hideHeader = false, initialLesson
   );
 
   if (hideHeader && initialLessonId && initialLessonId !== 'current' && lessonLoadState === 'loading') {
-    return <ModuleLoader label="Otevírám lekci z IndexedDB..." />;
+    return <ModuleLoader label="Otevírám lekci…" />;
   }
 
   if (
@@ -320,7 +321,7 @@ const StudioWorkspace: React.FC<AppProps> = ({ hideHeader = false, initialLesson
       (initialLessonId === 'current' && activeWorkspaceId === null))
   ) {
     return (
-      <div className="max-w-xl mx-auto my-12 p-8 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] text-center space-y-4">
+      <div className="max-w-xl mx-auto my-12 p-8 rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] text-center space-y-4">
         <h2 className="text-lg font-bold text-[var(--text-primary)]">
           Lekce nebyla nalezena ani otevřena
         </h2>
@@ -338,6 +339,110 @@ const StudioWorkspace: React.FC<AppProps> = ({ hideHeader = false, initialLesson
       </div>
     );
   }
+
+  const studioToolbar = (
+    <div className="flex flex-wrap items-center justify-between gap-2.5">
+      <div className="flex items-center gap-1 p-1 rounded-lg bg-[var(--bg-surface-2)] border border-[var(--border-subtle)]">
+        <SubTabButton
+          active={activeViewMode === 'presentation'}
+          onClick={() => setActiveViewMode('presentation')}
+          icon={<Presentation className="w-3.5 h-3.5" />}
+          label="Prezentace (Snímky)"
+        />
+        <SubTabButton
+          active={activeViewMode === 'document'}
+          onClick={() => setActiveViewMode('document')}
+          icon={<FileText className="w-3.5 h-3.5" />}
+          label="Výpisky (Dokument)"
+        />
+        <SubTabButton
+          active={activeViewMode === 'test'}
+          onClick={() => setActiveViewMode('test')}
+          icon={<CheckCircle2 className="w-3.5 h-3.5" />}
+          label="Návrhář testů"
+        />
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <div
+          role="group"
+          aria-label="Nástroje lekce"
+          className="inline-flex flex-wrap items-center rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] divide-x divide-[var(--border-subtle)] overflow-hidden shadow-[var(--shadow-sm)]"
+        >
+          <button
+            type="button"
+            onClick={() => setIsCurriculumModalOpen(true)}
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] transition-colors cursor-pointer tabular-nums"
+          >
+            <BookOpen className="w-3.5 h-3.5 text-[var(--primary)]" />
+            {selectedClass}: ŠVP Témata
+          </button>
+          <button
+            type="button"
+            onClick={() => handleModeChange('quiz')}
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--primary)] hover:bg-[var(--bg-surface-2)] transition-colors cursor-pointer"
+          >
+            <CheckCircle2 className="w-3.5 h-3.5 text-[var(--primary)]" />
+            Spustit testovač
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              lastCmdLabClassRef.current = selectedClass;
+              setCmdlabInitialPackId(
+                document.cmdlabPackId || getDefaultCmdLabPackForClass(selectedClass)
+              );
+              handleModeChange('cmdlab');
+            }}
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--success)] hover:bg-[var(--bg-surface-2)] transition-colors cursor-pointer"
+          >
+            <Terminal className="w-3.5 h-3.5 text-[var(--success)]" />
+            Praktická cvičení
+          </button>
+          <button
+            type="button"
+            onClick={() => handleModeChange('ai')}
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--primary)] hover:bg-[var(--bg-surface-2)] transition-colors cursor-pointer"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-[var(--primary)]" />
+            AI Studio
+          </button>
+          <button
+            type="button"
+            onClick={() => handleModeChange('export')}
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] transition-colors cursor-pointer"
+          >
+            Export <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setIsAssistantOpen((v) => !v)}
+          aria-expanded={isAssistantOpen}
+          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
+            isAssistantOpen
+              ? 'border-[var(--primary)] bg-[var(--primary-highlight)] text-[var(--primary)]'
+              : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]'
+          }`}
+        >
+          <Bot className="w-3.5 h-3.5" />
+          AI Asistent
+        </button>
+
+        {activeViewMode === 'presentation' && (
+          <button
+            type="button"
+            onClick={toggleFullscreen}
+            className="btn-secondary flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg cursor-pointer"
+          >
+            <Play className="w-3.5 h-3.5" />
+            {isFullscreen ? 'Ukončit' : 'Promítat (F)'}
+          </button>
+        )}
+      </div>
+    </div>
+  );
 
   return (
     <div
@@ -360,157 +465,86 @@ const StudioWorkspace: React.FC<AppProps> = ({ hideHeader = false, initialLesson
       )}
 
       {hideHeader && inRouter && (
-        <div className="px-4 md:px-6 py-2 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div className="flex items-center gap-2 min-w-0">
-            <Link to="/library" className="text-[#1674bb] font-semibold hover:underline">
-              ← Knihovna
-            </Link>
-            <span className="text-[var(--text-muted)]">/</span>
-            <span className="font-bold text-[var(--text-primary)] truncate max-w-[280px] sm:max-w-md">
-              {document.title || deck.title}
-            </span>
+        <div className="bg-[var(--bg-surface)] border-b border-[var(--border-subtle)]">
+          <div className="max-w-[1920px] w-full mx-auto px-4 md:px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex items-center gap-2 min-w-0">
+              <Link
+                to="/library"
+                className="text-[var(--primary)] hover:text-[var(--primary-hover)] font-semibold hover:underline shrink-0"
+              >
+                ← Knihovna
+              </Link>
+              <span className="text-[var(--text-muted)]">/</span>
+              <span className="font-bold text-[var(--text-primary)] truncate max-w-[280px] sm:max-w-md">
+                {document.title || deck.title}
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => void handleManualSave()}
+                title="Změny se ukládají automaticky (400 ms). Kliknutím nebo Ctrl+S vynutíte okamžité uložení."
+                className={`px-2.5 py-1 text-xs flex items-center gap-1.5 rounded-lg font-semibold transition-colors cursor-pointer tabular-nums ${
+                  isDirty || isSaving
+                    ? 'bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--primary-text-on)] shadow-[var(--shadow-sm)]'
+                    : 'border border-[var(--success)]/35 bg-[var(--success-highlight)] text-[var(--success)]'
+                }`}
+              >
+                <Save className="w-3.5 h-3.5" />
+                {isSaving
+                  ? 'Ukládám…'
+                  : isDirty
+                    ? 'Uložit hned'
+                    : justSavedManual
+                      ? 'Uloženo ✓'
+                      : 'Auto-uloženo ✓'}
+              </button>
+              <div className="inline-flex items-center rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface-2)] divide-x divide-[var(--border-subtle)] overflow-hidden">
+                <button
+                  type="button"
+                  onClick={handleUndo}
+                  disabled={!canUndo}
+                  title="Zpět (Ctrl+Z)"
+                  className="px-2.5 py-1 text-xs flex items-center gap-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] disabled:opacity-40 cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" /> Zpět
+                </button>
+                <button
+                  type="button"
+                  onClick={handleRedo}
+                  disabled={!canRedo}
+                  title="Vpřed (Ctrl+Y)"
+                  className="px-2.5 py-1 text-xs flex items-center gap-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] disabled:opacity-40 cursor-pointer"
+                >
+                  <RotateCw className="w-3.5 h-3.5" /> Vpřed
+                </button>
+              </div>
+              <Link
+                to={`/lessons/${activeWorkspaceId || initialLessonId || 'current'}/present`}
+                className="btn-secondary px-2.5 py-1 text-xs flex items-center gap-1 rounded-lg"
+              >
+                <Play className="w-3.5 h-3.5" /> Výuka
+              </Link>
+              <Link
+                to={`/lessons/${activeWorkspaceId || initialLessonId || 'current'}/share`}
+                className="btn-primary px-2.5 py-1 text-xs flex items-center gap-1 rounded-lg"
+              >
+                <Share2 className="w-3.5 h-3.5" /> Sdílet
+              </Link>
+            </div>
           </div>
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => void handleManualSave()}
-              title="Změny se ukládají automaticky (400 ms). Kliknutím nebo Ctrl+S vynutíte okamžité uložení."
-              className={`px-2.5 py-1 text-xs flex items-center gap-1 rounded-xl font-semibold transition-all cursor-pointer ${
-                isDirty || isSaving
-                  ? 'bg-[#1674bb] text-white shadow-sm'
-                  : 'border border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-              }`}
-            >
-              <Save className="w-3.5 h-3.5" />
-              {isSaving
-                ? 'Ukládám…'
-                : isDirty
-                  ? 'Uložit hned'
-                  : justSavedManual
-                    ? 'Uloženo ✓'
-                    : 'Auto-uloženo ✓'}
-            </button>
-            <button
-              type="button"
-              onClick={handleUndo}
-              disabled={!canUndo}
-              title="Zpět (Ctrl+Z)"
-              className="btn-secondary px-2.5 py-1 text-xs flex items-center gap-1 disabled:opacity-40 cursor-pointer"
-            >
-              <RotateCcw className="w-3.5 h-3.5" /> Zpět
-            </button>
-            <button
-              type="button"
-              onClick={handleRedo}
-              disabled={!canRedo}
-              title="Vpřed (Ctrl+Y)"
-              className="btn-secondary px-2.5 py-1 text-xs flex items-center gap-1 disabled:opacity-40 cursor-pointer"
-            >
-              <RotateCw className="w-3.5 h-3.5" /> Vpřed
-            </button>
-            <Link
-              to={`/lessons/${activeWorkspaceId || initialLessonId || 'current'}/present`}
-              className="btn-secondary px-2.5 py-1 text-xs flex items-center gap-1"
-            >
-              <Play className="w-3.5 h-3.5" /> Výuka
-            </Link>
-            <Link
-              to={`/lessons/${activeWorkspaceId || initialLessonId || 'current'}/share`}
-              className="btn-primary px-2.5 py-1 text-xs flex items-center gap-1"
-            >
-              <Share2 className="w-3.5 h-3.5" /> Sdílet
-            </Link>
-          </div>
+
+          {activeMode === 'studio' && (
+            <div className="max-w-[1920px] w-full mx-auto px-4 md:px-6 py-2 border-t border-[var(--border-subtle)] bg-[var(--bg-inset)]">
+              {studioToolbar}
+            </div>
+          )}
         </div>
       )}
 
       {activeMode === 'studio' && (
         <main className="flex-1 flex flex-col p-4 max-w-[1920px] w-full mx-auto">
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-            <div className="flex items-center gap-1 p-1 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] shadow-[var(--shadow-sm)]">
-              <SubTabButton
-                active={activeViewMode === 'presentation'}
-                onClick={() => setActiveViewMode('presentation')}
-                icon={<Presentation className="w-3.5 h-3.5" />}
-                label="Prezentace (Snímky)"
-              />
-              <SubTabButton
-                active={activeViewMode === 'document'}
-                onClick={() => setActiveViewMode('document')}
-                icon={<FileText className="w-3.5 h-3.5" />}
-                label="Výpisky (Dokument)"
-              />
-              <SubTabButton
-                active={activeViewMode === 'test'}
-                onClick={() => setActiveViewMode('test')}
-                icon={<CheckCircle2 className="w-3.5 h-3.5" />}
-                label="Návrhář testů"
-              />
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                onClick={() => setIsCurriculumModalOpen(true)}
-                className="btn-secondary flex items-center gap-1.5 px-3 py-2 text-xs"
-              >
-                <BookOpen className="w-3.5 h-3.5 text-[#1674bb]" />
-                {selectedClass}: ŠVP Témata
-              </button>
-              <button
-                onClick={() => handleModeChange('quiz')}
-                className="btn-secondary flex items-center gap-1.5 px-3.5 py-2 text-xs border-[#1674bb] text-[#1674bb]"
-              >
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                Spustit testovač
-              </button>
-              <button
-                onClick={() => {
-                  lastCmdLabClassRef.current = selectedClass;
-                  setCmdlabInitialPackId(
-                    document.cmdlabPackId || getDefaultCmdLabPackForClass(selectedClass)
-                  );
-                  handleModeChange('cmdlab');
-                }}
-                className="btn-secondary flex items-center gap-1.5 px-3.5 py-2 text-xs border-emerald-600/40 text-emerald-700 dark:text-emerald-400"
-              >
-                <Terminal className="w-3.5 h-3.5" />
-                Praktická cvičení
-              </button>
-              <button
-                onClick={() => handleModeChange('ai')}
-                className="btn-primary flex items-center gap-1.5 px-3.5 py-2 text-xs"
-              >
-                <Sparkles className="w-3.5 h-3.5" />
-                AI Studio
-              </button>
-              <button
-                type="button"
-                onClick={() => setIsAssistantOpen((v) => !v)}
-                aria-expanded={isAssistantOpen}
-                className={`btn-secondary flex items-center gap-1.5 px-3 py-2 text-xs ${
-                  isAssistantOpen ? 'border-brand-accent text-brand-accent' : ''
-                }`}
-              >
-                <Sparkles className="w-3.5 h-3.5" />
-                AI Asistent
-              </button>
-              {activeViewMode === 'presentation' && (
-                <button
-                  onClick={toggleFullscreen}
-                  className="btn-secondary flex items-center gap-1.5 px-3.5 py-2 text-xs"
-                >
-                  <Play className="w-3.5 h-3.5" />
-                  {isFullscreen ? 'Ukončit' : 'Promítat (F)'}
-                </button>
-              )}
-              <button
-                onClick={() => handleModeChange('export')}
-                className="btn-secondary flex items-center gap-1.5 px-3.5 py-2 text-xs"
-              >
-                Export <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
+          {!(hideHeader && inRouter) && <div className="mb-4">{studioToolbar}</div>}
 
           <div className="flex flex-col xl:flex-row gap-4 flex-1 min-w-0">
             <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 flex-1 min-w-0">
@@ -677,11 +711,12 @@ function SubTabButton({
 }) {
   return (
     <button
+      type="button"
       onClick={onClick}
-      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
         active
-          ? 'bg-[#1674bb] text-white shadow-sm'
-          : 'text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]'
+          ? 'bg-[var(--primary)] text-[var(--primary-text-on)] shadow-[var(--shadow-sm)]'
+          : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)]'
       }`}
     >
       {icon}

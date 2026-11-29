@@ -142,10 +142,10 @@ export const ConflictResolutionModal: React.FC<ConflictResolutionModalProps> = (
       aria-label="Řešení konfliktu verzí"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-xs p-4"
     >
-      <div className="w-full max-w-2xl rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] shadow-2xl overflow-hidden">
+      <div className="w-full max-w-2xl rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] shadow-xl overflow-hidden">
         <div className="px-6 py-4 bg-red-500/10 border-b border-red-500/25 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <AlertTriangle className="w-5 h-5 text-red-500 shrink-0" />
+            <AlertTriangle className="w-5 h-5 text-red-700 dark:text-red-300 shrink-0" />
             <div>
               <h2 className="text-base font-bold text-[var(--text-primary)]">
                 Konflikt verzí lekce
@@ -159,7 +159,7 @@ export const ConflictResolutionModal: React.FC<ConflictResolutionModalProps> = (
             type="button"
             onClick={onClose}
             aria-label="Zavřít"
-            className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+            className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -183,10 +183,10 @@ export const ConflictResolutionModal: React.FC<ConflictResolutionModalProps> = (
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="p-4 rounded-xl border border-blue-500/30 bg-blue-500/5 space-y-2">
-                  <div className="font-bold text-blue-600 dark:text-blue-400 flex items-center gap-1.5">
+                  <div className="font-bold text-blue-700 dark:text-blue-300 flex items-center gap-1.5">
                     <HardDrive className="w-4 h-4" /> Moje lokální verze
                   </div>
-                  <div className="text-[11px] text-[var(--text-secondary)] space-y-1">
+                  <div className="text-xs [font-variant-numeric:tabular-nums] text-[var(--text-secondary)] space-y-1">
                     <div>
                       Upraveno: <strong>{formatIso(bundle.workspace.sync.updatedAt)}</strong>
                     </div>
@@ -202,10 +202,10 @@ export const ConflictResolutionModal: React.FC<ConflictResolutionModalProps> = (
                 </div>
 
                 <div className="p-4 rounded-xl border border-emerald-500/30 bg-emerald-500/5 space-y-2">
-                  <div className="font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
+                  <div className="font-bold text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5">
                     <Cloud className="w-4 h-4" /> Verze z cloudu
                   </div>
-                  <div className="text-[11px] text-[var(--text-secondary)] space-y-1">
+                  <div className="text-xs [font-variant-numeric:tabular-nums] text-[var(--text-secondary)] space-y-1">
                     <div>
                       Upraveno: <strong>{formatIso(conflictSnapshot.updatedAt)}</strong>
                     </div>

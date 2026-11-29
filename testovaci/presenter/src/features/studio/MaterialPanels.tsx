@@ -38,7 +38,7 @@ const panelClass = 'xl:col-span-6 h-auto xl:h-[calc(100vh-180px)] xl:min-h-[540p
 
 function PanelLoader() {
   return (
-    <div className="h-full min-h-[300px] flex items-center justify-center rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-sm text-[var(--text-secondary)]">
+    <div className="h-full min-h-[300px] flex items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-sm text-[var(--text-secondary)]">
       <div className="animate-pulse">Načítání modulu...</div>
     </div>
   );

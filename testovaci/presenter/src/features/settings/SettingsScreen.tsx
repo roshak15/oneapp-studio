@@ -226,7 +226,7 @@ export const SettingsScreen: React.FC = () => {
             Nastavení aplikace
           </h1>
           <p className="text-sm text-[var(--text-secondary)] mt-0.5">
-            Profil učitele, školní Google SSO, sjednocené AI klíče (AppSettings.ai), publikace a vzhled.
+            Profil učitele, školní přihlášení Google, nastavení AI klíčů, publikace a vzhled.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -235,7 +235,7 @@ export const SettingsScreen: React.FC = () => {
       </div>
 
       {isEmbedded && (
-        <div className="p-4 rounded-2xl border border-amber-500/30 bg-amber-500/10 text-xs text-amber-800 dark:text-amber-200 flex items-start gap-2.5">
+        <div className="p-4 rounded-xl border border-amber-500/30 bg-amber-500/10 text-xs text-amber-800 dark:text-amber-200 flex items-start gap-2.5">
           <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
           <div>
             <strong>Embedded prohlížeč detekován:</strong> Pracujete plnohodnotně v lokálním režimu bez přihlášení.
@@ -245,21 +245,21 @@ export const SettingsScreen: React.FC = () => {
       )}
 
       {/* Školní účet & Cloudová synchronizace (@skolakrizik.cz) */}
-      <div className="p-5 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] space-y-4">
+      <div className="p-5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h2 className="text-sm font-bold text-[var(--text-primary)] flex items-center gap-2">
-              <Cloud className="w-4 h-4 text-[#1674bb]" />
+              <Cloud className="w-4 h-4 text-[var(--primary-hover)]" />
               Školní účet &amp; Cloudová synchronizace (@skolakrizik.cz)
             </h2>
-            <p className="text-xs text-[var(--text-muted)] mt-0.5">
-              Volitelné přihlášení Google Workspace účtem učitele pro synchronizaci lekcí a bez-PAT publikování.
+            <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+              Volitelné přihlášení Google Workspace účtem učitele pro synchronizaci lekcí a publikování bez vlastního tokenu.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {authStatus === 'authenticated' && user ? (
               <>
-                <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25">
+                <span className="px-2.5 py-1 rounded-md text-xs font-bold bg-emerald-500/12 text-emerald-800 dark:text-emerald-300 border border-emerald-500/25">
                   {user.email} · {user.role === 'admin' ? 'Admin' : 'Učitel'}
                 </span>
                 <button
@@ -286,43 +286,43 @@ export const SettingsScreen: React.FC = () => {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-          <div className="p-3 rounded-xl bg-[var(--bg-surface-2)] border border-[var(--border-subtle)]">
-            <div className="text-[11px] text-[var(--text-muted)]">Čekající položky (Outbox)</div>
-            <div className="font-bold text-sm text-[var(--text-primary)] mt-0.5">{pendingOutboxCount}</div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-3 border-t border-[var(--border-subtle)] text-xs">
+          <div className="py-1">
+            <div className="text-xs text-[var(--text-secondary)]">Čekající položky k synchronizaci</div>
+            <div className="font-bold text-sm [font-variant-numeric:tabular-nums] text-[var(--text-primary)] mt-0.5">{pendingOutboxCount}</div>
           </div>
-          <div className="p-3 rounded-xl bg-[var(--bg-surface-2)] border border-[var(--border-subtle)]">
-            <div className="text-[11px] text-[var(--text-muted)]">Poslední synchronizace</div>
-            <div className="font-bold text-xs text-[var(--text-primary)] mt-0.5">
+          <div className="py-1 sm:border-l sm:border-[var(--border-subtle)] sm:pl-4">
+            <div className="text-xs text-[var(--text-secondary)]">Poslední synchronizace</div>
+            <div className="font-bold text-xs [font-variant-numeric:tabular-nums] text-[var(--text-primary)] mt-0.5">
               {lastSyncedAt ? new Date(lastSyncedAt).toLocaleString('cs-CZ') : 'Zatím nesynchronizováno'}
             </div>
           </div>
-          <div className="p-3 rounded-xl bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] flex items-center justify-between gap-2">
+          <div className="py-1 sm:border-l sm:border-[var(--border-subtle)] sm:pl-4 flex items-center justify-between gap-2">
             <div>
-              <div className="text-[11px] text-[var(--text-muted)]">Přenosný balíček</div>
+              <div className="text-xs text-[var(--text-secondary)]">Přenosný balíček</div>
               <div className="font-bold text-xs text-[var(--text-primary)] mt-0.5">.oneapp.json</div>
             </div>
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => void handleExportPortable()}
-                className="btn-secondary px-2.5 py-1 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                className="btn-secondary px-2.5 py-1 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
               >
-                <Download className="w-3 h-3" /> Export
+                <Download className="w-3.5 h-3.5" /> Export
               </button>
               <button
                 type="button"
                 onClick={() => portableInputRef.current?.click()}
-                className="btn-secondary px-2.5 py-1 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                className="btn-secondary px-2.5 py-1 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
               >
-                <Upload className="w-3 h-3" /> Import
+                <Upload className="w-3.5 h-3.5" /> Import
               </button>
             </div>
           </div>
         </div>
 
         {(authError || lastSyncError) && (
-          <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/25 text-xs text-red-600 dark:text-red-400">
+          <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/25 text-xs text-red-700 dark:text-red-300">
             {authError || lastSyncError}
           </div>
         )}
@@ -332,18 +332,18 @@ export const SettingsScreen: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <form
           onSubmit={handleSaveProfile}
-          className="p-5 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] space-y-4"
+          className="p-5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] space-y-4"
         >
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-bold text-[var(--text-primary)] flex items-center gap-2">
-              <User className="w-4 h-4 text-[#1674bb]" />
+              <User className="w-4 h-4 text-[var(--primary-hover)]" />
               Profil učitele
             </h2>
             {authStatus === 'authenticated' && user && (
               <button
                 type="button"
                 onClick={() => void logout()}
-                className="btn-ghost px-2.5 py-1 text-xs text-red-500 flex items-center gap-1 cursor-pointer"
+                className="btn-ghost px-2.5 py-1 text-xs text-red-700 dark:text-red-300 flex items-center gap-1 cursor-pointer"
               >
                 <LogOut className="w-3.5 h-3.5" /> Odhlásit se
               </button>
@@ -357,7 +357,7 @@ export const SettingsScreen: React.FC = () => {
               value={displayName}
               onChange={(e) => setDisplayNameDraft(e.target.value)}
               placeholder="Např. Mgr. Jan Novák"
-              className="input-field w-full px-3 py-2 text-xs rounded-xl"
+              className="input-field w-full px-3 py-2 text-xs rounded-lg"
             />
           </div>
 
@@ -368,7 +368,7 @@ export const SettingsScreen: React.FC = () => {
               value={email}
               onChange={(e) => setEmailDraft(e.target.value)}
               placeholder="jmeno.prijmeni@skolakrizik.cz"
-              className="input-field w-full px-3 py-2 text-xs rounded-xl"
+              className="input-field w-full px-3 py-2 text-xs rounded-lg"
             />
           </div>
 
@@ -378,7 +378,7 @@ export const SettingsScreen: React.FC = () => {
               type="text"
               value={schoolName}
               onChange={(e) => setSchoolNameDraft(e.target.value)}
-              className="input-field w-full px-3 py-2 text-xs rounded-xl"
+              className="input-field w-full px-3 py-2 text-xs rounded-lg"
             />
           </div>
 
@@ -392,9 +392,9 @@ export const SettingsScreen: React.FC = () => {
         </form>
 
         {/* 2. Vzhled & Migrace */}
-        <div className="p-5 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] space-y-4">
+        <div className="p-5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] space-y-4">
           <h2 className="text-sm font-bold text-[var(--text-primary)] flex items-center gap-2">
-            <Palette className="w-4 h-4 text-[#1674bb]" />
+            <Palette className="w-4 h-4 text-[var(--primary-hover)]" />
             Vzhled a lokální úložiště
           </h2>
 
@@ -406,7 +406,7 @@ export const SettingsScreen: React.FC = () => {
                 onChange={(e) =>
                   void setColorScheme(e.target.value as 'light' | 'dark' | 'system')
                 }
-                className="input-field w-full px-3 py-2 text-xs rounded-xl"
+                className="input-field w-full px-3 py-2 text-xs rounded-lg"
               >
                 <option value="light">Světlý</option>
                 <option value="dark">Tmavý</option>
@@ -418,7 +418,7 @@ export const SettingsScreen: React.FC = () => {
               <select
                 value={settings.defaultSubjectTheme}
                 onChange={(e) => void setSubjectTheme(e.target.value as SubjectTheme)}
-                className="input-field w-full px-3 py-2 text-xs rounded-xl"
+                className="input-field w-full px-3 py-2 text-xs rounded-lg"
               >
                 <option value="os">Operační systémy (OS)</option>
                 <option value="net">Počítačové sítě (Sítě)</option>
@@ -427,27 +427,27 @@ export const SettingsScreen: React.FC = () => {
             </div>
           </div>
 
-          <div className="p-3.5 rounded-xl bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] space-y-2 text-xs">
+          <div className="pt-3 border-t border-[var(--border-subtle)] space-y-2 text-xs">
             <div className="flex items-center justify-between">
               <span className="text-[var(--text-secondary)]">Aktivní úložiště:</span>
               <span className="font-mono font-bold text-[var(--text-primary)]">
-                {storageBackend === 'indexeddb' ? 'IndexedDB (oneapp_krz_v2)' : 'Paměťový fallback'}
+                {storageBackend === 'indexeddb' ? 'Úložiště prohlížeče' : 'Dočasná paměť'}
               </span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-[var(--text-secondary)]">Uložených lekcí:</span>
-              <span className="font-bold text-[var(--text-primary)]">{workspaceCount}</span>
+              <span className="font-bold [font-variant-numeric:tabular-nums] text-[var(--text-primary)]">{workspaceCount}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-[var(--text-secondary)]">Migrace AI klíčů (v2):</span>
-              <span className="text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1">
+              <span className="text-[var(--text-secondary)]">Migrace AI klíčů:</span>
+              <span className="text-emerald-700 dark:text-emerald-300 font-bold flex items-center gap-1">
                 <CheckCircle2 className="w-3.5 h-3.5" />
                 {settings.migratedLegacyFlags.aiUnifiedV2 ? 'Dokončeno' : 'Čeká'}
               </span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-[var(--text-secondary)]">Migrace projektů (v2):</span>
-              <span className="text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1">
+              <span className="text-[var(--text-secondary)]">Migrace projektů:</span>
+              <span className="text-emerald-700 dark:text-emerald-300 font-bold flex items-center gap-1">
                 <CheckCircle2 className="w-3.5 h-3.5" />
                 {settings.migratedLegacyFlags.localProjectsV2 ? 'Dokončeno' : 'Čeká'}
               </span>
@@ -467,14 +467,14 @@ export const SettingsScreen: React.FC = () => {
       </div>
 
       {/* 3. Jednotné AI nastavení */}
-      <div className="p-5 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] space-y-4">
+      <div className="p-5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <h2 className="text-sm font-bold text-[var(--text-primary)] flex items-center gap-2">
-              <Key className="w-4 h-4 text-[#1674bb]" />
-              Sjednocené nastavení AI poskytovatelů (BYOK)
+              <Key className="w-4 h-4 text-[var(--primary-hover)]" />
+              Sjednocené nastavení AI poskytovatelů
             </h2>
-            <p className="text-xs text-[var(--text-muted)] mt-0.5">
+            <p className="text-xs text-[var(--text-secondary)] mt-0.5">
               Sdíleno napříč AI Studiem, Gemini Asistentem, Generátorem promptů i importem PDF. Nikdy se nesynchronizuje do veřejného cloudu.
             </p>
           </div>
@@ -483,7 +483,7 @@ export const SettingsScreen: React.FC = () => {
             <select
               value={settings.ai.activeProvider}
               onChange={(e) => void setActiveAiProvider(e.target.value as AiProviderId)}
-              className="input-field px-3 py-1.5 text-xs rounded-xl font-semibold"
+              className="input-field px-3 py-1.5 text-xs rounded-lg font-semibold"
             >
               <option value="gemini">Google Gemini</option>
               <option value="openai">OpenAI GPT</option>
@@ -493,16 +493,16 @@ export const SettingsScreen: React.FC = () => {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-5 pt-3 border-t border-[var(--border-subtle)]">
           {/* Gemini */}
-          <div className="p-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] space-y-2.5">
+          <div className="space-y-2.5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-[var(--text-primary)]">Google Gemini</span>
               <a
                 href="https://aistudio.google.com/app/apikey"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-[11px] text-[#1674bb] hover:underline"
+                className="text-xs text-[var(--primary-hover)] hover:underline"
               >
                 Získat klíč
               </a>
@@ -529,7 +529,7 @@ export const SettingsScreen: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => void clearAiKey('gemini')}
-                  className="btn-ghost p-1.5 text-red-500 cursor-pointer"
+                  className="btn-ghost p-1.5 text-red-700 dark:text-red-300 cursor-pointer"
                   title="Smazat klíč"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -550,7 +550,7 @@ export const SettingsScreen: React.FC = () => {
           </div>
 
           {/* OpenAI */}
-          <div className="p-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] space-y-2.5">
+          <div className="space-y-2.5">
             <span className="text-xs font-bold text-[var(--text-primary)] block">OpenAI</span>
             <div className="flex gap-1.5">
               <input
@@ -573,7 +573,7 @@ export const SettingsScreen: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => void clearAiKey('openai')}
-                  className="btn-ghost p-1.5 text-red-500 cursor-pointer"
+                  className="btn-ghost p-1.5 text-red-700 dark:text-red-300 cursor-pointer"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
@@ -593,7 +593,7 @@ export const SettingsScreen: React.FC = () => {
           </div>
 
           {/* Claude */}
-          <div className="p-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] space-y-2.5">
+          <div className="space-y-2.5">
             <span className="text-xs font-bold text-[var(--text-primary)] block">Anthropic Claude</span>
             <div className="flex gap-1.5">
               <input
@@ -616,7 +616,7 @@ export const SettingsScreen: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => void clearAiKey('claude')}
-                  className="btn-ghost p-1.5 text-red-500 cursor-pointer"
+                  className="btn-ghost p-1.5 text-red-700 dark:text-red-300 cursor-pointer"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
@@ -636,7 +636,7 @@ export const SettingsScreen: React.FC = () => {
           </div>
 
           {/* Ollama */}
-          <div className="p-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] space-y-2.5">
+          <div className="space-y-2.5">
             <span className="text-xs font-bold text-[var(--text-primary)] block">Ollama (Lokální modely)</span>
             <input
               type="text"
@@ -661,15 +661,15 @@ export const SettingsScreen: React.FC = () => {
       </div>
 
       {/* 4. Publikace na GitHub Pages */}
-      <div className="p-5 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] space-y-4">
+      <div className="p-5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <h2 className="text-sm font-bold text-[var(--text-primary)] flex items-center gap-2">
-              <GitBranch className="w-4 h-4 text-[#1674bb]" />
+              <GitBranch className="w-4 h-4 text-[var(--primary-hover)]" />
               Publikace materiálů (GitHub Pages)
             </h2>
-            <p className="text-xs text-[var(--text-muted)] mt-0.5">
-              Vstup do aplikace již GitHub nevyžaduje. Osobní PAT se ukládá výhradně lokálně v IndexedDB pro exportní tlačítko.
+            <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+              Vstup do aplikace již GitHub nevyžaduje. Osobní přístupový token se ukládá výhradně lokálně v prohlížeči.
             </p>
           </div>
           <div className="flex items-center gap-2 text-xs">
@@ -695,14 +695,14 @@ export const SettingsScreen: React.FC = () => {
         </div>
 
         {settings.publish.mode === 'school_proxy' && (
-          <div className="p-3.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="pt-3 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3 text-xs">
             <div>
               <div className="font-bold text-[var(--text-primary)]">
                 {authStatus === 'authenticated' && isTeacherVerified && user
                   ? `Školní publikační proxy je připravena (${user.email})`
                   : 'Školní publikační proxy vyžaduje přihlášení @skolakrizik.cz'}
               </div>
-              <div className="text-[11px] text-[var(--text-secondary)] mt-0.5">
+              <div className="text-xs text-[var(--text-secondary)] mt-0.5">
                 Token GitHubu je bezpečně uložen na serveru; osobní PAT potřebujete jen jako záložní volbu.
               </div>
             </div>
@@ -769,7 +769,7 @@ export const SettingsScreen: React.FC = () => {
                   value={patInput}
                   onChange={(e) => setPatDraft(e.target.value)}
                   placeholder="Vložte svůj GitHub Personal Access Token..."
-                  className="input-field flex-1 min-w-[220px] px-3 py-2 text-xs font-mono rounded-xl"
+                  className="input-field flex-1 min-w-[220px] px-3 py-2 text-xs font-mono rounded-lg"
                 />
                 <button
                   type="button"
@@ -792,7 +792,7 @@ export const SettingsScreen: React.FC = () => {
                     type="button"
                     onClick={() => void handleRemovePat()}
                     disabled={!isHydrated}
-                    className="btn-ghost px-3 py-2 text-xs text-red-500 cursor-pointer disabled:opacity-50"
+                    className="btn-ghost px-3 py-2 text-xs text-red-700 dark:text-red-300 cursor-pointer disabled:opacity-50"
                   >
                     Odstranit PAT
                   </button>
@@ -800,10 +800,10 @@ export const SettingsScreen: React.FC = () => {
               </div>
               {patStatusMsg && (
                 <div
-                  className={`p-2.5 rounded-xl text-xs border ${
+                  className={`p-2.5 rounded-lg text-xs border ${
                     patStatusMsg.ok
-                      ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25'
-                      : 'bg-red-500/10 text-red-600 dark:text-red-300 border-red-500/25'
+                      ? 'bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border-emerald-500/25'
+                      : 'bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/25'
                   }`}
                 >
                   {patStatusMsg.text}

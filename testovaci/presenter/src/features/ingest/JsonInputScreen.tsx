@@ -2,7 +2,6 @@ import React, { useMemo, useRef, useState } from 'react';
 import {
   Upload,
   FileJson,
-  Sparkles,
   BookOpen,
   ArrowRight,
   Check,
@@ -157,27 +156,19 @@ ${UNIVERSAL_NOTEBOOKLM_PROMPT_V2}`;
     reader.readAsText(file);
   };
 
-  const fbStyle = (t: Feedback['type']) =>
+  const fbClass = (t: Feedback['type']) =>
     t === 'ok'
-      ? { background: 'var(--success-highlight)', color: 'var(--success)' }
+      ? 'bg-emerald-500/12 text-emerald-800 dark:text-emerald-300 border border-emerald-500/25'
       : t === 'err'
-        ? { background: 'var(--error-highlight)', color: 'var(--error)' }
-        : { background: 'var(--primary-highlight)', color: 'var(--primary)' };
+        ? 'bg-red-500/12 text-red-700 dark:text-red-300 border border-red-500/25'
+        : 'bg-[var(--primary-highlight)] text-[var(--primary-hover)] border border-[var(--primary)]/25';
 
   return (
     <div className="flex-1 overflow-y-auto py-10 px-6">
       <div className="max-w-4xl mx-auto">
         <div className="flex justify-center mb-6">
           <span
-            className="badge"
-            style={{
-              background: 'var(--accent-cyan-highlight)',
-              color: 'var(--accent-cyan)',
-              borderColor: 'transparent',
-              padding: '0.375rem 1rem',
-              fontSize: '0.75rem',
-              letterSpacing: '0.1em',
-            }}
+            className="inline-flex items-center px-3.5 py-1 rounded-md text-xs font-bold tracking-wider bg-[var(--primary-highlight)] text-[var(--primary-hover)] border border-[var(--primary)]/20"
           >
             KROK 1 Z 3
           </span>
@@ -204,16 +195,15 @@ ${UNIVERSAL_NOTEBOOKLM_PROMPT_V2}`;
 
         {/* Vstupní panel */}
         <div
-          className="panel p-6 mb-6"
-          style={{ borderRadius: 'var(--radius-xl)', boxShadow: 'var(--shadow-md)' }}
+          className="panel p-6 mb-6 rounded-xl"
+          style={{ boxShadow: 'var(--shadow-md)' }}
         >
           <div className="flex items-center justify-between gap-3 mb-5 flex-wrap">
             <div className="flex items-center gap-2.5 min-w-0">
               <div
-                className="w-9 h-9 rounded-lg flex items-center justify-center flex-none"
-                style={{ background: 'var(--primary-highlight)' }}
+                className="w-9 h-9 rounded-lg flex items-center justify-center flex-none bg-[var(--primary-highlight)] text-[var(--primary-hover)]"
               >
-                <FileJson className="w-4 h-4" style={{ color: 'var(--primary)' }} />
+                <FileJson className="w-4 h-4" />
               </div>
               <h2 className="text-base font-bold" style={{ color: 'var(--text-primary)' }}>
                 Vstupní data (JSON nebo Markdown)
@@ -235,12 +225,11 @@ ${UNIVERSAL_NOTEBOOKLM_PROMPT_V2}`;
               />
               {inputKind !== 'empty' && (
               <span
-                className="badge flex items-center gap-1.5"
-                style={
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold border ${
                   inputKind === 'markdown'
-                    ? { background: 'var(--warning-highlight)', color: 'var(--warning)', borderColor: 'transparent' }
-                    : { background: 'var(--primary-highlight)', color: 'var(--primary)', borderColor: 'transparent' }
-                }
+                    ? 'bg-amber-500/12 text-amber-800 dark:text-amber-300 border-amber-500/25'
+                    : 'bg-[var(--primary-highlight)] text-[var(--primary-hover)] border-[var(--primary)]/20'
+                }`}
               >
                 {inputKind === 'markdown' ? (
                   <>
@@ -271,7 +260,7 @@ ${UNIVERSAL_NOTEBOOKLM_PROMPT_V2}`;
           />
 
           <div className="flex items-center justify-between gap-3 mt-3 flex-wrap">
-            <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+            <p className="text-xs text-[var(--text-secondary)]">
               Uvozovací ``` obal, text okolo JSONu i chybějící čárky si srovnám sám.
             </p>
             <div className="flex items-center gap-2">
@@ -290,7 +279,7 @@ ${UNIVERSAL_NOTEBOOKLM_PROMPT_V2}`;
                     });
                   }
                 }}
-                className="btn-ghost px-3 py-2 text-xs flex items-center gap-1.5"
+                className="btn-ghost px-3 py-2 text-xs flex items-center gap-1.5 cursor-pointer"
                 title="Správce projektů – načíst nebo vybrat projekt z paměti prohlížeče"
               >
                 <Database className="w-3.5 h-3.5" /> Načíst z prohlížeče
@@ -301,14 +290,14 @@ ${UNIVERSAL_NOTEBOOKLM_PROMPT_V2}`;
                   setFeedback(null);
                 }}
                 disabled={!textInput}
-                className="btn-ghost px-3 py-2 text-xs disabled:opacity-40"
+                className="btn-ghost px-3 py-2 text-xs disabled:opacity-40 cursor-pointer"
               >
                 Vymazat
               </button>
               <button
                 onClick={() => ingest(textInput)}
                 disabled={!textInput.trim()}
-                className="btn-primary px-4 py-2 text-sm flex items-center gap-2 disabled:opacity-40"
+                className="btn-primary px-4 py-2 text-sm flex items-center gap-2 disabled:opacity-40 cursor-pointer"
               >
                 <Wand2 className="w-4 h-4" />
                 {inputKind === 'markdown' ? 'Rozprášit Markdown' : 'Načíst JSON'}
@@ -335,14 +324,11 @@ ${UNIVERSAL_NOTEBOOKLM_PROMPT_V2}`;
               }
             }}
             onClick={() => !isProcessingPdf && fileInputRef.current?.click()}
-            className={`transition-all mt-4 ${isProcessingPdf ? 'cursor-wait opacity-70' : 'cursor-pointer'}`}
-            style={{
-              border: `2px dashed ${isDragging ? 'var(--primary)' : 'var(--border-default)'}`,
-              borderRadius: 'var(--radius-lg)',
-              background: isDragging ? 'var(--primary-highlight)' : 'var(--bg-surface-2)',
-              padding: '1.5rem 1.5rem',
-              textAlign: 'center',
-            }}
+            className={`transition-all mt-4 rounded-xl border-2 border-dashed p-6 text-center ${
+              isDragging
+                ? 'border-[var(--primary)] bg-[var(--primary-highlight)]'
+                : 'border-[var(--border-default)] bg-[var(--bg-surface-2)]'
+            } ${isProcessingPdf ? 'cursor-wait opacity-70' : 'cursor-pointer'}`}
           >
             <input
               ref={fileInputRef}
@@ -357,20 +343,20 @@ ${UNIVERSAL_NOTEBOOKLM_PROMPT_V2}`;
             />
             {isProcessingPdf ? (
               <div className="flex flex-col items-center justify-center gap-2 mb-2">
-                <Loader2 className="w-5 h-5 animate-spin text-[var(--accent-cyan)]" />
-                <p className="font-bold text-[var(--primary)] text-[0.9375rem]">AI čte a zpracovává PDF prezentaci...</p>
+                <Loader2 className="w-5 h-5 animate-spin text-[var(--primary-hover)]" />
+                <p className="font-bold text-[var(--primary-hover)] text-[0.9375rem]">AI čte a zpracovává PDF prezentaci...</p>
               </div>
             ) : (
-              <div className="flex items-center justify-center gap-3 mb-2">
-                <Upload className="w-5 h-5" style={{ color: 'var(--accent-cyan)' }} />
-                <p className="font-bold" style={{ color: 'var(--primary)', fontSize: '0.9375rem' }}>
+              <div className="flex items-center justify-center gap-2.5 mb-2">
+                <Upload className="w-5 h-5 text-[var(--primary-hover)]" />
+                <p className="font-bold text-[var(--primary-hover)]" style={{ fontSize: '0.9375rem' }}>
                   Nebo sem přetáhni soubor .json, .md, .txt či .pdf
                 </p>
               </div>
             )}
             <p
-              className="max-w-lg mx-auto"
-              style={{ color: 'var(--text-secondary)', fontSize: '0.8125rem', lineHeight: 1.5 }}
+              className="max-w-lg mx-auto text-[var(--text-secondary)]"
+              style={{ fontSize: '0.8125rem', lineHeight: 1.5 }}
             >
               Rozpoznáme prezentaci (<code>slides</code>), výpisky (<code>sections</code>), banku úloh
               (<code>quiz_bank</code>) i kompletní balíček. Z Markdownu vytáhneme nadpisy jako kapitoly,
@@ -380,8 +366,7 @@ ${UNIVERSAL_NOTEBOOKLM_PROMPT_V2}`;
 
           {feedback && (
             <div
-              className="mt-4 flex items-start gap-2 px-4 py-2.5 rounded-lg text-sm font-medium animate-fade-in-up"
-              style={fbStyle(feedback.type)}
+              className={`mt-4 flex items-start gap-2 px-4 py-2.5 rounded-lg text-sm font-medium animate-fade-in-up ${fbClass(feedback.type)}`}
             >
               <span className="flex-none mt-0.5">
                 {feedback.type === 'ok' ? (
@@ -404,19 +389,18 @@ ${UNIVERSAL_NOTEBOOKLM_PROMPT_V2}`;
 
         {/* Alternativní cesty */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="panel p-5" style={{ borderRadius: 'var(--radius-lg)' }}>
+          <div className="panel p-5 rounded-xl">
             <div className="flex items-center gap-2.5 mb-3">
               <div
-                className="w-8 h-8 rounded-lg flex items-center justify-center"
-                style={{ background: 'var(--success-highlight)' }}
+                className="w-8 h-8 rounded-lg flex items-center justify-center bg-emerald-500/12 text-emerald-700 dark:text-emerald-300"
               >
-                <BookOpen className="w-4 h-4" style={{ color: 'var(--success)' }} />
+                <BookOpen className="w-4 h-4" />
               </div>
-              <h3 className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
+              <h3 className="text-sm font-bold text-[var(--text-primary)]">
                 Ukázkové lekce
               </h3>
             </div>
-            <p className="text-xs mb-4" style={{ color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+            <p className="text-xs mb-4 text-[var(--text-secondary)] leading-relaxed">
               Zkus si Studio na hotové lekci ze SPŠE — Operační systémy nebo Počítačové sítě.
             </p>
             <div className="flex flex-col gap-2">
@@ -424,12 +408,11 @@ ${UNIVERSAL_NOTEBOOKLM_PROMPT_V2}`;
                 <button
                   key={key}
                   onClick={() => onLoadPreset(key)}
-                  className="btn-secondary text-left px-3 py-2 text-xs flex items-center justify-between group"
+                  className="btn-secondary text-left px-3 py-2 text-xs flex items-center justify-between group cursor-pointer"
                 >
                   <span className="font-semibold truncate">{deck.title}</span>
                   <ArrowRight
-                    className="w-3.5 h-3.5 shrink-0 ml-2 opacity-40 group-hover:opacity-100 transition-opacity"
-                    style={{ color: 'var(--primary)' }}
+                    className="w-3.5 h-3.5 shrink-0 ml-2 text-[var(--primary-hover)] opacity-60 group-hover:opacity-100 transition-opacity"
                   />
                 </button>
               ))}
@@ -438,26 +421,18 @@ ${UNIVERSAL_NOTEBOOKLM_PROMPT_V2}`;
 
           <button
             type="button"
-            className="p-5 card-hover cursor-pointer text-left w-full"
+            className="p-5 rounded-xl card-hover cursor-pointer text-left w-full bg-[var(--primary)] text-[var(--primary-text-on)] border border-transparent shadow-sm"
             onClick={onOpenGenerator}
-            style={{
-              borderRadius: 'var(--radius-lg)',
-              background: 'var(--primary)',
-              color: '#fff',
-              boxShadow: 'var(--shadow-primary)',
-              border: '1px solid transparent',
-            }}
           >
             <div className="flex items-center gap-2.5 mb-3">
               <div
-                className="w-8 h-8 rounded-lg flex items-center justify-center"
-                style={{ background: 'rgba(255,255,255,0.22)' }}
+                className="w-8 h-8 rounded-lg flex items-center justify-center bg-white/20"
               >
-                <Sparkles className="w-4 h-4 text-white" />
+                <Wand2 className="w-4 h-4 text-white" />
               </div>
               <h3 className="text-sm font-bold text-white">Vygenerovat z maturitního okruhu</h3>
             </div>
-            <p className="text-xs mb-4" style={{ color: 'rgba(255,255,255,0.85)', lineHeight: 1.5 }}>
+            <p className="text-xs mb-4 text-white/90 leading-relaxed">
               Nemáš data? Vyber jeden z 25 maturitních okruhů. Buď zkopíruj hotový prompt do
               NotebookLM, nebo nech materiál vygenerovat přímo přes Gemini — do Studia se načte sám.
             </p>

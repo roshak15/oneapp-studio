@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import {
   Upload,
-  Sparkles,
+  FileCheck2,
   FileText,
   Presentation,
   HelpCircle,
@@ -23,7 +23,6 @@ import { prepareMaterialImport } from './prepareMaterialImport';
 import { useMaterialActions } from '../../core/state/materialContext';
 import type { MaterialState } from '../../core/state/materialReducer';
 import type { WorkspaceBundle } from '../../core/types/workspace';
-import { fireConfetti } from '../../shared/ui/confetti';
 import { useNotifications } from '../../shared/ui/notifications';
 import { useAuthSyncStore } from '../../core/store/useAuthSyncStore';
 import { useLibraryStore } from '../../core/store/useLibraryStore';
@@ -360,7 +359,6 @@ export const UniversalIngestHub: React.FC<UniversalIngestHubProps> = ({
         const currentUser = useAuthSyncStore.getState().user;
         const res = await importPortablePackage(portable.pkg, { currentUser });
         await useLibraryStore.getState().loadLibrary();
-        fireConfetti();
         notifications.success(
           `Importováno ${res.importedWorkspaceIds.length} lekcí z balíčku .oneapp.json!`
         );
@@ -383,7 +381,6 @@ export const UniversalIngestHub: React.FC<UniversalIngestHubProps> = ({
           } else {
             replaceMaterial(prepared.material);
           }
-          fireConfetti();
           notifications.success('Materiály byly úspěšně vytvořeny z JSON vstupu!');
           onMaterialsCreated();
           return;
@@ -402,7 +399,6 @@ export const UniversalIngestHub: React.FC<UniversalIngestHubProps> = ({
           enableSplit: enableLessonSplit,
         });
         await onCreateCanonicalWorkspace(bundle);
-        fireConfetti();
         notifications.success(
           `Vytvořeno: ${bundle.decks.length} prezentací (${pkg.stats.slides} snímků), ${pkg.stats.sections} kapitol, ${pkg.stats.questions} otázek!`
         );
@@ -424,7 +420,6 @@ export const UniversalIngestHub: React.FC<UniversalIngestHubProps> = ({
         } else {
           replaceMaterial(fallbackPrep.material);
         }
-        fireConfetti();
         notifications.success('Materiály byly vytvořeny!');
         onMaterialsCreated();
         return;
@@ -434,7 +429,6 @@ export const UniversalIngestHub: React.FC<UniversalIngestHubProps> = ({
       } else {
         replaceMaterial(prepared.material);
       }
-      fireConfetti();
       notifications.success(
         `Vytvořeno: ${prepared.material.deck.slides.length} snímků, ${prepared.material.document.sections.length} kapitol, ${prepared.material.document.quiz_bank?.length || 0} otázek!`
       );
@@ -488,35 +482,31 @@ export const UniversalIngestHub: React.FC<UniversalIngestHubProps> = ({
       {/* Title & Introduction */}
       <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-[var(--border-subtle)] pb-6">
         <div>
-          <div className="flex items-center gap-2 mb-1.5">
-            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#1674bb]/10 text-[#1674bb] border border-[#1674bb]/20">
-              R3: Zero-JSON Ingest Engine
-            </span>
-            <span className="text-xs text-[var(--text-muted)]">SPŠE Františka Křižíka</span>
-          </div>
+          <p className="text-xs font-semibold text-[var(--text-secondary)] mb-1">
+            SPŠE Františka Křižíka
+          </p>
           <h2 className="text-2xl font-bold tracking-tight text-[var(--text-primary)]">
-            Vstup materiálů z Perplexity & Antigravity
+            Vstup materiálů z Perplexity &amp; Antigravity
           </h2>
           <p className="text-sm text-[var(--text-secondary)] mt-1">
-            Už žádné ruční psaní ani opravování JSONu. Zkopírujte Markdown odpověď z AI chatu a my z ní okamžitě
-            vytvoříme snímky, skripta i interaktivní test.
+            Zkopírujte Markdown odpověď z AI chatu a Studio z ní okamžitě vytvoří snímky, výpisky i interaktivní test.
           </p>
         </div>
 
         <button
           onClick={handleCreateMaterials}
           disabled={!inputText.trim()}
-          className="btn-primary px-6 py-3 text-sm font-bold flex items-center gap-2.5 shadow-lg shadow-[#1674bb]/20 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          className="btn-primary px-6 py-3 text-sm font-bold flex items-center gap-2.5 shadow-sm cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
         >
-          <Sparkles className="w-5 h-5" />
+          <Presentation className="w-5 h-5" />
           <span>Vytvořit výukové materiály</span>
-          <ArrowRight className="w-4 h-4 ml-1" />
+          <ArrowRight className="w-4 h-4 ml-0.5" />
         </button>
       </div>
 
       {/* Preset Selector */}
       <div className="flex flex-wrap items-center justify-between gap-3 bg-[var(--bg-surface-2)] p-3 rounded-xl border border-[var(--border-default)]">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-bold text-[var(--text-secondary)] mr-1">Rychlý vzor:</span>
           <button
             onClick={() => {
@@ -525,7 +515,7 @@ export const UniversalIngestHub: React.FC<UniversalIngestHubProps> = ({
             }}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
               activePreset === 'perplexity'
-                ? 'bg-[#1674bb] text-white shadow-sm'
+                ? 'bg-[var(--primary)] text-[var(--primary-text-on)] shadow-sm'
                 : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
@@ -538,7 +528,7 @@ export const UniversalIngestHub: React.FC<UniversalIngestHubProps> = ({
             }}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
               activePreset === 'antigravity'
-                ? 'bg-[#1674bb] text-white shadow-sm'
+                ? 'bg-[var(--primary)] text-[var(--primary-text-on)] shadow-sm'
                 : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
@@ -551,7 +541,7 @@ export const UniversalIngestHub: React.FC<UniversalIngestHubProps> = ({
             }}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
               activePreset === 'zerotrust'
-                ? 'bg-[#1674bb] text-white shadow-sm'
+                ? 'bg-[var(--primary)] text-[var(--primary-text-on)] shadow-sm'
                 : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
@@ -563,7 +553,7 @@ export const UniversalIngestHub: React.FC<UniversalIngestHubProps> = ({
             }}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
               activePreset === 'servers4op'
-                ? 'bg-[#1674bb] text-white shadow-sm'
+                ? 'bg-[var(--primary)] text-[var(--primary-text-on)] shadow-sm'
                 : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
@@ -609,18 +599,18 @@ export const UniversalIngestHub: React.FC<UniversalIngestHubProps> = ({
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
-          className={`lg:col-span-2 relative flex flex-col rounded-2xl border transition-all ${
+          className={`lg:col-span-2 relative flex flex-col rounded-xl border transition-all ${
             isDragging
-              ? 'border-[#1674bb] ring-4 ring-[#1674bb]/10 bg-[#1674bb]/5'
+              ? 'border-[var(--primary)] ring-4 ring-[var(--primary)]/15 bg-[var(--primary-highlight)]'
               : 'border-[var(--border-default)] bg-[var(--bg-surface)]'
           }`}
         >
-          <div className="px-4 py-2.5 border-b border-[var(--border-subtle)] flex items-center justify-between text-xs text-[var(--text-muted)] bg-[var(--bg-surface-2)] rounded-t-2xl">
+          <div className="px-4 py-2.5 border-b border-[var(--border-subtle)] flex items-center justify-between text-xs text-[var(--text-secondary)] bg-[var(--bg-surface-2)] rounded-t-xl">
             <span className="font-mono flex items-center gap-2">
-              <FileText className="w-4 h-4 text-[#1674bb]" />
+              <FileText className="w-4 h-4 text-[var(--primary-hover)]" />
               Markdown / Textový editor (Ctrl+V)
             </span>
-            <span>{inputText.length} znaků</span>
+            <span className="[font-variant-numeric:tabular-nums]">{inputText.length} znaků</span>
           </div>
 
           <textarea
@@ -634,8 +624,8 @@ export const UniversalIngestHub: React.FC<UniversalIngestHubProps> = ({
           />
 
           {isDragging && (
-            <div className="absolute inset-0 bg-[#1674bb]/20 backdrop-blur-xs rounded-2xl flex flex-col items-center justify-center pointer-events-none text-[#1674bb]">
-              <Upload className="w-10 h-10 mb-2 animate-bounce" />
+            <div className="absolute inset-0 bg-[var(--primary-highlight)] backdrop-blur-xs rounded-xl flex flex-col items-center justify-center pointer-events-none text-[var(--primary-hover)]">
+              <Upload className="w-9 h-9 mb-2" />
               <p className="font-bold text-sm">Sem přetáhněte soubor .md nebo .txt</p>
             </div>
           )}
@@ -643,61 +633,61 @@ export const UniversalIngestHub: React.FC<UniversalIngestHubProps> = ({
 
         {/* Right 1 Col: Live Parser Recognition */}
         <div className="space-y-4">
-          <div className="p-5 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] space-y-4 shadow-sm">
+          <div className="p-5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] space-y-4 shadow-sm">
             <h3 className="text-sm font-bold text-[var(--text-primary)] flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-[#1674bb]" />
-              Automatické rozpoznání obsahu
+              <FileCheck2 className="w-4 h-4 text-[var(--primary-hover)]" />
+              Přehled připraveného obsahu
             </h3>
 
             {analysis ? (
               <div className="space-y-3">
-                <div className="p-3 rounded-xl bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] flex items-center justify-between">
+                <div className="p-3 rounded-lg bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
-                    <div className="p-2 rounded-lg bg-[#1674bb]/10 text-[#1674bb]">
+                    <div className="p-2 rounded-lg bg-[var(--primary-highlight)] text-[var(--primary-hover)]">
                       <Presentation className="w-4 h-4" />
                     </div>
                     <div>
                       <div className="text-xs font-bold text-[var(--text-primary)]">Snímky prezentace</div>
-                      <div className="text-[11px] text-[var(--text-muted)]">Vytvořeno z nadpisů ## a ###</div>
+                      <div className="text-xs text-[var(--text-secondary)]">Vytvořeno z nadpisů ## a ###</div>
                     </div>
                   </div>
-                  <span className="text-sm font-bold text-[#1674bb]">{analysis.slidesCount}</span>
+                  <span className="text-sm font-bold [font-variant-numeric:tabular-nums] text-[var(--primary-hover)]">{analysis.slidesCount}</span>
                 </div>
 
-                <div className="p-3 rounded-xl bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] flex items-center justify-between">
+                <div className="p-3 rounded-lg bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
-                    <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-500">
+                    <div className="p-2 rounded-lg bg-emerald-500/12 text-emerald-700 dark:text-emerald-300">
                       <FileText className="w-4 h-4" />
                     </div>
                     <div>
                       <div className="text-xs font-bold text-[var(--text-primary)]">Kapitoly výpisků</div>
-                      <div className="text-[11px] text-[var(--text-muted)]">Pro tisk skript na A4</div>
+                      <div className="text-xs text-[var(--text-secondary)]">Pro tisk skript na A4</div>
                     </div>
                   </div>
-                  <span className="text-sm font-bold text-emerald-500">{analysis.sectionsCount}</span>
+                  <span className="text-sm font-bold [font-variant-numeric:tabular-nums] text-emerald-700 dark:text-emerald-300">{analysis.sectionsCount}</span>
                 </div>
 
-                <div className="p-3 rounded-xl bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] flex items-center justify-between">
+                <div className="p-3 rounded-lg bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
-                    <div className="p-2 rounded-lg bg-purple-500/10 text-purple-500">
+                    <div className="p-2 rounded-lg bg-purple-500/12 text-purple-700 dark:text-purple-300">
                       <HelpCircle className="w-4 h-4" />
                     </div>
                     <div>
                       <div className="text-xs font-bold text-[var(--text-primary)]">Banka otázek</div>
-                      <div className="text-[11px] text-[var(--text-muted)]">Checklisty [- x] a varianty</div>
+                      <div className="text-xs text-[var(--text-secondary)]">Checklisty [- x] a varianty</div>
                     </div>
                   </div>
-                  <span className="text-sm font-bold text-purple-500">{analysis.questionsCount}</span>
+                  <span className="text-sm font-bold [font-variant-numeric:tabular-nums] text-purple-700 dark:text-purple-300">{analysis.questionsCount}</span>
                 </div>
 
                 {/* Detected Features Badges */}
                 <div className="pt-2 border-t border-[var(--border-subtle)] space-y-2">
-                  <div className="text-[11px] font-semibold text-[var(--text-muted)] uppercase tracking-wider">
-                    Detekované technologie & AST:
+                  <div className="text-xs font-semibold text-[var(--text-secondary)] uppercase tracking-wider">
+                    Rozpoznané prvky v textu:
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     {analysis.detectedScope?.lessonCount && (
-                      <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20">
+                      <span className="px-2 py-0.5 rounded-md text-xs font-medium bg-sky-500/12 text-sky-800 dark:text-sky-300 border border-sky-500/25">
                         Rozsah: {analysis.detectedScope.lessonCount} ×{' '}
                         {Math.round(
                           (analysis.detectedScope.totalMinutes || 135) /
@@ -707,44 +697,44 @@ export const UniversalIngestHub: React.FC<UniversalIngestHubProps> = ({
                       </span>
                     )}
                     {analysis.tablesCount > 0 && (
-                      <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20">
+                      <span className="px-2 py-0.5 rounded-md text-xs font-medium bg-cyan-500/12 text-cyan-800 dark:text-cyan-300 border border-cyan-500/25">
                         {analysis.tablesCount} tabulek
                       </span>
                     )}
                     {analysis.terminalCount > 0 && (
-                      <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-amber-500/10 text-amber-500 border border-amber-500/20 flex items-center gap-1">
-                        <Terminal className="w-3 h-3" /> {analysis.terminalCount}× terminál
+                      <span className="px-2 py-0.5 rounded-md text-xs font-medium bg-amber-500/12 text-amber-800 dark:text-amber-300 border border-amber-500/25 flex items-center gap-1">
+                        <Terminal className="w-3.5 h-3.5" /> {analysis.terminalCount}× terminál
                       </span>
                     )}
                     {analysis.codeCount > 0 && (
-                      <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-violet-500/10 text-violet-500 border border-violet-500/20 flex items-center gap-1">
-                        <FileCode className="w-3 h-3" /> {analysis.codeCount}× kód
+                      <span className="px-2 py-0.5 rounded-md text-xs font-medium bg-violet-500/12 text-violet-800 dark:text-violet-300 border border-violet-500/25 flex items-center gap-1">
+                        <FileCode className="w-3.5 h-3.5" /> {analysis.codeCount}× kód
                       </span>
                     )}
                     {analysis.hasMermaid && (
-                      <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-blue-500/10 text-blue-500 border border-blue-500/20 flex items-center gap-1">
-                        <Layers className="w-3 h-3" /> Mermaid Schéma
+                      <span className="px-2 py-0.5 rounded-md text-xs font-medium bg-blue-500/12 text-blue-800 dark:text-blue-300 border border-blue-500/25 flex items-center gap-1">
+                        <Layers className="w-3.5 h-3.5" /> Mermaid Schéma
                       </span>
                     )}
                     {analysis.citationsCount > 0 && (
-                      <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 flex items-center gap-1">
-                        <ShieldCheck className="w-3 h-3" /> {analysis.citationsCount} zdrojů (
+                      <span className="px-2 py-0.5 rounded-md text-xs font-medium bg-emerald-500/12 text-emerald-800 dark:text-emerald-300 border border-emerald-500/25 flex items-center gap-1">
+                        <ShieldCheck className="w-3.5 h-3.5" /> {analysis.citationsCount} zdrojů (
                         {analysis.linksExtracted} odkazů)
                       </span>
                     )}
                     {analysis.citationsCleaned > 0 && (
-                      <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 flex items-center gap-1">
-                        <ShieldCheck className="w-3 h-3" /> {analysis.citationsCleaned} citací Perplexity vyčištěno
+                      <span className="px-2 py-0.5 rounded-md text-xs font-medium bg-emerald-500/12 text-emerald-800 dark:text-emerald-300 border border-emerald-500/25 flex items-center gap-1">
+                        <ShieldCheck className="w-3.5 h-3.5" /> {analysis.citationsCleaned} citací Perplexity vyčištěno
                       </span>
                     )}
                     {analysis.isJson && (
-                      <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-indigo-500/10 text-indigo-500 border border-indigo-500/20 flex items-center gap-1">
-                        <FileCode className="w-3 h-3" /> JSON Fallback
+                      <span className="px-2 py-0.5 rounded-md text-xs font-medium bg-indigo-500/12 text-indigo-800 dark:text-indigo-300 border border-indigo-500/25 flex items-center gap-1">
+                        <FileCode className="w-3.5 h-3.5" /> Formát JSON
                       </span>
                     )}
                   </div>
                   {analysis.questionsCount > 0 && !analysis.isJson && (
-                    <div className="text-[11px] text-emerald-600 dark:text-emerald-400">
+                    <div className="text-xs text-emerald-800 dark:text-emerald-300 font-medium">
                       {analysis.questionsCount} otázek, 0 prozrazených odpovědí v zadání
                     </div>
                   )}
@@ -765,10 +755,10 @@ export const UniversalIngestHub: React.FC<UniversalIngestHubProps> = ({
                       </span>
                     </label>
                     {enableLessonSplit && (
-                      <ul className="space-y-1 pl-5 text-[11px] text-[var(--text-secondary)]">
+                      <ul className="space-y-1 pl-5 text-xs text-[var(--text-secondary)]">
                         {analysis.splitPlan.parts.map((part) => (
                           <li key={part.partIndex}>
-                            <span className="font-bold text-[#1674bb]">
+                            <span className="font-bold text-[var(--primary-hover)]">
                               Hodina {part.partIndex}:
                             </span>{' '}
                             {part.title}
@@ -780,7 +770,7 @@ export const UniversalIngestHub: React.FC<UniversalIngestHubProps> = ({
                 )}
               </div>
             ) : (
-              <div className="p-6 text-center text-xs text-[var(--text-muted)] italic">
+              <div className="p-6 text-center text-xs text-[var(--text-secondary)] italic">
                 Zatím nebyl vložen žádný text pro analýzu.
               </div>
             )}
@@ -789,10 +779,10 @@ export const UniversalIngestHub: React.FC<UniversalIngestHubProps> = ({
           {/* Quick Guidance Box */}
           <div className="p-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-xs text-[var(--text-secondary)] space-y-2">
             <h4 className="font-bold text-[var(--text-primary)] flex items-center gap-1.5">
-              <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+              <CheckCircle2 className="w-4 h-4 text-emerald-700 dark:text-emerald-300" />
               Podporovaný formát z Perplexity:
             </h4>
-            <ul className="space-y-1 text-[11px] list-disc list-inside text-[var(--text-muted)]">
+            <ul className="space-y-1 text-xs list-disc list-inside text-[var(--text-secondary)]">
               <li>
                 Nadpisy <code>#</code> pro téma, <code>##</code> pro jednotlivé slajdy.
               </li>

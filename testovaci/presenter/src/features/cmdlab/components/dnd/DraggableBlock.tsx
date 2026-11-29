@@ -36,30 +36,26 @@ export const DraggableBlock: React.FC<DraggableBlockProps> = ({
     switch (block.type) {
       case 'cmd':
         return {
-          bg: 'bg-blue-950/70 border-blue-500/60 text-blue-300 hover:border-blue-400',
-          badge: 'bg-blue-600/30 text-blue-300',
-          icon: <Terminal className="w-4 h-4 shrink-0 text-blue-400" aria-hidden="true" />,
+          bg: 'bg-[#16233b] border-[#3b95dc]/70 text-[#f1f5f9] hover:border-[#60a5fa]',
+          icon: <Terminal className="w-4 h-4 shrink-0 text-[#60a5fa]" aria-hidden="true" />,
           label: 'Příkaz',
         };
       case 'op':
         return {
-          bg: 'bg-pink-950/70 border-pink-500/60 text-pink-300 hover:border-pink-400',
-          badge: 'bg-pink-600/30 text-pink-300',
-          icon: <GitCommit className="w-4 h-4 shrink-0 text-pink-400" aria-hidden="true" />,
+          bg: 'bg-[#2a1732] border-[#ec4899]/70 text-[#f1f5f9] hover:border-[#f472b6]',
+          icon: <GitCommit className="w-4 h-4 shrink-0 text-[#f472b6]" aria-hidden="true" />,
           label: 'Operátor',
         };
       case 'arg':
         return {
-          bg: 'bg-emerald-950/70 border-emerald-500/60 text-emerald-300 hover:border-emerald-400',
-          badge: 'bg-emerald-600/30 text-emerald-300',
-          icon: <FileText className="w-4 h-4 shrink-0 text-emerald-400" aria-hidden="true" />,
+          bg: 'bg-[#102b25] border-[#10b981]/70 text-[#f1f5f9] hover:border-[#34d399]',
+          icon: <FileText className="w-4 h-4 shrink-0 text-[#34d399]" aria-hidden="true" />,
           label: 'Argument',
         };
       case 'flag':
         return {
-          bg: 'bg-orange-950/70 border-orange-500/60 text-orange-300 hover:border-orange-400',
-          badge: 'bg-orange-600/30 text-orange-300',
-          icon: <Flag className="w-4 h-4 shrink-0 text-orange-400" aria-hidden="true" />,
+          bg: 'bg-[#2c1d13] border-[#f97316]/70 text-[#f1f5f9] hover:border-[#fb923c]',
+          icon: <Flag className="w-4 h-4 shrink-0 text-[#fb923c]" aria-hidden="true" />,
           label: 'Přepínač',
         };
     }
@@ -77,12 +73,12 @@ export const DraggableBlock: React.FC<DraggableBlockProps> = ({
       role="button"
       tabIndex={0}
       aria-label={`${theme.label}: ${block.text}. ${isTerminalItem ? 'Kliknutím odeberete.' : 'Kliknutím vložíte do řádku.'}`}
-      className={`group relative select-none inline-flex items-center gap-2.5 px-4 h-12 md:h-14 rounded-xl border-2 font-mono text-sm md:text-base font-semibold shadow-md transition-all cursor-grab active:cursor-grabbing focus:outline-none focus:ring-2 focus:ring-emerald-400 ${
+      className={`group relative select-none inline-flex items-center gap-2.5 px-4 h-12 md:h-14 rounded-xl border-2 font-mono text-sm md:text-base font-semibold shadow-[var(--shadow-sm)] transition-[border-color,opacity] duration-150 ease-out cursor-grab active:cursor-grabbing focus:outline-none focus:ring-2 focus:ring-[var(--primary)] ${
         theme.bg
-      } ${isDragging ? 'opacity-40 scale-95 ring-2 ring-emerald-400' : 'hover:scale-[1.02] active:scale-95'}`}
+      } ${isDragging ? 'opacity-40 ring-2 ring-[var(--primary)]' : ''}`}
     >
       {theme.icon}
-      <span className="tracking-tight text-white">{block.text}</span>
+      <span className="tracking-tight text-[#f8fafc]">{block.text}</span>
 
       {isTerminalItem && onRemove && (
         <button
@@ -91,7 +87,7 @@ export const DraggableBlock: React.FC<DraggableBlockProps> = ({
             e.stopPropagation();
             onRemove();
           }}
-          className="ml-1 p-1 rounded-full text-slate-400 hover:text-red-400 hover:bg-red-950/50 transition-colors"
+          className="ml-1 p-1 rounded-full text-[#94a3b8] hover:text-[#f87171] hover:bg-red-950/60 transition-colors cursor-pointer"
           title="Odebrat z příkazu"
           aria-label="Odebrat blok"
         >

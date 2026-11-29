@@ -451,7 +451,6 @@ export const GeneratorModal: React.FC<GeneratorModalProps> = ({
       data-testid="button-copy-prompt-v2"
       title="Zkopíruje krátké zadání II s instrukcí pro úderné prezentační odrážky (max 8–10 slov na bod, ne souvětí)"
       className="btn-primary flex items-center gap-1.5 px-3 py-2 text-sm font-semibold disabled:opacity-40"
-      style={{ background: '#0284c7' }}
     >
       {copiedV2 ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
       {copyingV2 ? 'Kopíruji…' : copiedV2 ? 'Zkopírováno' : 'Kopírovat krátké zadání II'}
@@ -483,9 +482,8 @@ export const GeneratorModal: React.FC<GeneratorModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="panel w-full max-w-5xl flex flex-col overflow-hidden"
+        className="panel w-full max-w-5xl flex flex-col overflow-hidden rounded-xl"
         style={{
-          borderRadius: 'var(--radius-xl)',
           boxShadow: 'var(--shadow-lg)',
           maxHeight: 'min(90vh, 900px)',
         }}
@@ -498,10 +496,9 @@ export const GeneratorModal: React.FC<GeneratorModalProps> = ({
         >
           <div className="flex items-start gap-3 min-w-0">
             <div
-              className="w-10 h-10 rounded-xl flex items-center justify-center flex-none"
-              style={{ background: 'var(--primary-highlight)' }}
+              className="w-10 h-10 rounded-lg flex items-center justify-center flex-none bg-[var(--primary-highlight)] text-[var(--primary-hover)]"
             >
-              <GraduationCap className="w-5 h-5" style={{ color: 'var(--primary)' }} />
+              <GraduationCap className="w-5 h-5" />
             </div>
             <div className="min-w-0">
               <h2
@@ -519,7 +516,7 @@ export const GeneratorModal: React.FC<GeneratorModalProps> = ({
             onClick={onClose}
             className="btn-ghost p-2 flex-none"
             aria-label="Zavřít"
-            style={{ color: 'var(--text-muted)' }}
+            style={{ color: 'var(--text-secondary)' }}
           >
             <X className="w-5 h-5" />
           </button>
@@ -561,18 +558,18 @@ export const GeneratorModal: React.FC<GeneratorModalProps> = ({
             {/* Přepínač zdroje témat */}
             <div className="px-4 pt-3 pb-2 flex-none border-b" style={{ borderColor: 'var(--border-subtle)' }}>
               <label
-                className="block text-[0.6875rem] font-bold uppercase tracking-wider mb-2"
-                style={{ color: 'var(--text-muted)', letterSpacing: '0.08em' }}
+                className="block text-xs font-bold uppercase tracking-wider mb-2 text-[var(--text-secondary)]"
+                style={{ letterSpacing: '0.06em' }}
               >
                 Zdroj učiva a témat
               </label>
-              <div className="grid grid-cols-4 gap-1 p-1 rounded-xl" style={{ background: 'var(--bg-surface-2)' }}>
+              <div className="grid grid-cols-4 gap-1 p-1 rounded-lg" style={{ background: 'var(--bg-surface-2)' }}>
                 <button
                   onClick={() => { setPlanSource('maturita'); setCustomTopic(''); }}
-                  className="px-1.5 py-1.5 rounded-lg text-xs font-semibold transition-all text-center"
+                  className="px-1.5 py-1.5 rounded-md text-xs font-semibold transition-all text-center"
                   style={{
                     background: planSource === 'maturita' ? 'var(--bg-surface)' : 'transparent',
-                    color: planSource === 'maturita' ? 'var(--primary)' : 'var(--text-secondary)',
+                    color: planSource === 'maturita' ? 'var(--primary-hover)' : 'var(--text-secondary)',
                     boxShadow: planSource === 'maturita' ? 'var(--shadow-sm)' : 'none',
                   }}
                 >
@@ -580,10 +577,10 @@ export const GeneratorModal: React.FC<GeneratorModalProps> = ({
                 </button>
                 <button
                   onClick={() => { setPlanSource('grade2'); setCustomTopic(''); }}
-                  className="px-1.5 py-1.5 rounded-lg text-xs font-semibold transition-all text-center"
+                  className="px-1.5 py-1.5 rounded-md text-xs font-semibold transition-all text-center"
                   style={{
                     background: planSource === 'grade2' ? 'var(--bg-surface)' : 'transparent',
-                    color: planSource === 'grade2' ? 'var(--primary)' : 'var(--text-secondary)',
+                    color: planSource === 'grade2' ? 'var(--primary-hover)' : 'var(--text-secondary)',
                     boxShadow: planSource === 'grade2' ? 'var(--shadow-sm)' : 'none',
                   }}
                   title="2. ročník — Počítačové sítě"
@@ -592,10 +589,10 @@ export const GeneratorModal: React.FC<GeneratorModalProps> = ({
                 </button>
                 <button
                   onClick={() => { setPlanSource('grade3'); setCustomTopic(''); }}
-                  className="px-1.5 py-1.5 rounded-lg text-xs font-semibold transition-all text-center"
+                  className="px-1.5 py-1.5 rounded-md text-xs font-semibold transition-all text-center"
                   style={{
                     background: planSource === 'grade3' ? 'var(--bg-surface)' : 'transparent',
-                    color: planSource === 'grade3' ? 'var(--primary)' : 'var(--text-secondary)',
+                    color: planSource === 'grade3' ? 'var(--primary-hover)' : 'var(--text-secondary)',
                     boxShadow: planSource === 'grade3' ? 'var(--shadow-sm)' : 'none',
                   }}
                   title="3. ročník — Operační systémy"
@@ -604,10 +601,10 @@ export const GeneratorModal: React.FC<GeneratorModalProps> = ({
                 </button>
                 <button
                   onClick={() => { setPlanSource('grade4'); setCustomTopic(''); }}
-                  className="px-1.5 py-1.5 rounded-lg text-xs font-semibold transition-all text-center"
+                  className="px-1.5 py-1.5 rounded-md text-xs font-semibold transition-all text-center"
                   style={{
                     background: planSource === 'grade4' ? 'var(--bg-surface)' : 'transparent',
-                    color: planSource === 'grade4' ? 'var(--primary)' : 'var(--text-secondary)',
+                    color: planSource === 'grade4' ? 'var(--primary-hover)' : 'var(--text-secondary)',
                     boxShadow: planSource === 'grade4' ? 'var(--shadow-sm)' : 'none',
                   }}
                   title="4. ročník — Servery a pokročilá správa"
@@ -621,8 +618,7 @@ export const GeneratorModal: React.FC<GeneratorModalProps> = ({
             <div className="px-4 py-2.5 flex-none">
               <div className="relative">
                 <Search
-                  className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                  style={{ color: 'var(--text-faint)' }}
+                  className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none text-[var(--text-secondary)]"
                 />
                 <input
                   value={query}
@@ -640,8 +636,8 @@ export const GeneratorModal: React.FC<GeneratorModalProps> = ({
                 groupedMaturita.map((group) => (
                   <div key={group.area}>
                     <p
-                      className="text-[0.6875rem] font-bold uppercase mb-1.5"
-                      style={{ color: 'var(--text-faint)', letterSpacing: '0.09em' }}
+                      className="text-xs font-bold uppercase mb-1.5 text-[var(--text-secondary)]"
+                      style={{ letterSpacing: '0.06em' }}
                     >
                       {MATURITA_AREA_LABEL[group.area]}
                     </p>
@@ -662,10 +658,10 @@ export const GeneratorModal: React.FC<GeneratorModalProps> = ({
                             }}
                           >
                             <span
-                              className="flex-none w-6 h-6 rounded-md flex items-center justify-center text-[0.6875rem] font-bold"
+                              className="flex-none w-6 h-6 rounded-md flex items-center justify-center text-xs font-bold [font-variant-numeric:tabular-nums]"
                               style={{
                                 background: active ? 'var(--primary)' : 'var(--bg-surface-2)',
-                                color: active ? '#fff' : 'var(--text-muted)',
+                                color: active ? '#fff' : 'var(--text-secondary)',
                               }}
                             >
                               {t.number}
@@ -673,7 +669,7 @@ export const GeneratorModal: React.FC<GeneratorModalProps> = ({
                             <span
                               className="text-xs leading-snug break-words"
                               style={{
-                                color: active ? 'var(--primary)' : 'var(--text-secondary)',
+                                color: active ? 'var(--primary-hover)' : 'var(--text-secondary)',
                                 fontWeight: active ? 600 : 400,
                               }}
                             >
@@ -693,7 +689,7 @@ export const GeneratorModal: React.FC<GeneratorModalProps> = ({
                     return (
                       <div
                         key={item.id}
-                        className="p-2.5 rounded-xl transition-all border"
+                        className="p-2.5 rounded-lg transition-all border"
                         style={{
                           background: isUnitSelected ? 'var(--primary-highlight)' : 'var(--bg-surface)',
                           borderColor: isUnitSelected ? 'var(--primary)' : 'var(--border-subtle)',
@@ -707,13 +703,13 @@ export const GeneratorModal: React.FC<GeneratorModalProps> = ({
                           }}
                           className="cursor-pointer"
                         >
-                          <div className="flex items-center justify-between text-[11px] font-semibold mb-1" style={{ color: 'var(--text-muted)' }}>
+                          <div className="flex items-center justify-between text-xs font-semibold [font-variant-numeric:tabular-nums] mb-1 text-[var(--text-secondary)]">
                             <span className="flex items-center gap-1">
-                              <Calendar className="w-3 h-3 text-primary" /> {item.period}
+                              <Calendar className="w-3.5 h-3.5 text-[var(--primary-hover)]" /> {item.period}
                             </span>
                             <span>{item.hours} hod</span>
                           </div>
-                          <h4 className="text-xs font-bold leading-tight mb-2" style={{ color: isUnitSelected ? 'var(--primary)' : 'var(--text-primary)' }}>
+                          <h4 className="text-xs font-bold leading-tight mb-2" style={{ color: isUnitSelected ? 'var(--primary-hover)' : 'var(--text-primary)' }}>
                             {item.unit}
                           </h4>
                         </div>
@@ -731,7 +727,7 @@ export const GeneratorModal: React.FC<GeneratorModalProps> = ({
                                   setSelectedSyllabusSubtopic(sub);
                                   setCustomTopic('');
                                 }}
-                                className="w-full text-left text-[11px] py-1 px-1.5 rounded transition-colors block break-words"
+                                className="w-full text-left text-xs py-1 px-1.5 rounded transition-colors block break-words"
                                 style={{
                                   background: isSubSelected ? 'var(--primary)' : 'transparent',
                                   color: isSubSelected ? '#fff' : 'var(--text-secondary)',
@@ -750,7 +746,7 @@ export const GeneratorModal: React.FC<GeneratorModalProps> = ({
               )}
 
               {((planSource === 'maturita' && groupedMaturita.length === 0) || (planSource !== 'maturita' && filteredSyllabus.length === 0)) && (
-                <p className="text-xs text-center py-4" style={{ color: 'var(--text-muted)' }}>
+                <p className="text-xs text-center py-4 text-[var(--text-secondary)]">
                   Žádné téma neodpovídá hledání.
                 </p>
               )}
@@ -759,8 +755,8 @@ export const GeneratorModal: React.FC<GeneratorModalProps> = ({
             {/* Vlastní téma input */}
             <div className="px-4 py-3 flex-none" style={{ borderTop: '1px solid var(--border-subtle)' }}>
               <label
-                className="block text-[0.6875rem] font-bold uppercase mb-1.5"
-                style={{ color: 'var(--text-faint)', letterSpacing: '0.08em' }}
+                className="block text-xs font-bold uppercase mb-1.5 text-[var(--text-secondary)]"
+                style={{ letterSpacing: '0.06em' }}
               >
                 Nebo zadej libovolné vlastní téma
               </label>
@@ -785,7 +781,7 @@ export const GeneratorModal: React.FC<GeneratorModalProps> = ({
                   Zkopíruj zadání do chatu NotebookLM se svými zdroji. Změň pouze řádek{' '}
                   <strong>TÉMA: [ZMĚŇ TÉMA]</strong>. Vše ostatní nech beze změny.
                 </p>
-                <p className="text-xs mt-2 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+                <p className="text-xs mt-2 leading-relaxed text-[var(--text-secondary)]">
                   Jeden JSON pro prezentaci i výpisky, bez kvízu. Kód, terminál, Mermaid, tabulky,
                   obrázky i vložené zdroje podle tématu. Hotový JSON načti tlačítkem „Vložit odpověď“.
                 </p>
@@ -799,8 +795,8 @@ export const GeneratorModal: React.FC<GeneratorModalProps> = ({
             <>
             <div className="px-5 pt-4 pb-3 flex-none">
               <p
-                className="text-xs font-bold uppercase tracking-wider mb-2"
-                style={{ color: 'var(--text-muted)', letterSpacing: '0.08em' }}
+                className="text-xs font-bold uppercase tracking-wider mb-2 text-[var(--text-secondary)]"
+                style={{ letterSpacing: '0.06em' }}
               >
                 Co má model vrátit
               </p>
@@ -827,7 +823,7 @@ export const GeneratorModal: React.FC<GeneratorModalProps> = ({
                   );
                 })}
               </div>
-              <p className="text-xs mt-2 break-words" style={{ color: 'var(--text-muted)' }}>
+              <p className="text-xs mt-2 break-words text-[var(--text-secondary)]">
                 {PROMPT_KINDS.find((k) => k.id === kind)?.hint}
               </p>
             </div>
@@ -839,8 +835,8 @@ export const GeneratorModal: React.FC<GeneratorModalProps> = ({
                 style={{ background: 'var(--bg-surface-2)', border: '1px solid var(--border-subtle)' }}
               >
                 <p
-                  className="text-[0.6875rem] font-bold uppercase mb-1"
-                  style={{ color: 'var(--text-faint)', letterSpacing: '0.08em' }}
+                  className="text-xs font-bold uppercase mb-1 text-[var(--text-secondary)]"
+                  style={{ letterSpacing: '0.06em' }}
                 >
                   Téma v promptu
                 </p>
@@ -858,8 +854,8 @@ export const GeneratorModal: React.FC<GeneratorModalProps> = ({
             {/* Prompt a přepínač délky */}
             <div className="flex-1 min-h-72 px-5 pb-3 flex flex-col">
               <div className="flex items-center justify-between flex-wrap gap-2 pb-2 flex-none">
-                <span className="text-xs font-semibold" style={{ color: 'var(--text-muted)' }} data-testid="text-prompt-length">
-                  Délka zadání: <strong className="text-primary">{prompt.length.toLocaleString('cs-CZ')} znaků</strong>
+                <span className="text-xs font-semibold text-[var(--text-secondary)]" data-testid="text-prompt-length">
+                  Délka zadání: <strong className="text-[var(--primary-hover)] [font-variant-numeric:tabular-nums]">{prompt.length.toLocaleString('cs-CZ')} znaků</strong>
                 </span>
                 {universalMode && (
                   <div className="flex items-center gap-1.5">
@@ -881,9 +877,9 @@ export const GeneratorModal: React.FC<GeneratorModalProps> = ({
                       aria-pressed={universalVariant === 'v2'}
                       className="px-2 py-1 rounded text-xs font-semibold transition-all"
                       style={{
-                        background: universalVariant === 'v2' ? '#0284c7' : 'var(--bg-surface-2)',
+                        background: universalVariant === 'v2' ? 'var(--primary)' : 'var(--bg-surface-2)',
                         color: universalVariant === 'v2' ? '#fff' : 'var(--text-secondary)',
-                        border: `1px solid ${universalVariant === 'v2' ? '#0284c7' : 'var(--border-subtle)'}`,
+                        border: `1px solid ${universalVariant === 'v2' ? 'var(--primary)' : 'var(--border-subtle)'}`,
                       }}
                       title="Krátké zadání II – úderné odrážky (max 8–10 slov na bod, žádná souvětí)"
                     >
@@ -943,8 +939,8 @@ export const GeneratorModal: React.FC<GeneratorModalProps> = ({
                   style={{ background: 'var(--bg-surface-2)', border: '1px solid var(--border-subtle)' }}
                 >
                   <p
-                    className="text-[0.6875rem] font-bold uppercase mb-2 flex items-center gap-1.5"
-                    style={{ color: 'var(--text-faint)', letterSpacing: '0.08em' }}
+                    className="text-xs font-bold uppercase mb-2 flex items-center gap-1.5 text-[var(--text-secondary)]"
+                    style={{ letterSpacing: '0.06em' }}
                   >
                     <KeyRound className="w-3.5 h-3.5" /> Přímé generování přes Gemini
                   </p>
@@ -978,18 +974,16 @@ export const GeneratorModal: React.FC<GeneratorModalProps> = ({
                             setFallbackGemini(loadGeminiSettings());
                           }
                         }}
-                        className="btn-ghost px-2.5 py-2 text-xs whitespace-nowrap"
-                        style={{ color: 'var(--text-muted)' }}
+                        className="btn-ghost px-2.5 py-2 text-xs whitespace-nowrap text-[var(--text-secondary)]"
                       >
                         Smazat klíč
                       </button>
                     )}
                   </div>
                   <p
-                    className="text-[0.6875rem] mt-2 leading-relaxed flex items-start gap-1.5 break-words"
-                    style={{ color: 'var(--text-secondary)' }}
+                    className="text-xs mt-2 leading-relaxed flex items-start gap-1.5 break-words text-[var(--text-secondary)]"
                   >
-                    <Info className="w-3 h-3 flex-none mt-0.5" />
+                    <Info className="w-3.5 h-3.5 flex-none mt-0.5" />
                     <span>
                       Přímé generování používá Gemini, ne zdroje z tvého NotebookLM.
                       Požadujeme JSON podle schématu; obsah a zdroje odpovědi vždy zkontroluj.
@@ -1020,12 +1014,11 @@ export const GeneratorModal: React.FC<GeneratorModalProps> = ({
                 <div
                   role="status"
                   aria-live="polite"
-                  className="flex items-start gap-2 px-3 py-2 rounded-lg text-xs font-medium"
-                  style={
+                  className={`flex items-start gap-2 px-3 py-2 rounded-lg text-xs font-medium border ${
                     pasteFeedback.ok
-                      ? { background: 'var(--success-highlight)', color: 'var(--success)' }
-                      : { background: 'var(--error-highlight)', color: 'var(--error)' }
-                  }
+                      ? 'bg-emerald-500/12 text-emerald-800 dark:text-emerald-300 border-emerald-500/25'
+                      : 'bg-red-500/12 text-red-700 dark:text-red-300 border-red-500/25'
+                  }`}
                 >
                   <span className="flex-none mt-0.5">
                     {pasteFeedback.ok ? (
@@ -1062,12 +1055,11 @@ export const GeneratorModal: React.FC<GeneratorModalProps> = ({
                   <div
                     role="status"
                     aria-live="polite"
-                    className="mt-2 flex items-start gap-2 px-3 py-2 rounded-lg text-xs font-medium"
-                    style={
+                    className={`mt-2 flex items-start gap-2 px-3 py-2 rounded-lg text-xs font-medium border ${
                       pasteFeedback.ok
-                        ? { background: 'var(--success-highlight)', color: 'var(--success)' }
-                        : { background: 'var(--error-highlight)', color: 'var(--error)' }
-                    }
+                        ? 'bg-emerald-500/12 text-emerald-800 dark:text-emerald-300 border-emerald-500/25'
+                        : 'bg-red-500/12 text-red-700 dark:text-red-300 border-red-500/25'
+                    }`}
                   >
                     <span className="flex-none mt-0.5">
                       {pasteFeedback.ok ? (
@@ -1098,8 +1090,7 @@ export const GeneratorModal: React.FC<GeneratorModalProps> = ({
                 href="https://notebooklm.google.com/"
                 target="_blank"
                 rel="noreferrer"
-                className="btn-ghost flex items-center gap-1.5 px-3 py-2 text-xs"
-                style={{ color: 'var(--primary)' }}
+                className="btn-ghost flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[var(--primary-hover)]"
               >
                 Otevřít NotebookLM <ExternalLink className="w-3.5 h-3.5" />
               </a>
@@ -1107,8 +1098,11 @@ export const GeneratorModal: React.FC<GeneratorModalProps> = ({
                 {!universalMode && (
                 <button
                   onClick={() => setGeminiOpen((v) => !v)}
-                  className="btn-ghost flex items-center gap-1.5 px-2.5 py-2 text-xs"
-                  style={{ color: gemini.apiKey ? 'var(--success)' : 'var(--text-muted)' }}
+                  className={`btn-ghost flex items-center gap-1.5 px-2.5 py-2 text-xs font-semibold ${
+                    gemini.apiKey
+                      ? 'text-emerald-700 dark:text-emerald-300'
+                      : 'text-[var(--text-secondary)]'
+                  }`}
                   title="Nastavení přímého generování"
                 >
                   <KeyRound className="w-3.5 h-3.5" />

@@ -34,7 +34,7 @@ const TestSheet: React.FC<{
     className={
       forPrint
         ? 'test-sheet'
-        : 'test-sheet bg-white text-black p-10 w-full max-w-[210mm] shadow-2xl'
+        : 'test-sheet bg-white text-black p-10 w-full max-w-[210mm] shadow-[var(--shadow-lg)] border border-[var(--border-default)] rounded-lg'
     }
     style={{ fontFamily: 'Arial, Helvetica, sans-serif' }}
   >
@@ -206,7 +206,7 @@ export const TestViewer: React.FC<TestViewerProps> = ({ document: doc }) => {
   };
 
   return (
-    <div className="h-full flex flex-col" style={{ background: '#e2e8f0' }}>
+    <div className="h-full flex flex-col bg-[var(--bg-surface-2)] rounded-xl overflow-hidden border border-[var(--border-subtle)]">
       <div
         className="flex-none p-4 flex items-center justify-between gap-3 border-b"
         style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-default)' }}
@@ -215,8 +215,8 @@ export const TestViewer: React.FC<TestViewerProps> = ({ document: doc }) => {
           className="text-sm font-bold flex items-center gap-2"
           style={{ color: 'var(--text-primary)' }}
         >
-          <FileText className="w-4 h-4" /> Náhled testu (A4)
-          <span className="badge">{questions.length} otázek · {totalPoints} b.</span>
+          <FileText className="w-4 h-4 text-[var(--primary)]" /> Náhled testu (A4)
+          <span className="badge tabular-nums">{questions.length} otázek · {totalPoints} b.</span>
         </h3>
         <div className="flex items-center gap-2">
           <button
@@ -256,18 +256,18 @@ export const TestViewer: React.FC<TestViewerProps> = ({ document: doc }) => {
           role="alertdialog"
           aria-modal="true"
           aria-label="Potvrzení tisku s klíčem"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4"
         >
-          <div className="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-5 space-y-4 shadow-2xl">
-            <h4 className="text-base font-bold text-white">Tisknout test včetně klíče?</h4>
-            <p className="text-xs text-slate-300 leading-relaxed">
+          <div className="w-full max-w-md rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-5 space-y-4 shadow-[var(--shadow-lg)]">
+            <h4 className="text-base font-bold text-[var(--text-primary)]">Tisknout test včetně klíče?</h4>
+            <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
               Máte zapnuté zobrazení správných odpovědí. Studenti by při rozdání této verze viděli řešení.
             </p>
             <div className="flex flex-wrap justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setShowPrintConfirm(false)}
-                className="btn-secondary px-3 py-1.5 text-xs"
+                className="btn-secondary px-3 py-1.5 text-xs cursor-pointer"
               >
                 Zrušit
               </button>
@@ -278,7 +278,7 @@ export const TestViewer: React.FC<TestViewerProps> = ({ document: doc }) => {
                   setShowPrintConfirm(false);
                   setTimeout(() => window.print(), 50);
                 }}
-                className="btn-secondary px-3 py-1.5 text-xs text-emerald-300 border-emerald-500/40"
+                className="btn-secondary px-3 py-1.5 text-xs border-[var(--success)]/45 text-[var(--success)] cursor-pointer"
               >
                 Skrýt klíč a tisknout
               </button>
@@ -288,7 +288,7 @@ export const TestViewer: React.FC<TestViewerProps> = ({ document: doc }) => {
                   setShowPrintConfirm(false);
                   window.print();
                 }}
-                className="btn-primary px-3 py-1.5 text-xs"
+                className="btn-primary px-3 py-1.5 text-xs cursor-pointer"
               >
                 Tisknout s klíčem
               </button>

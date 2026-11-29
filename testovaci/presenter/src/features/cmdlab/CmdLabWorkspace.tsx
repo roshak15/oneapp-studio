@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { Sparkles } from 'lucide-react';
+import { BookOpen } from 'lucide-react';
 import { useGameStore } from './store/gameStore';
 import { CmdLabToolbar } from './components/layout/CmdLabToolbar';
 import { BottomActionBar } from './components/layout/BottomActionBar';
@@ -70,15 +70,15 @@ export const CmdLabWorkspace: React.FC<CmdLabWorkspaceProps> = ({
   };
 
   return (
-    <div className="p-3 md:p-4 max-w-[1920px] w-full mx-auto">
-      <div className="cmdlab-root bg-slate-950 text-slate-100 rounded-2xl border border-slate-800 shadow-xl overflow-hidden select-none [touch-action:pan-y] flex flex-col min-h-[calc(100vh-140px)] font-sans selection:bg-emerald-500/30 selection:text-emerald-200">
+    <div className="w-full">
+      <div className="cmdlab-root bg-[var(--bg-main)] text-[var(--text-primary)] overflow-hidden select-none [touch-action:pan-y] flex flex-col min-h-[calc(100vh-140px)] font-sans">
         <CmdLabToolbar onClose={onClose} />
 
         {/* Doporučené sady pro aktuálně zvolený ročník/třídu ŠVP */}
-        <div className="bg-slate-900/60 border-b border-slate-800/80 px-4 py-2">
+        <div className="bg-[var(--bg-surface-2)] border-b border-[var(--border-subtle)] px-4 py-2">
           <div className="max-w-6xl mx-auto flex flex-wrap items-center gap-2 text-xs">
-            <span className="inline-flex items-center gap-1.5 text-emerald-400 font-mono font-semibold mr-1">
-              <Sparkles className="w-3.5 h-3.5" />
+            <span className="inline-flex items-center gap-1.5 text-[var(--primary-hover)] font-mono font-semibold mr-1">
+              <BookOpen className="w-3.5 h-3.5" />
               Doporučeno pro {selectedClass}:
             </span>
             {recommendedPacks.map((packId) => {
@@ -88,10 +88,10 @@ export const CmdLabWorkspace: React.FC<CmdLabWorkspaceProps> = ({
                   key={packId}
                   type="button"
                   onClick={() => handleSelectRecommendedPack(packId)}
-                  className={`px-2.5 py-1 rounded-lg font-mono transition-colors cursor-pointer border ${
+                  className={`px-2.5 py-1 rounded-md font-mono transition-colors cursor-pointer border ${
                     isSelected
-                      ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300 font-bold'
-                      : 'bg-slate-950/70 border-slate-800 text-slate-300 hover:text-white hover:border-slate-700'
+                      ? 'bg-[var(--primary-highlight)] border-[var(--primary)] text-[var(--primary-hover)] font-bold'
+                      : 'bg-[var(--bg-surface)] border-[var(--border-default)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)]'
                   }`}
                 >
                   {CMDLAB_PACK_LABELS[packId]}
@@ -101,24 +101,24 @@ export const CmdLabWorkspace: React.FC<CmdLabWorkspaceProps> = ({
           </div>
         </div>
 
-        <main className="flex-1 flex flex-col">
+        <main className="flex-1 flex flex-col bg-[var(--bg-main)]">
           {isLoadingPack && (
-            <div className="flex-1 flex items-center justify-center p-8 text-slate-400 min-h-[420px]">
+            <div className="flex-1 flex items-center justify-center p-8 text-[var(--text-secondary)] min-h-[420px]">
               <div className="flex flex-col items-center gap-3">
-                <div className="w-8 h-8 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin" />
+                <div className="w-8 h-8 border-2 border-[var(--primary)] border-t-transparent rounded-full animate-spin" />
                 <p className="font-mono text-sm">Načítání výukového balíku...</p>
               </div>
             </div>
           )}
 
           {packError && (
-            <div className="max-w-md mx-auto my-12 p-6 rounded-2xl bg-rose-950/40 border-2 border-rose-500/60 text-center">
-              <h2 className="text-lg font-bold text-rose-300">Chyba při načítání</h2>
-              <p className="text-sm text-slate-300 mt-2">{packError}</p>
+            <div className="max-w-md mx-auto my-12 p-6 rounded-xl bg-[var(--error-highlight)] border border-[var(--error)]/40 text-center">
+              <h2 className="text-lg font-bold text-[var(--error)]">Chyba při načítání</h2>
+              <p className="text-sm text-[var(--text-primary)] mt-2">{packError}</p>
               <button
                 type="button"
                 onClick={() => void loadPack('linux-text-tools')}
-                className="mt-4 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-bold cursor-pointer"
+                className="mt-4 px-4 py-2 rounded-lg bg-[var(--error)] hover:opacity-90 text-white text-sm font-bold cursor-pointer"
               >
                 Zkusit znovu
               </button>

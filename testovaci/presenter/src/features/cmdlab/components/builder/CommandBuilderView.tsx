@@ -66,8 +66,8 @@ export const CommandBuilderView: React.FC = () => {
 
   if (!currentPack || !currentPack.tasks[currentTaskIndex]) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] text-slate-400 gap-4">
-        <Sparkles className="w-10 h-10 text-emerald-400 animate-pulse" />
+      <div className="flex flex-col items-center justify-center min-h-[60vh] text-[var(--text-secondary)] gap-4">
+        <Sparkles className="w-10 h-10 text-[var(--primary)] animate-pulse" />
         <p>Načítání výukové úlohy...</p>
       </div>
     );
@@ -145,35 +145,35 @@ export const CommandBuilderView: React.FC = () => {
     >
       <div className="w-full max-w-6xl mx-auto px-4 py-4 md:py-6 pb-28 flex flex-col gap-5">
         {/* Task Brief Card */}
-        <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 md:p-5 shadow-sm flex flex-col gap-2">
+        <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-4 md:p-5 shadow-[var(--shadow-sm)] flex flex-col gap-2">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <span className="text-xs font-mono font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+              <span className="text-xs font-mono font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-[var(--primary-highlight)] text-[var(--primary-hover)] border border-[var(--primary)]/30 tabular-nums">
                 Úroveň {task.difficulty}/5
               </span>
               {task.safety === 'destructive' && (
-                <span className="flex items-center gap-1 text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-red-500/20 text-red-400 border border-red-500/40">
+                <span className="flex items-center gap-1 text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-[var(--error-highlight)] text-[var(--error)] border border-[var(--error)]/30">
                   <AlertTriangle className="w-3.5 h-3.5" />
                   Destruktivní
                 </span>
               )}
             </div>
-            <span className="text-xs font-mono text-slate-400">
+            <span className="text-xs font-mono text-[var(--text-muted)] tabular-nums">
               #{task.id}
             </span>
           </div>
 
-          <h1 className="text-xl md:text-2xl font-extrabold text-white tracking-tight mt-1">
+          <h1 className="text-xl md:text-2xl font-extrabold text-[var(--text-primary)] tracking-tight mt-1">
             {task.title}
           </h1>
 
-          <p className="text-sm md:text-base text-slate-200 leading-relaxed font-sans">
+          <p className="text-sm md:text-base text-[var(--text-secondary)] leading-relaxed font-sans">
             {task.brief}
           </p>
 
           {task.concept && (
-            <div className="text-xs text-sky-300/90 bg-sky-950/40 border border-sky-800/40 rounded-xl p-2.5 mt-1 flex items-start gap-2">
-              <HelpCircle className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
+            <div className="text-xs text-[var(--text-primary)] bg-[var(--primary-highlight)] border border-[var(--primary)]/25 rounded-lg p-2.5 mt-1 flex items-start gap-2">
+              <HelpCircle className="w-4 h-4 text-[var(--primary)] shrink-0 mt-0.5" />
               <span>{task.concept}</span>
             </div>
           )}

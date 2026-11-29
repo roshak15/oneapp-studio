@@ -179,10 +179,10 @@ export function CreateWorkspacePage() {
             <button
               type="button"
               onClick={() => setTab('markdown')}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
                 tab === 'markdown'
-                  ? 'bg-[#1674bb] text-white'
-                  : 'bg-[var(--bg-surface-2)] text-[var(--text-secondary)]'
+                  ? 'bg-[var(--primary)] text-[var(--primary-text-on)]'
+                  : 'bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
               Markdown / AI Chat
@@ -190,10 +190,10 @@ export function CreateWorkspacePage() {
             <button
               type="button"
               onClick={() => setTab('docx')}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
                 tab === 'docx'
-                  ? 'bg-[#1674bb] text-white'
-                  : 'bg-[var(--bg-surface-2)] text-[var(--text-secondary)]'
+                  ? 'bg-[var(--primary)] text-[var(--primary-text-on)]'
+                  : 'bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
               Tematický plán .docx
@@ -201,28 +201,28 @@ export function CreateWorkspacePage() {
             <button
               type="button"
               onClick={() => setTab('ai')}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
                 tab === 'ai'
-                  ? 'bg-[#1674bb] text-white'
-                  : 'bg-[var(--bg-surface-2)] text-[var(--text-secondary)]'
+                  ? 'bg-[var(--primary)] text-[var(--primary-text-on)]'
+                  : 'bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
-              AI Generátor (BYOK)
+              AI Generátor
             </button>
             <button
               type="button"
               onClick={() => setTab('json')}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
                 tab === 'json'
-                  ? 'bg-[#1674bb] text-white'
-                  : 'bg-[var(--bg-surface-2)] text-[var(--text-secondary)]'
+                  ? 'bg-[var(--primary)] text-[var(--primary-text-on)]'
+                  : 'bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
               JSON / PDF / GitHub
             </button>
           </div>
-          <span className="text-[11px] text-[var(--text-muted)]">
-            Vytvoří novou samostatnou lekci v IndexedDB (nepřepíše rozpracované projekty).
+          <span className="text-xs text-[var(--text-secondary)]">
+            Vytvoří novou samostatnou lekci bez přepsání rozpracované práce.
           </span>
         </div>
       </div>
@@ -400,7 +400,7 @@ export function LessonPresentPage() {
 
   if (isMissing) {
     return (
-      <div className="max-w-lg mx-auto my-12 p-8 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] text-center space-y-4">
+      <div className="max-w-lg mx-auto my-12 p-8 rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] text-center space-y-4">
         <h2 className="text-lg font-bold">Žádná aktivní lekce k promítání</h2>
         <p className="text-xs text-[var(--text-secondary)]">
           Vyberte lekci v Knihovně a spusťte projekci.
@@ -424,7 +424,7 @@ export function LessonPresentPage() {
       <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
         <Link
           to={`/lessons/${activeWorkspaceId || 'current'}/edit`}
-          className="text-xs font-bold text-[#1674bb] hover:underline"
+          className="text-xs font-bold text-[var(--primary-hover)] hover:underline"
         >
           ← Zpět do editoru
         </Link>
@@ -440,10 +440,10 @@ export function LessonPresentPage() {
                   role="tab"
                   aria-selected={selected}
                   onClick={() => handleSelectDeck(d.id)}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold shrink-0 transition-colors ${
+                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold shrink-0 transition-colors cursor-pointer ${
                     selected
-                      ? 'bg-[#1674bb] text-white'
-                      : 'bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:bg-slate-700'
+                      ? 'bg-[var(--primary)] text-[var(--primary-text-on)]'
+                      : 'bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)]'
                   }`}
                 >
                   Hodina {d.lessonPartIndex || idx + 1}/{d.lessonPartTotal || decks.length}
@@ -458,7 +458,7 @@ export function LessonPresentPage() {
             <button
               type="button"
               onClick={() => setShowPresentPin((v) => !v)}
-              className="px-2.5 py-1 rounded-lg border border-[#1674bb]/40 bg-[#1674bb]/10 text-[#1674bb] text-xs font-bold cursor-pointer"
+              className="px-2.5 py-1 rounded-lg border border-[var(--primary)]/35 bg-[var(--primary-highlight)] text-[var(--primary-hover)] text-xs font-bold cursor-pointer"
             >
               {studentPin ? `PIN pro třídu: ${studentPin}` : 'Odkaz pro studenty'}
             </button>
@@ -468,18 +468,18 @@ export function LessonPresentPage() {
       </div>
 
       {showPresentPin && (studentPin || studentShareId) && (
-        <div className="mb-3 p-3.5 rounded-xl border border-[#1674bb]/30 bg-[#1674bb]/5 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="mb-3 p-3.5 rounded-xl border border-[var(--primary)]/30 bg-[var(--primary-highlight)] flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="flex flex-wrap items-center gap-4">
             {studentPin && (
               <div>
-                <span className="text-[var(--text-muted)] mr-1.5">PIN kvízu (/play):</span>
-                <strong className="font-mono text-base text-[#1674bb]">{studentPin}</strong>
+                <span className="text-[var(--text-secondary)] mr-1.5">PIN kvízu (/play):</span>
+                <strong className="font-mono [font-variant-numeric:tabular-nums] text-base text-[var(--primary-hover)]">{studentPin}</strong>
               </div>
             )}
             {studentShareId && (
               <div>
-                <span className="text-[var(--text-muted)] mr-1.5">Výpisky:</span>
-                <code className="font-mono text-[#1674bb]">/play/read/{studentShareId}</code>
+                <span className="text-[var(--text-secondary)] mr-1.5">Výpisky:</span>
+                <code className="font-mono text-[var(--primary-hover)]">/play/read/{studentShareId}</code>
               </div>
             )}
           </div>
@@ -520,7 +520,7 @@ export function LessonSharePage() {
 
   if (isMissing) {
     return (
-      <div className="max-w-lg mx-auto my-12 p-8 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] text-center space-y-4">
+      <div className="max-w-lg mx-auto my-12 p-8 rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] text-center space-y-4">
         <h2 className="text-lg font-bold">Žádná aktivní lekce ke sdílení</h2>
         <Link to="/library" className="btn-primary inline-block px-4 py-2 text-xs font-bold">
           Zpět do Knihovny
@@ -629,7 +629,7 @@ export function StudentPlayLanding() {
 
   return (
     <div className="max-w-4xl mx-auto px-4 md:px-6 py-10 space-y-8 w-full">
-      <div className="p-8 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] text-center space-y-4 shadow-sm">
+      <div className="p-8 rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] text-center space-y-4 shadow-sm">
         <h1 className="text-2xl font-extrabold text-[var(--text-primary)]">Vstup pro studenty</h1>
         <p className="text-sm text-[var(--text-secondary)] max-w-lg mx-auto">
           Zadejte 6místný PIN kód z tabule nebo spusťte praktický trenažér CmdLab bez nutnosti přihlášení.
@@ -645,7 +645,7 @@ export function StudentPlayLanding() {
               if (pinError) setPinError(null);
             }}
             placeholder="6místný PIN kvízu (např. 482910)"
-            className="input-field flex-1 min-w-[200px] px-4 py-2.5 text-sm font-mono rounded-xl"
+            className="input-field flex-1 min-w-[200px] px-4 py-2.5 text-sm font-mono rounded-lg"
           />
           <button
             type="submit"
@@ -657,7 +657,7 @@ export function StudentPlayLanding() {
         </form>
 
         {pinError && (
-          <div role="alert" className="max-w-md mx-auto p-2.5 rounded-xl bg-red-500/10 border border-red-500/30 text-xs text-red-500 font-semibold">
+          <div role="alert" className="max-w-md mx-auto p-2.5 rounded-lg bg-red-500/10 border border-red-500/30 text-xs text-red-700 dark:text-red-300 font-semibold">
             {pinError}
           </div>
         )}
@@ -668,7 +668,7 @@ export function StudentPlayLanding() {
             value={readInput}
             onChange={(e) => setReadInput(e.target.value)}
             placeholder="Nebo ID sdílených studijních výpisků..."
-            className="input-field flex-1 min-w-[200px] px-3.5 py-2 text-xs font-mono rounded-xl"
+            className="input-field flex-1 min-w-[200px] px-3.5 py-2 text-xs font-mono rounded-lg"
           />
           <button type="submit" className="btn-secondary px-4 py-2 text-xs font-bold cursor-pointer">
             Otevřít výpisky
@@ -677,7 +677,7 @@ export function StudentPlayLanding() {
 
         {activeDoc && (activeDoc.quiz_bank?.length || 0) > 0 && (
           <div className="pt-2">
-            <Link to="/play/quiz/current" className="text-xs font-bold text-[#1674bb] hover:underline">
+            <Link to="/play/quiz/current" className="text-xs font-bold text-[var(--primary-hover)] hover:underline">
               Spustit aktivní lokální kvíz ({activeDoc.title}) →
             </Link>
           </div>
@@ -691,9 +691,9 @@ export function StudentPlayLanding() {
             <Link
               key={packId}
               to={`/play/lab/${encodeURIComponent(packId)}`}
-              className="p-4 rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] hover:border-[#1674bb] transition-colors space-y-1"
+              className="p-4 rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] hover:border-[var(--primary)] transition-colors space-y-1"
             >
-              <div className="text-xs font-bold text-[#1674bb]">{packId}</div>
+              <div className="text-xs font-bold text-[var(--primary-hover)]">{packId}</div>
               <div className="text-sm font-bold text-[var(--text-primary)]">
                 {CMDLAB_PACK_LABELS[packId]}
               </div>
@@ -742,7 +742,7 @@ export function StudentQuizPage() {
   const res = lookupState.result;
   if (res.status !== 'found') {
     return (
-      <div className="max-w-lg mx-auto my-12 p-8 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] text-center space-y-4">
+      <div className="max-w-lg mx-auto my-12 p-8 rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] text-center space-y-4">
         <h2 className="text-lg font-bold text-[var(--text-primary)]">
           {res.status === 'closed' ? 'Test je uzavřen' : `Kvíz „${quizIdOrPin}“ nebyl nalezen`}
         </h2>
@@ -770,7 +770,7 @@ export function StudentQuizPage() {
 
   if (requiresSchool && res.source === 'cloud_graded' && !hasSchoolSession) {
     return (
-      <div className="max-w-lg mx-auto my-12 p-8 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] text-center space-y-4">
+      <div className="max-w-lg mx-auto my-12 p-8 rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] text-center space-y-4">
         <h2 className="text-lg font-bold text-[var(--text-primary)]">
           Zkouškový test vyžaduje školní účet
         </h2>
@@ -781,13 +781,13 @@ export function StudentQuizPage() {
         {studentAuthError && (
           <div
             role="alert"
-            className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-xs text-red-500 font-semibold flex items-center justify-between gap-2 text-left"
+            className="p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-xs text-red-700 dark:text-red-300 font-semibold flex items-center justify-between gap-2 text-left"
           >
             <span>{studentAuthError}</span>
             <button
               type="button"
               onClick={() => dismissStudentAuthError()}
-              className="underline text-[11px] shrink-0 cursor-pointer"
+              className="underline text-xs shrink-0 cursor-pointer"
             >
               Zavřít
             </button>
@@ -886,7 +886,7 @@ export function StudentReadPage() {
 
   if (!lookupState.record) {
     return (
-      <div className="max-w-lg mx-auto my-12 p-8 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] text-center space-y-4">
+      <div className="max-w-lg mx-auto my-12 p-8 rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] text-center space-y-4">
         <h2 className="text-lg font-bold">Studijní výpisky nebyly nalezeny</h2>
         <p className="text-xs text-[var(--text-secondary)]">
           Zkontrolujte zadaný odkaz nebo požádejte učitele o aktuální odkaz ke sdílení.
@@ -903,7 +903,7 @@ export function StudentReadPage() {
   return (
     <div className="max-w-5xl mx-auto w-full p-4 md:p-6 space-y-4">
       {quizPin && (
-        <div className="p-3.5 rounded-xl border border-[#1674bb]/30 bg-[#1674bb]/10 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="p-3.5 rounded-xl border border-[var(--primary)]/30 bg-[var(--primary-highlight)] flex flex-wrap items-center justify-between gap-3 text-xs">
           <span>
             K těmto výpiskům je připojen interaktivní kvíz (PIN{' '}
             <strong className="font-mono">{quizPin}</strong>).
@@ -926,8 +926,8 @@ export function StudentReadPage() {
 export function NotFoundPage() {
   return (
     <div className="min-h-[65vh] flex items-center justify-center p-6">
-      <div className="max-w-md w-full p-8 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] text-center space-y-4">
-        <div className="inline-flex px-3 py-1 rounded-full text-xs font-bold bg-[#1674bb]/10 text-[#1674bb]">
+      <div className="max-w-md w-full p-8 rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] text-center space-y-4">
+        <div className="inline-flex px-3 py-1 rounded-md text-xs font-bold bg-[var(--primary-highlight)] text-[var(--primary-hover)] border border-[var(--primary)]/20">
           404
         </div>
         <h1 className="text-xl font-extrabold text-[var(--text-primary)]">Stránka nenalezena</h1>

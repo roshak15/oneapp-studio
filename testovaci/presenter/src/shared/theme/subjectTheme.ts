@@ -36,7 +36,7 @@ export const SUBJECT_THEMES: Record<SubjectTheme, SubjectThemeSpec> = {
     id: 'os',
     label: 'Operační systémy (OS)',
     shortLabel: 'OS',
-    palette: { primary: '#3b82f6', border: '#2563eb', titleColor: '#60a5fa' },
+    palette: { primary: '#1674bb', border: '#125d97', titleColor: '#3b95dc' },
     watermarkPaths:
       '<rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/>' +
       '<line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/>' +
@@ -48,7 +48,7 @@ export const SUBJECT_THEMES: Record<SubjectTheme, SubjectThemeSpec> = {
     id: 'net',
     label: 'Počítačové sítě (Sítě)',
     shortLabel: 'Sítě',
-    palette: { primary: '#10b981', border: '#059669', titleColor: '#34d399' },
+    palette: { primary: '#0f766e', border: '#0d625b', titleColor: '#14b8a6' },
     watermarkPaths:
       '<circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/>' +
       '<path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>' +
@@ -58,7 +58,7 @@ export const SUBJECT_THEMES: Record<SubjectTheme, SubjectThemeSpec> = {
     id: 'cyber',
     label: 'Kyberbezpečnost',
     shortLabel: 'Kyberbezpečnost',
-    palette: { primary: '#8b5cf6', border: '#7c3aed', titleColor: '#a78bfa' },
+    palette: { primary: '#4338ca', border: '#3730a3', titleColor: '#6366f1' },
     watermarkPaths:
       '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><circle cx="12" cy="11" r="2.5"/>' +
       '<path d="M12 13.5v3" stroke-width="2"/>',

@@ -324,12 +324,12 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
 
       {decks && decks.length > 1 && onSelectDeck && (
         <div
-          className="px-3 py-1.5 border-b border-[var(--border-subtle)] bg-slate-900/60 flex items-center gap-1.5 overflow-x-auto"
+          className="px-3 py-1.5 border-b border-[var(--border-subtle)] bg-[var(--bg-surface-2)] flex items-center gap-1.5 overflow-x-auto"
           role="tablist"
           aria-label="Přepínač prezentací (hodin)"
         >
-          <span className="text-[11px] font-semibold text-slate-400 shrink-0 mr-1 flex items-center gap-1">
-            <Layers className="w-3.5 h-3.5 text-brand-accent" />
+          <span className="text-xs font-semibold text-[var(--text-secondary)] shrink-0 mr-1 flex items-center gap-1">
+            <Layers className="w-3.5 h-3.5 text-[var(--primary)]" />
             Prezentace:
           </span>
           {decks.map((d, idx) => {
@@ -341,10 +341,10 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
                 role="tab"
                 aria-selected={isSelected}
                 onClick={() => onSelectDeck(d.id)}
-                className={`px-2.5 py-1 rounded-lg text-xs font-semibold shrink-0 transition-colors ${
+                className={`px-2.5 py-1 rounded-md text-xs font-semibold shrink-0 transition-colors cursor-pointer tabular-nums ${
                   isSelected
-                    ? 'bg-brand-accent text-white'
-                    : 'bg-slate-800/80 text-slate-300 hover:bg-slate-700'
+                    ? 'bg-[var(--primary)] text-[var(--primary-text-on)] shadow-[var(--shadow-sm)]'
+                    : 'bg-[var(--bg-surface)] border border-[var(--border-default)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 Hodina {d.lessonPartIndex || idx + 1}/{d.lessonPartTotal || decks.length}
@@ -356,13 +356,13 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
       )}
 
       {/* Společná metadata prezentace */}
-      <div className="border-b border-[var(--border-subtle)] [background:var(--bg-main)]">
+      <div className="border-b border-[var(--border-subtle)] bg-[var(--bg-inset)]">
         <button
           onClick={() => setShowSettings(!showSettings)}
-          className="w-full px-3 py-2 flex items-center justify-between hover:bg-[var(--bg-subtle)] transition-colors"
+          className="w-full px-3 py-2 flex items-center justify-between hover:bg-[var(--bg-surface-2)] transition-colors cursor-pointer"
         >
-          <span className="text-sm font-semibold text-[var(--text-main)] flex items-center gap-2">
-            <Sliders className="w-4 h-4" />
+          <span className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-2">
+            <Sliders className="w-4 h-4 text-[var(--primary)]" />
             Nastavení prezentace
           </span>
           {showSettings ? (
@@ -565,7 +565,7 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
       ) : (
         <div className="flex-1 flex flex-col md:flex-row overflow-hidden min-h-0">
           {/* Kompaktní seznam snímků a jejich řazení */}
-          <div className="md:hidden px-3 py-2 border-b border-[var(--border-subtle)] flex items-center justify-between bg-slate-900/40">
+          <div className="md:hidden px-3 py-2 border-b border-[var(--border-subtle)] flex items-center justify-between bg-[var(--bg-surface-2)]">
             <button
               type="button"
               onClick={() => setSlideListOpenMobile((v) => !v)}
@@ -578,7 +578,7 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
             <button
               type="button"
               onClick={() => handleAddSlide()}
-              className="btn-primary flex items-center gap-1 text-[11px] px-2 py-1"
+              className="btn-primary flex items-center gap-1 text-xs px-2.5 py-1"
             >
               <Plus className="w-3 h-3" /> Nový
             </button>
@@ -587,15 +587,15 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
           <div
             className={`${
               slideListOpenMobile ? 'flex max-h-72' : 'hidden md:flex'
-            } w-full md:w-56 md:max-h-none shrink-0 border-b md:border-b-0 md:border-r p-2.5 flex-col overflow-y-auto`}
+            } w-full md:w-56 md:max-h-none shrink-0 border-b md:border-b-0 md:border-r border-[var(--border-subtle)] bg-[var(--bg-inset)] p-2.5 flex-col overflow-y-auto`}
           >
             <div className="flex items-center justify-between mb-2 px-1">
-              <span className="text-[11px] font-bold uppercase tracking-wider">
+              <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
                 Snímky
               </span>
               <button
                 onClick={() => handleAddSlide()}
-                className="btn-primary flex items-center gap-1 text-[11px] px-2 py-1"
+                className="btn-primary flex items-center gap-1 text-xs px-2 py-1"
                 title="Přidat teoretický snímek"
               >
                 <Plus className="w-3 h-3" />
@@ -615,28 +615,30 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
                   <div
                     key={slide.id || idx}
                     onClick={() => onSelectSlide(idx)}
-                    className={`group relative flex items-center justify-between p-2 rounded-lg border text-xs font-medium cursor-pointer transition-all ${
+                    className={`group relative flex items-center justify-between p-2 rounded-lg border text-xs font-medium cursor-pointer transition-colors ${
                       isActive
-                        ? '[background:var(--primary)] border-[var(--primary)] text-[var(--primary-text-on)]'
-                        : 'card-hover'
+                        ? 'bg-[var(--primary)] border-[var(--primary)] text-[var(--primary-text-on)]'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--primary)]/50 hover:bg-[var(--bg-surface-2)]'
                     }`}
                   >
                     <div className="flex items-center gap-1.5 overflow-hidden flex-1 mr-1">
-                      <span className="text-[10px] font-mono w-3.5 shrink-0">
+                      <span className="text-[11px] font-mono tabular-nums w-4 shrink-0">
                         {idx + 1}.
                       </span>
-                      <div className="shrink-0"><Icon className={`w-3.5 h-3.5 ${definition.iconClassName}`} /></div>
-                      <span className="truncate font-medium text-[11px]">
+                      <div className="shrink-0">
+                        <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-[var(--primary-text-on)]' : definition.iconClassName}`} />
+                      </div>
+                      <span className="truncate font-medium text-xs">
                         {slide.title || 'Bez názvu'}
                       </span>
                     </div>
 
                     {/* Ovládání pořadí a akcí snímku */}
-                    <div className="flex items-center gap-0.5 opacity-60 group-hover:opacity-100 transition-opacity shrink-0">
+                    <div className="flex items-center gap-0.5 opacity-70 group-hover:opacity-100 transition-opacity shrink-0">
                       <button
                         onClick={(e) => handleMoveSlideUp(idx, e)}
                         disabled={isFirst}
-                        className={`btn-ghost p-0.5 ${isFirst ? 'opacity-20 cursor-not-allowed' : ''}`}
+                        className={`p-0.5 rounded hover:bg-black/10 ${isFirst ? 'opacity-20 cursor-not-allowed' : ''}`}
                         title="Posunout nahoru"
                       >
                         <ArrowUp className="w-3 h-3" />
@@ -645,7 +647,7 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
                       <button
                         onClick={(e) => handleMoveSlideDown(idx, e)}
                         disabled={isLast}
-                        className={`btn-ghost p-0.5 ${isLast ? 'opacity-20 cursor-not-allowed' : ''}`}
+                        className={`p-0.5 rounded hover:bg-black/10 ${isLast ? 'opacity-20 cursor-not-allowed' : ''}`}
                         title="Posunout dolů"
                       >
                         <ArrowDown className="w-3 h-3" />
@@ -653,7 +655,7 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
 
                       <button
                         onClick={(e) => handleDuplicateSlide(idx, e)}
-                        className="btn-ghost p-0.5"
+                        className="p-0.5 rounded hover:bg-black/10"
                         title="Klonovat snímek"
                       >
                         <Copy className="w-3 h-3" />
@@ -662,7 +664,7 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
                       {deck.slides.length > 1 && (
                         <button
                           onClick={(e) => handleDeleteSlide(idx, e)}
-                          className="btn-ghost p-0.5"
+                          className="p-0.5 rounded hover:bg-black/10"
                           title="Smazat snímek"
                         >
                           <Trash2 className="w-3 h-3" />
@@ -675,8 +677,8 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
             </div>
 
             {/* Rychlé přidání snímku podle typu */}
-            <div className="mt-auto pt-2 space-y-1">
-              <span className="text-[10px] block font-semibold">
+            <div className="mt-auto pt-2 space-y-1.5 border-t border-[var(--border-subtle)]">
+              <span className="text-xs block font-semibold text-[var(--text-secondary)]">
                 Přidat typ obsahu:
               </span>
               <div className="grid grid-cols-2 gap-1">
@@ -686,7 +688,7 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
                     <button
                       key={definition.type}
                       onClick={() => handleAddSlide(definition.type)}
-                      className={`btn-secondary flex items-center justify-center gap-1 p-1 text-[10px]${definition.quickAdd?.fullWidth ? ' col-span-2' : ''}`}
+                      className={`btn-secondary flex items-center justify-center gap-1 p-1.5 text-[11px]${definition.quickAdd?.fullWidth ? ' col-span-2' : ''}`}
                     >
                       <Icon className={`w-3 h-3 ${definition.iconClassName}`} />
                       {definition.quickAdd?.label}
@@ -704,9 +706,9 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
                 {/* Horní lišta ovládání */}
                 <div className="flex flex-wrap items-center justify-between gap-2 panel p-2.5">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold">Snímek {selectedIndex + 1} z {deck.slides.length}</span>
+                    <span className="text-xs font-bold tabular-nums">Snímek {selectedIndex + 1} z {deck.slides.length}</span>
                     <span className="opacity-40">•</span>
-                    <span className="text-xs truncate max-w-[200px]">{activeSlide.title}</span>
+                    <span className="text-xs truncate max-w-[200px] text-[var(--text-secondary)]">{activeSlide.title}</span>
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5">
                     <button
@@ -723,7 +725,7 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
                       <button
                         onClick={onUndo}
                         disabled={!canUndo}
-                        className="btn-secondary px-2 py-1 text-[11px] disabled:opacity-30 flex items-center gap-1"
+                        className="btn-secondary px-2 py-1 text-xs disabled:opacity-30 flex items-center gap-1"
                         title="Vrátit poslední změnu (Krok zpět - Ctrl+Z)"
                       >
                         <RotateCcw className="w-3 h-3" /> Zpět
@@ -733,7 +735,7 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
                       <button
                         onClick={onRedo}
                         disabled={!canRedo}
-                        className="btn-secondary px-2 py-1 text-[11px] disabled:opacity-30 flex items-center gap-1"
+                        className="btn-secondary px-2 py-1 text-xs disabled:opacity-30 flex items-center gap-1"
                         title="Opakovat vrácenou změnu (Krok vpřed - Ctrl+Y)"
                       >
                         <RotateCw className="w-3 h-3" /> Vpřed
@@ -742,20 +744,20 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
                     <button
                       onClick={() => handleMoveSlideUp(selectedIndex)}
                       disabled={selectedIndex === 0}
-                      className="btn-secondary px-2 py-1 text-[11px] disabled:opacity-30 flex items-center gap-1"
+                      className="btn-secondary px-2 py-1 text-xs disabled:opacity-30 flex items-center gap-1"
                     >
                       <MoveUp className="w-3 h-3" /> Nahoru
                     </button>
                     <button
                       onClick={() => handleMoveSlideDown(selectedIndex)}
                       disabled={selectedIndex === deck.slides.length - 1}
-                      className="btn-secondary px-2 py-1 text-[11px] disabled:opacity-30 flex items-center gap-1"
+                      className="btn-secondary px-2 py-1 text-xs disabled:opacity-30 flex items-center gap-1"
                     >
                       <MoveDown className="w-3 h-3" /> Dolů
                     </button>
                     <button
                       onClick={() => handleDuplicateSlide(selectedIndex)}
-                      className="btn-secondary px-2 py-1 text-[11px] flex items-center gap-1"
+                      className="btn-secondary px-2 py-1 text-xs flex items-center gap-1"
                     >
                       <Copy className="w-3 h-3" /> Klonovat
                     </button>
@@ -774,8 +776,8 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   <div className="sm:col-span-2">
-                    <label className="block text-[11px] font-semibold mb-1">
-                      Název Snímeku (Kapitolky)
+                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
+                      Název snímku (kapitolky)
                     </label>
                     <input
                       type="text"
@@ -788,7 +790,7 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
                   </div>
 
                   <div>
-                    <label htmlFor={`${editorId}-slide-type`} className="block text-[11px] font-semibold mb-1">
+                    <label htmlFor={`${editorId}-slide-type`} className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
                       Typ snímku
                     </label>
                     <select
@@ -1066,9 +1068,9 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
 
                   if (!isMultiBlock) {
                     return (
-                      <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-900/50 border border-slate-800">
-                        <div className="text-xs text-slate-400 flex items-center gap-2">
-                          <Columns2 className="w-4 h-4 text-brand-accent" />
+                      <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-[var(--bg-surface-2)] border border-[var(--border-default)]">
+                        <div className="text-xs text-[var(--text-secondary)] flex items-center gap-2">
+                          <Columns2 className="w-4 h-4 text-[var(--primary)]" />
                           <span>Chcete kombinovat tabulku, kód, terminál a text na jednom snímku?</span>
                         </div>
                         <button
@@ -1120,11 +1122,11 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
                   };
 
                   return (
-                    <div className="space-y-4 p-3 rounded-xl border border-brand-accent/30 bg-slate-900/40">
+                    <div className="space-y-4 p-3 rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface-2)]">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
-                          <Columns2 className="w-4 h-4 text-brand-accent" />
-                          <span className="text-xs font-bold text-white">Víceblokové rozvržení snímku</span>
+                          <Columns2 className="w-4 h-4 text-[var(--primary)]" />
+                          <span className="text-xs font-bold text-[var(--text-primary)]">Víceblokové rozvržení snímku</span>
                         </div>
                         <div className="flex flex-wrap items-center gap-2">
                           {tableBlocksInSlide.length > 0 &&
@@ -1134,7 +1136,7 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
                                 onClick={() => {
                                   applyCanonicalBlocks('table_focus', tableBlocksInSlide, []);
                                 }}
-                                className="btn-primary px-2.5 py-1 text-[11px] font-bold cursor-pointer"
+                                className="btn-primary px-2.5 py-1 text-xs font-bold cursor-pointer"
                                 title="Odstraní vedlejší sloupec/odrážky a ponechá na snímku pouze jednu tabulku přes celou šířku"
                               >
                                 Pouze tabulka (1 sloupec)
@@ -1146,13 +1148,13 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
                               onClick={() => {
                                 applyCanonicalBlocks('single_column', allBlocks, []);
                               }}
-                              className="btn-secondary px-2.5 py-1 text-[11px] cursor-pointer"
+                              className="btn-secondary px-2.5 py-1 text-xs cursor-pointer"
                               title="Sloučí levý i pravý sloupec pod sebe do jednoho sloupce"
                             >
                               Sloučit do 1 sloupce
                             </button>
                           )}
-                          <label htmlFor={`${editorId}-slide-layout`} className="text-[11px] font-semibold text-slate-400">
+                          <label htmlFor={`${editorId}-slide-layout`} className="text-xs font-semibold text-[var(--text-secondary)]">
                             Rozvržení:
                           </label>
                           <select
@@ -1221,7 +1223,7 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
                       <option value="show">Zobrazit</option>
                       <option value="hide">Skrýt</option>
                     </select>
-                    <span className="text-[11px] text-[var(--text-secondary)]">
+                    <span className="text-xs text-[var(--text-secondary)]">
                       (Aktuálně: {(activeSlide.show_bullet_markers ?? deck.show_bullet_markers ?? true) ? 'zobrazené' : 'skryté'})
                     </span>
                   </div>
@@ -1372,21 +1374,31 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
                 <div className="p-3 rounded-xl panel space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2 pb-2">
                     <span className="text-xs font-bold flex items-center gap-1.5">
-                      <ListPlus className="w-4 h-4 text-cyan-400" />
+                      <ListPlus className="w-4 h-4 text-[var(--primary)]" />
                       Výkladové odrážky pro studenty ({activeSlide.content.bullet_points?.length || 0})
                     </span>
 
                     <div className="flex items-center gap-2">
-                      <div className="flex items-center p-0.5 rounded-md text-[10px]">
+                      <div className="flex items-center p-0.5 rounded-md bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] text-xs">
                         <button
+                          type="button"
                           onClick={() => setBulletEditMode('list')}
-                          className={`px-2 py-0.5 rounded font-semibold transition-all ${bulletEditMode === 'list' ? 'text-white' : ''}`}
+                          className={`px-2 py-0.5 rounded font-semibold transition-colors cursor-pointer ${
+                            bulletEditMode === 'list'
+                              ? 'bg-[var(--primary)] text-[var(--primary-text-on)]'
+                              : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                          }`}
                         >
                           Interaktivní
                         </button>
                         <button
+                          type="button"
                           onClick={() => setBulletEditMode('raw')}
-                          className={`px-2 py-0.5 rounded font-semibold transition-all ${bulletEditMode === 'raw' ? 'text-white' : ''}`}
+                          className={`px-2 py-0.5 rounded font-semibold transition-colors cursor-pointer ${
+                            bulletEditMode === 'raw'
+                              ? 'bg-[var(--primary)] text-[var(--primary-text-on)]'
+                              : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                          }`}
                         >
                           Rychlý Text
                         </button>
@@ -1394,7 +1406,7 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
 
                       <button
                         onClick={handleAddBulletPoint}
-                        className="btn-primary px-2.5 py-1 text-[11px] flex items-center gap-1"
+                        className="btn-primary px-2.5 py-1 text-xs flex items-center gap-1"
                       >
                         <PlusCircle className="w-3 h-3" />
                         Přidat Odrážku
@@ -1406,7 +1418,7 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
                     <div className="space-y-1.5">
                       {(activeSlide.content.bullet_points || []).map((bullet, bIdx) => (
                         <div key={bIdx} className="flex items-center gap-1.5 group">
-                          <span className="text-[11px] font-mono w-3.5 text-right shrink-0">
+                          <span className="text-xs font-mono tabular-nums text-[var(--text-muted)] w-4 text-right shrink-0">
                             {bIdx + 1}.
                           </span>
                           <input
@@ -1479,7 +1491,7 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
                       </span>
                       <div className="flex flex-wrap items-center gap-2">
                         <div className="flex items-center gap-1">
-                          <span className="text-[10px]">Jazyk:</span>
+                          <span className="text-xs text-[var(--text-secondary)]">Jazyk:</span>
                           <select
                             value={activeSlide.content.code?.language || 'cpp'}
                             onChange={(e) =>
@@ -1504,7 +1516,7 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
                           </select>
                         </div>
                         <div className="flex items-center gap-1">
-                          <span className="text-[10px]">Zvýraznit řádky:</span>
+                          <span className="text-xs text-[var(--text-secondary)]">Zvýraznit řádky:</span>
                           <input
                             type="text"
                             value={activeSlide.content.code?.highlight_lines || ''}
@@ -1582,7 +1594,7 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
                         <Network className="w-4 h-4" /> Mermaid.js Síťová Topologie
                       </span>
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="text-[10px]">Vzory:</span>
+                        <span className="text-xs text-[var(--text-secondary)]">Vzory:</span>
                         {mermaidPresets.map((preset, pIdx) => (
                           <button
                             key={pIdx}
@@ -1592,7 +1604,7 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
                                 content: { ...activeSlide.content, mermaid_diagram: preset.snippet }
                               })
                             }
-                            className="btn-secondary px-1.5 py-0.5 text-[10px]"
+                            className="btn-secondary px-2 py-0.5 text-xs"
                           >
                             {preset.label}
                           </button>
@@ -1625,7 +1637,7 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
                       <MonitorPlay className="w-4 h-4" /> Embed Interaktivní Simulace (iframe)
                     </span>
                     <div>
-                      <label className="block text-[10px] mb-1">URL adresa simulace / webu (iframe src):</label>
+                      <label className="block text-xs text-[var(--text-secondary)] mb-1">URL adresa simulace / webu (iframe src):</label>
                       <input
                         type="url"
                         value={activeSlide.content.embed?.url || ''}
@@ -1646,7 +1658,7 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
                       />
                     </div>
                     <div>
-                      <label className="block text-[10px] mb-1">Název / Popisek simulace (volitelný):</label>
+                      <label className="block text-xs text-[var(--text-secondary)] mb-1">Název / Popisek simulace (volitelný):</label>
                       <input
                         type="text"
                         value={activeSlide.content.embed?.title || ''}
@@ -1685,7 +1697,7 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
                             content: { ...activeSlide.content, images: imgs }
                           });
                         }}
-                        className="btn-primary px-2.5 py-1 text-[11px] flex items-center gap-1"
+                        className="btn-primary px-2.5 py-1 text-xs flex items-center gap-1"
                       >
                         <PlusCircle className="w-3 h-3" /> Přidat obrázek
                       </button>
@@ -1693,14 +1705,14 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
 
                     <div className="space-y-2">
                       {(!activeSlide.content.images || activeSlide.content.images.length === 0) ? (
-                        <div className="text-center py-3 text-xs">
+                        <div className="text-center py-3 text-xs text-[var(--text-muted)]">
                           Žádný obrázek nepřidán. Klikněte na Přidat obrázek výše.
                         </div>
                       ) : (
                         activeSlide.content.images.map((img, imgIdx) => (
-                          <div key={imgIdx} className="p-2.5 panel space-y-1.5">
+                          <div key={imgIdx} className="p-2.5 panel space-y-1.5 bg-[var(--bg-inset)]">
                             <div className="flex items-center justify-between gap-2">
-                              <span className="text-[10px] font-bold">Obrázek #{imgIdx + 1}</span>
+                              <span className="text-xs font-bold text-[var(--text-secondary)] tabular-nums">Obrázek #{imgIdx + 1}</span>
                               <button
                                 onClick={() => {
                                   const imgs = (activeSlide.content.images || []).filter((_, i) => i !== imgIdx);
@@ -1754,7 +1766,7 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
                   <div className="p-3 rounded-xl panel space-y-3">
                     <div className="flex items-center justify-between pb-2 border-b border-[var(--border-subtle)]">
                       <span className="text-xs font-bold flex items-center gap-1.5">
-                        <FileText className="w-4 h-4 text-indigo-400" />
+                        <FileText className="w-4 h-4 text-[var(--primary)]" />
                         Informační bloky / karty ({activeSlide.content.blocks?.length || 0})
                       </span>
                       <button
@@ -1766,7 +1778,7 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
                             content: { ...activeSlide.content, blocks: [...currentBlocks, newBlock] }
                           });
                         }}
-                        className="btn-primary px-2.5 py-1 text-[11px] flex items-center gap-1"
+                        className="btn-primary px-2.5 py-1 text-xs flex items-center gap-1"
                       >
                         <PlusCircle className="w-3 h-3" /> Přidat kartu
                       </button>
@@ -1800,7 +1812,7 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
                         activeSlide.content.blocks.map((blk, blkIdx) => (
                           <div key={blkIdx} className="p-2.5 panel rounded-lg space-y-2 bg-[var(--bg-inset)]">
                             <div className="flex items-center justify-between gap-2">
-                              <span className="text-[10px] font-bold text-[var(--text-secondary)]">Karta #{blkIdx + 1}</span>
+                              <span className="text-xs font-bold text-[var(--text-secondary)] tabular-nums">Karta #{blkIdx + 1}</span>
                               <button
                                 onClick={() => {
                                   const updated = (activeSlide.content.blocks || []).filter((_, i) => i !== blkIdx);
@@ -1809,7 +1821,7 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
                                     content: { ...activeSlide.content, blocks: updated }
                                   });
                                 }}
-                                className="btn-ghost p-0.5 text-red-400 hover:text-red-300"
+                                className="btn-ghost p-0.5 text-[var(--error)]"
                                 title="Smazat kartu"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -1870,7 +1882,7 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
                 {/* Poznámky pro vyučujícího */}
                 <div className="pt-2">
                   <label className="block text-xs font-semibold mb-1 flex items-center gap-1.5">
-                    <Info className="w-3.5 h-3.5 text-blue-400" />
+                    <Info className="w-3.5 h-3.5 text-[var(--primary)]" />
                     Poznámky pro vyučujícího (Speaker Notes)
                   </label>
                   <textarea

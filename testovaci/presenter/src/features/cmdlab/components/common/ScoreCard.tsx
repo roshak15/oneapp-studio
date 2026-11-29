@@ -79,40 +79,40 @@ export const ScoreCard: React.FC = () => {
   const completedTasks = progress ? Object.values(progress.tasks).filter((t) => t.completed).length : totalTasks;
 
   return (
-    <div className="w-full max-w-xl mx-auto px-4 py-8 flex flex-col gap-6 animate-in fade-in slide-in-from-bottom-4">
+    <div className="w-full max-w-xl mx-auto px-4 py-8 flex flex-col gap-6 animate-fade-in-up">
       {/* Header card */}
-      <div className="bg-gradient-to-br from-slate-900 to-slate-950 border-2 border-emerald-500/40 rounded-3xl p-6 md:p-8 text-center flex flex-col items-center gap-4 shadow-2xl relative overflow-hidden">
-        <div className="w-16 h-16 rounded-2xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400">
+      <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-6 md:p-8 text-center flex flex-col items-center gap-4 shadow-[var(--shadow-lg)] relative overflow-hidden">
+        <div className="w-16 h-16 rounded-xl bg-[var(--warning-highlight)] border border-[var(--warning)]/30 flex items-center justify-center text-[var(--warning)]">
           <Trophy className="w-9 h-9" />
         </div>
 
         <div>
-          <span className="text-xs uppercase font-mono tracking-widest text-emerald-400 font-bold">
+          <span className="text-xs uppercase font-mono tracking-widest text-[var(--success)] font-bold">
             Sada úspěšně dokončena!
           </span>
-          <h1 className="text-2xl md:text-3xl font-extrabold text-white mt-1">
+          <h1 className="text-2xl md:text-3xl font-extrabold text-[var(--text-primary)] mt-1">
             {currentPack?.title}
           </h1>
-          <p className="text-slate-400 text-sm mt-1">
-            Student: <span className="font-bold text-white">{studentName || 'Student'}</span>
+          <p className="text-[var(--text-secondary)] text-sm mt-1">
+            Student: <span className="font-bold text-[var(--text-primary)]">{studentName || 'Student'}</span>
           </p>
         </div>
 
         {/* Stats Pills */}
         <div className="grid grid-cols-3 gap-3 w-full my-2">
-          <div className="p-3 rounded-2xl bg-slate-950/80 border border-slate-800 flex flex-col items-center">
-            <span className="text-xs text-slate-400 font-mono">Skóre</span>
-            <span className="text-xl font-extrabold text-amber-400 font-mono">{totalScore} b</span>
+          <div className="p-3 rounded-lg bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] flex flex-col items-center">
+            <span className="text-xs text-[var(--text-muted)] font-mono">Skóre</span>
+            <span className="text-xl font-extrabold text-[var(--warning)] font-mono tabular-nums">{totalScore} b</span>
           </div>
 
-          <div className="p-3 rounded-2xl bg-slate-950/80 border border-slate-800 flex flex-col items-center">
-            <span className="text-xs text-slate-400 font-mono">Úlohy</span>
-            <span className="text-xl font-extrabold text-white font-mono">{completedTasks}/{totalTasks}</span>
+          <div className="p-3 rounded-lg bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] flex flex-col items-center">
+            <span className="text-xs text-[var(--text-muted)] font-mono">Úlohy</span>
+            <span className="text-xl font-extrabold text-[var(--text-primary)] font-mono tabular-nums">{completedTasks}/{totalTasks}</span>
           </div>
 
-          <div className="p-3 rounded-2xl bg-slate-950/80 border border-slate-800 flex flex-col items-center">
-            <span className="text-xs text-slate-400 font-mono">Úspěšnost</span>
-            <div className="flex items-center gap-0.5 text-amber-400 mt-1">
+          <div className="p-3 rounded-lg bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] flex flex-col items-center">
+            <span className="text-xs text-[var(--text-muted)] font-mono">Úspěšnost</span>
+            <div className="flex items-center gap-0.5 text-[var(--warning)] mt-1">
               <Star className="w-4 h-4 fill-current" />
               <Star className="w-4 h-4 fill-current" />
               <Star className="w-4 h-4 fill-current" />
@@ -121,35 +121,35 @@ export const ScoreCard: React.FC = () => {
         </div>
 
         {/* Offline Teacher Handshake QR */}
-        <div className="w-full bg-slate-950/90 border border-slate-800 rounded-2xl p-4 flex flex-col items-center gap-3">
-          <div className="flex items-center gap-2 text-xs font-mono font-bold text-sky-400 uppercase tracking-wider">
+        <div className="w-full bg-[var(--bg-inset)] border border-[var(--border-default)] rounded-xl p-4 flex flex-col items-center gap-3">
+          <div className="flex items-center gap-2 text-xs font-mono font-bold text-[var(--primary)] uppercase tracking-wider">
             <QrCode className="w-4 h-4" />
             <span>Předání výsledku učiteli (Offline)</span>
           </div>
 
           {qrDataUrl && (
-            <div className="p-2.5 bg-white rounded-xl shadow-md">
+            <div className="p-2.5 bg-white rounded-lg border border-[var(--border-subtle)] shadow-[var(--shadow-sm)]">
               <img src={qrDataUrl} alt="Offline kód výsledků studenta" className="w-48 h-48" />
             </div>
           )}
 
-          <p className="text-[11px] text-slate-400 text-center max-w-sm">
+          <p className="text-xs text-[var(--text-secondary)] text-center max-w-sm">
             Ukažte tento QR kód vyučujícímu nebo zkopírujte textový kód níže pro offline záznam bez připojení k internetu.
           </p>
 
           <button
             type="button"
             onClick={handleCopyCode}
-            className="w-full py-2.5 px-4 rounded-xl border border-slate-700 bg-slate-900 text-xs font-mono text-slate-200 hover:text-white hover:bg-slate-800 transition-colors flex items-center justify-center gap-2 min-h-[44px]"
+            className="btn-secondary w-full py-2.5 px-4 text-xs font-mono flex items-center justify-center gap-2 min-h-[44px] cursor-pointer"
           >
             {copied ? (
               <>
-                <Check className="w-4 h-4 text-emerald-400" />
-                <span className="text-emerald-400 font-bold">Kód zkopírován do schránky!</span>
+                <Check className="w-4 h-4 text-[var(--success)]" />
+                <span className="text-[var(--success)] font-bold">Kód zkopírován do schránky!</span>
               </>
             ) : (
               <>
-                <Copy className="w-4 h-4 text-slate-400" />
+                <Copy className="w-4 h-4 text-[var(--text-muted)]" />
                 <span>Kopírovat textový kód pro odevzdání</span>
               </>
             )}
@@ -161,12 +161,12 @@ export const ScoreCard: React.FC = () => {
           <button
             type="button"
             onClick={handleSelfExportCsv}
-            className="w-full py-3.5 px-4 rounded-xl border border-emerald-500/40 bg-emerald-950/30 hover:bg-emerald-900/40 text-emerald-300 font-bold text-sm transition-all flex items-center justify-center gap-2 min-h-[48px]"
+            className="w-full py-3.5 px-4 rounded-lg border border-[var(--success)]/40 bg-[var(--success-highlight)] hover:opacity-90 text-[var(--success)] font-bold text-sm transition-opacity flex items-center justify-center gap-2 min-h-[48px] cursor-pointer"
           >
             <Download className="w-4 h-4" />
             <span>Stáhnout CSV výsledky (self-export studenta)</span>
           </button>
-          <span className="text-[10px] text-slate-500 text-center font-mono">
+          <span className="text-xs text-[var(--text-muted)] text-center font-mono">
             * Osobní export pro záznam studenta nebo vložení do Google Classroom.
           </span>
         </div>
@@ -174,7 +174,7 @@ export const ScoreCard: React.FC = () => {
         <button
           type="button"
           onClick={() => setActiveView('packs')}
-          className="mt-2 text-sm text-slate-400 hover:text-white flex items-center gap-1.5 transition-colors"
+          className="mt-2 text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center gap-1.5 transition-colors cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Vybrat jiné téma</span>

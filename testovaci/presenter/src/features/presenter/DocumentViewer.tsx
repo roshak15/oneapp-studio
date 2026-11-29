@@ -124,13 +124,13 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
         );
       default:
         return (
-          <div className="my-4 p-4 rounded-xl panel flex items-start gap-3 shadow-md">
-            <Info className="w-5 h-5 shrink-0 mt-0.5" style={{ color: 'var(--accent-cyan)' }} />
+          <div className="my-4 p-4 rounded-xl panel flex items-start gap-3 shadow-[var(--shadow-sm)]">
+            <Info className="w-5 h-5 shrink-0 mt-0.5" style={{ color: 'var(--primary)' }} />
             <div>
-              <span className="font-bold text-xs uppercase tracking-wider block mb-1" style={{ color: 'var(--accent-cyan)' }}>
+              <span className="font-bold text-xs uppercase tracking-wider block mb-1" style={{ color: 'var(--primary)' }}>
                 {callout.title}
               </span>
-              <p className="text-xs leading-relaxed" style={{ color: 'var(--accent-cyan)' }}>{callout.content}</p>
+              <p className="text-xs leading-relaxed" style={{ color: 'var(--text-primary)' }}>{callout.content}</p>
             </div>
           </div>
         );
@@ -217,11 +217,11 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
       {/* Top Toolbar */}
       <div className="panel-header px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 z-10">
         <div className="flex items-center gap-2">
-          <BookOpen className="w-4 h-4" style={{ color: 'var(--accent-cyan)' }} />
+          <BookOpen className="w-4 h-4" style={{ color: 'var(--primary)' }} />
           <span className="text-xs font-bold">
             Výuková Skripta & Výpisky (A4 Dokument)
           </span>
-          <span className="badge text-[11px] font-mono">
+          <span className="badge text-xs font-mono tabular-nums">
             {document.sections.length} kapitol
           </span>
         </div>
@@ -281,7 +281,7 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
           style={{ borderRight: '1px solid var(--border-subtle)', background: 'var(--bg-inset)' }}
         >
           <div className="flex items-center gap-2 mb-3 text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
-            <Layers className="w-3.5 h-3.5" style={{ color: 'var(--accent-cyan)' }} />
+            <Layers className="w-3.5 h-3.5" style={{ color: 'var(--primary)' }} />
             Obsah dokumentu
           </div>
           <nav className="space-y-1.5">
@@ -294,7 +294,7 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
             </a>
             {(Array.isArray(document.sections) ? document.sections : []).map((sec, idx) => {
               const lvl = sec.level ?? 2;
-              const indent = lvl === 3 ? 'pl-5 text-[11px]' : lvl === 2 ? 'pl-3' : 'font-semibold';
+              const indent = lvl === 3 ? 'pl-5 text-xs' : lvl === 2 ? 'pl-3' : 'font-semibold';
               return (
               <a
                 key={sec.id || idx}
@@ -318,18 +318,18 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
           </nav>
 
           {/* Quick Document Info */}
-          <div className="mt-6 pt-4 space-y-2 text-[11px]" style={{ borderTop: '1px solid var(--border-subtle)', color: 'var(--text-muted)' }}>
+          <div className="mt-6 pt-4 space-y-2 text-xs" style={{ borderTop: '1px solid var(--border-subtle)', color: 'var(--text-muted)' }}>
             <div>
-              <span className="block" style={{ color: 'var(--text-faint)' }}>Autor:</span>
-              <span className="font-semibold">{safeString(document.author)}</span>
+              <span className="block" style={{ color: 'var(--text-muted)' }}>Autor:</span>
+              <span className="font-semibold text-[var(--text-primary)]">{safeString(document.author)}</span>
             </div>
             <div>
-              <span className="block" style={{ color: 'var(--text-faint)' }}>Předmět:</span>
-              <span className="font-semibold" style={{ color: 'var(--accent-cyan)' }}>{safeString(document.subject)}</span>
+              <span className="block" style={{ color: 'var(--text-muted)' }}>Předmět:</span>
+              <span className="font-semibold" style={{ color: 'var(--primary)' }}>{safeString(document.subject)}</span>
             </div>
             <div>
-              <span className="block" style={{ color: 'var(--text-faint)' }}>Cílová skupina:</span>
-              <span className="">{safeString(document.targetClass) || 'Studenti SPŠE'}</span>
+              <span className="block" style={{ color: 'var(--text-muted)' }}>Cílová skupina:</span>
+              <span className="text-[var(--text-secondary)]">{safeString(document.targetClass) || 'Studenti SPŠE'}</span>
             </div>
           </div>
         </aside>
@@ -338,14 +338,14 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
         <div 
           ref={containerRef}
           className={`flex-1 overflow-y-auto p-4 sm:p-8 flex justify-center ${
-            paperTheme === 'light' ? 'bg-slate-200' : ''
+            paperTheme === 'light' ? 'bg-[var(--bg-surface-2)]' : ''
           }`}
         >
           <div 
             id="spse-document-paper"
-            className={`w-full max-w-3xl rounded-2xl p-6 sm:p-10 shadow-2xl transition-all ${
+            className={`w-full max-w-3xl rounded-xl p-6 sm:p-10 shadow-[var(--shadow-lg)] transition-all ${
               paperTheme === 'light' 
-                ? 'bg-white text-slate-900 border border-slate-300' 
+                ? 'bg-white text-slate-900 border border-[var(--border-default)]' 
                 : 'panel'
             }`}
           >
@@ -353,13 +353,13 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
             <div id="doc-header" className="pb-6 mb-6" style={{ borderBottom: '1px solid var(--border-subtle)' }}>
               {/* Badges */}
               <div className="flex flex-wrap items-center gap-2 mb-3">
-                <span className="px-2.5 py-0.5 rounded-full text-xs font-bold text-white shadow-sm" style={{ background: 'var(--primary)' }}>
+                <span className="px-2.5 py-0.5 rounded-md text-xs font-bold text-white shadow-[var(--shadow-sm)]" style={{ background: 'var(--primary)' }}>
                   {safeString(document.subject)}
                 </span>
                 <span className="badge text-xs font-medium">
                   {safeString(document.school)}
                 </span>
-                <span className="text-xs font-mono ml-auto" style={{ color: 'var(--text-faint)' }}>
+                <span className="text-xs font-mono tabular-nums ml-auto" style={{ color: 'var(--text-muted)' }}>
                   Vydání: {safeString(document.date)}
                 </span>
               </div>
@@ -376,7 +376,7 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
 
               {/* Summary Box */}
               <div className="mt-4 p-4 rounded-xl panel">
-                <span className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--accent-cyan)' }}>
+                <span className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--primary)' }}>
                   💡 Přehled a klíčová myšlenka tématu
                 </span>
                 <p className="text-xs leading-relaxed">
@@ -461,7 +461,7 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
                           style={{ border: '1px solid var(--border-subtle)' }}
                         >
                           {block.caption && (
-                            <div className="px-3 py-1.5 text-[11px] font-semibold text-slate-400 border-b border-slate-800">
+                            <div className="px-3 py-1.5 text-xs font-semibold text-[var(--text-secondary)] border-b border-[var(--border-subtle)]">
                               <RichInlineText text={block.caption} />
                             </div>
                           )}
@@ -470,7 +470,7 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
                               <tr
                                 style={{
                                   background: 'var(--bg-inset)',
-                                  color: 'var(--accent-cyan)',
+                                  color: 'var(--primary)',
                                   borderBottom: '1px solid var(--border-subtle)',
                                 }}
                               >
@@ -499,7 +499,7 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
                       return (
                         <div
                           key={keyPrefix}
-                          className="my-4 rounded-xl panel overflow-hidden shadow-xl text-left"
+                          className="my-4 rounded-xl panel overflow-hidden shadow-[var(--shadow-sm)] text-left"
                         >
                           <div
                             className="px-3.5 py-1.5 flex items-center justify-between text-xs"
@@ -510,15 +510,15 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
                             }}
                           >
                             <span
-                              className="font-mono text-[11px] font-bold"
-                              style={{ color: 'var(--accent-cyan)' }}
+                              className="font-mono text-xs font-bold"
+                              style={{ color: 'var(--primary)' }}
                             >
                               {safeString(block.filename || block.language || 'KÓD')}
                             </span>
                             {block.highlightLines && block.highlightLines.length > 0 && (
                               <span
-                                className="text-[10px] font-mono"
-                                style={{ color: 'var(--text-faint)' }}
+                                className="text-xs font-mono tabular-nums"
+                                style={{ color: 'var(--text-muted)' }}
                               >
                                 Řádky: {block.highlightLines.join(', ')}
                               </span>
@@ -535,34 +535,25 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
                       return (
                         <div
                           key={keyPrefix}
-                          className="my-4 rounded-xl panel shadow-xl overflow-hidden text-left"
+                          className="my-4 terminal-box bg-[#0f172a] border border-[#1e293b] text-[#e2e8f0] rounded-xl shadow-[var(--shadow-sm)] overflow-hidden text-left"
                         >
-                          <div
-                            className="px-3 py-1.5 flex items-center gap-2"
-                            style={{
-                              background: 'var(--bg-surface-2)',
-                              borderBottom: '1px solid var(--border-subtle)',
-                            }}
-                          >
+                          <div className="px-3 py-1.5 flex items-center gap-2 bg-[#162035] border-b border-[#1e293b]">
                             <span className="w-2.5 h-2.5 rounded-full bg-red-500"></span>
                             <span className="w-2.5 h-2.5 rounded-full bg-yellow-500"></span>
                             <span className="w-2.5 h-2.5 rounded-full bg-green-500"></span>
-                            <span
-                              className="text-[11px] font-mono ml-2"
-                              style={{ color: 'var(--text-muted)' }}
-                            >
+                            <span className="text-xs font-mono ml-2 text-[#94a3b8]">
                               Linux Shell — SPŠE Lab
                             </span>
                           </div>
                           <div className="p-3.5 font-mono text-xs text-left">
                             {block.command && (
-                              <div className="text-emerald-400 font-bold mb-1.5">
+                              <div className="text-[#34d399] font-bold mb-1.5">
                                 {block.prompt ? `${block.prompt} ` : '$ '}
                                 {safeString(block.command)}
                               </div>
                             )}
                             {block.output && (
-                              <pre className="text-[11px] leading-relaxed whitespace-pre-wrap">
+                              <pre className="text-xs leading-relaxed whitespace-pre-wrap text-[#e2e8f0]">
                                 {safeString(block.output)}
                               </pre>
                             )}
@@ -576,7 +567,7 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
                             className="doc-mermaid w-full flex justify-center text-center overflow-x-auto"
                             data-diagram={safeString(block.code)}
                           >
-                            <span className="text-xs animate-pulse" style={{ color: 'var(--text-faint)' }}>
+                            <span className="text-xs animate-pulse" style={{ color: 'var(--text-muted)' }}>
                               Generuji Mermaid diagram...
                             </span>
                           </div>
@@ -588,10 +579,10 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
                           <img
                             src={safeWebUrl(block.url)}
                             alt={block.alt || ''}
-                            className="max-h-96 mx-auto rounded-xl border border-slate-800"
+                            className="max-h-96 mx-auto rounded-xl border border-[var(--border-default)]"
                           />
                           {block.caption && (
-                            <figcaption className="text-xs text-slate-400 mt-1.5">
+                            <figcaption className="text-xs text-[var(--text-secondary)] mt-1.5">
                               {block.caption}
                             </figcaption>
                           )}
@@ -603,7 +594,7 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
                           <iframe
                             src={safeWebUrl(block.url)}
                             title={block.title || 'Vložený obsah'}
-                            className="w-full rounded-xl border border-slate-800"
+                            className="w-full rounded-xl border border-[var(--border-default)]"
                             style={{ height: block.heightPx || 360 }}
                           />
                         </div>
@@ -620,7 +611,7 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
                     <section
                       key={sec.id || `${depth}-${idx}`}
                       id={sec.id || `sec-${depth}-${idx}`}
-                      className={`space-y-3.5 scroll-mt-6 ${depth > 0 ? 'pl-3 border-l-2 border-slate-800/70' : ''}`}
+                      className={`space-y-3.5 scroll-mt-6 ${depth > 0 ? 'pl-3 border-l-2 border-[var(--border-default)]' : ''}`}
                     >
                       {lvl === 1 ? (
                         <h2
@@ -632,7 +623,7 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
                       ) : lvl === 3 ? (
                         <h4
                           className="text-base font-bold pb-1 flex items-center gap-2"
-                          style={{ color: 'var(--accent-cyan)' }}
+                          style={{ color: 'var(--primary)' }}
                         >
                           <RichInlineText text={headingTitle} />
                         </h4>
@@ -686,7 +677,7 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
                             <div className="my-4 overflow-x-auto rounded-xl" style={{ border: '1px solid var(--border-subtle)' }}>
                               <table className="w-full text-left text-xs border-collapse">
                                 <thead>
-                                  <tr style={{ background: 'var(--bg-inset)', color: 'var(--accent-cyan)', borderBottom: '1px solid var(--border-subtle)' }}>
+                                  <tr style={{ background: 'var(--bg-inset)', color: 'var(--primary)', borderBottom: '1px solid var(--border-subtle)' }}>
                                     {(Array.isArray(sec.table.headers) ? sec.table.headers : []).map((h, hIdx) => (
                                       <th key={hIdx} className="p-2.5 font-bold">
                                         <RichInlineText text={typeof h === 'object' ? JSON.stringify(h) : String(h)} />
@@ -710,13 +701,13 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
                           )}
 
                           {sec.code && (
-                            <div className="my-4 rounded-xl panel overflow-hidden shadow-xl text-left">
+                            <div className="my-4 rounded-xl panel overflow-hidden shadow-[var(--shadow-sm)] text-left">
                               <div className="px-3.5 py-1.5 flex items-center justify-between text-xs" style={{ background: 'var(--bg-surface-2)', borderBottom: '1px solid var(--border-subtle)', color: 'var(--text-muted)' }}>
-                                <span className="font-mono text-[11px] font-bold" style={{ color: 'var(--accent-cyan)' }}>
+                                <span className="font-mono text-xs font-bold" style={{ color: 'var(--primary)' }}>
                                   {safeString(sec.code.language)?.toUpperCase() || 'KÓD'}
                                 </span>
                                 {sec.code.highlight_lines && (
-                                  <span className="text-[10px] font-mono" style={{ color: 'var(--text-faint)' }}>
+                                  <span className="text-xs font-mono tabular-nums" style={{ color: 'var(--text-muted)' }}>
                                     Řádky: {safeString(sec.code.highlight_lines)}
                                   </span>
                                 )}
@@ -730,18 +721,18 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
                           )}
 
                           {sec.terminal && (
-                            <div className="my-4 rounded-xl panel shadow-xl overflow-hidden text-left">
-                              <div className="px-3 py-1.5 flex items-center gap-2" style={{ background: 'var(--bg-surface-2)', borderBottom: '1px solid var(--border-subtle)' }}>
+                            <div className="my-4 terminal-box bg-[#0f172a] border border-[#1e293b] text-[#e2e8f0] rounded-xl shadow-[var(--shadow-sm)] overflow-hidden text-left">
+                              <div className="px-3 py-1.5 flex items-center gap-2 bg-[#162035] border-b border-[#1e293b]">
                                 <span className="w-2.5 h-2.5 rounded-full bg-red-500"></span>
                                 <span className="w-2.5 h-2.5 rounded-full bg-yellow-500"></span>
                                 <span className="w-2.5 h-2.5 rounded-full bg-green-500"></span>
-                                <span className="text-[11px] font-mono ml-2" style={{ color: 'var(--text-muted)' }}>Linux Shell — SPŠE Lab</span>
+                                <span className="text-xs font-mono ml-2 text-[#94a3b8]">Linux Shell — SPŠE Lab</span>
                               </div>
                               <div className="p-3.5 font-mono text-xs text-left">
-                                <div className="text-emerald-400 font-bold mb-1.5">
+                                <div className="text-[#34d399] font-bold mb-1.5">
                                   $ {safeString(sec.terminal.command)}
                                 </div>
-                                <pre className="text-[11px] leading-relaxed whitespace-pre-wrap">
+                                <pre className="text-xs leading-relaxed whitespace-pre-wrap text-[#e2e8f0]">
                                   {safeString(sec.terminal.output)}
                                 </pre>
                               </div>
@@ -754,7 +745,7 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
                                 className="doc-mermaid w-full flex justify-center text-center overflow-x-auto"
                                 data-diagram={safeString(sec.mermaid_diagram)}
                               >
-                                <span className="text-xs animate-pulse" style={{ color: 'var(--text-faint)' }}>
+                                <span className="text-xs animate-pulse" style={{ color: 'var(--text-muted)' }}>
                                   Generuji Mermaid diagram...
                                 </span>
                               </div>
@@ -808,17 +799,11 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
                               {safeString(q.question)}
                             </span>
                             <div className="flex items-center gap-2 mt-1">
-                              <span className={`text-[10px] uppercase font-bold px-1.5 py-0.2 rounded border ${
-                                q.difficulty === 'easy' 
-                                  ? 'badge' 
-                                  : q.difficulty === 'medium'
-                                  ? 'badge'
-                                  : 'badge'
-                              }`}>
+                              <span className="text-[11px] uppercase font-bold px-1.5 py-0.5 rounded border badge">
                                 {safeString(q.difficulty)}
                               </span>
                               {q.category && (
-                                <span className="text-[10px]" style={{ color: 'var(--text-faint)' }}>
+                                <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
                                   Kategorie: {safeString(q.category)}
                                 </span>
                               )}
@@ -828,7 +813,7 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
                         {revealedAnswers[q.id || `q-${idx}`] ? (
                           <ChevronUp className="w-4 h-4 shrink-0" style={{ color: 'var(--warning)' }} />
                         ) : (
-                          <ChevronDown className="w-4 h-4 shrink-0" style={{ color: 'var(--text-faint)' }} />
+                          <ChevronDown className="w-4 h-4 shrink-0" style={{ color: 'var(--text-muted)' }} />
                         )}
                       </button>
 
@@ -919,7 +904,7 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
             })()}
 
             {/* Document Footer */}
-            <div className="mt-12 pt-4 flex flex-wrap items-center justify-between text-xs gap-2" style={{ borderTop: '1px solid var(--border-subtle)', color: 'var(--text-faint)' }}>
+            <div className="mt-12 pt-4 flex flex-wrap items-center justify-between text-xs gap-2" style={{ borderTop: '1px solid var(--border-subtle)', color: 'var(--text-muted)' }}>
               <span>{safeString(document.school)} | KrizikPrez Engine</span>
               <span>Vygenerováno pro výuku v laboratořích a samostudium</span>
             </div>

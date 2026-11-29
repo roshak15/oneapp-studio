@@ -150,19 +150,19 @@ export const LogForgeView: React.FC = () => {
     >
       <div className="w-full max-w-6xl mx-auto px-4 py-4 md:py-6 pb-28 flex flex-col gap-5">
         {/* Task Brief */}
-        <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 md:p-5 shadow-sm flex flex-col gap-2">
+        <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-4 md:p-5 shadow-[var(--shadow-sm)] flex flex-col gap-2">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-mono font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-pink-500/20 text-pink-300 border border-pink-500/40">
+            <span className="text-xs font-mono font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-[var(--primary-highlight)] text-[var(--primary-hover)] border border-[var(--primary)]/30 tabular-nums">
               Log Forge • Úroveň {task.difficulty}/5
             </span>
-            <span className="text-xs font-mono text-slate-400">#{task.id}</span>
+            <span className="text-xs font-mono text-[var(--text-muted)] tabular-nums">#{task.id}</span>
           </div>
 
-          <h1 className="text-xl md:text-2xl font-extrabold text-white tracking-tight mt-1">
+          <h1 className="text-xl md:text-2xl font-extrabold text-[var(--text-primary)] tracking-tight mt-1">
             {task.title}
           </h1>
 
-          <p className="text-sm md:text-base text-slate-200 leading-relaxed font-sans">
+          <p className="text-sm md:text-base text-[var(--text-secondary)] leading-relaxed font-sans">
             {task.brief}
           </p>
         </div>
@@ -170,30 +170,30 @@ export const LogForgeView: React.FC = () => {
         {/* Top Split: Raw Sample Log vs Target Output Preview */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* Raw Log */}
-          <div className="bg-slate-950/80 border border-slate-800 rounded-2xl p-3.5 flex flex-col gap-2">
-            <div className="flex items-center justify-between text-xs font-mono text-slate-400 border-b border-slate-900 pb-1.5">
-              <span className="flex items-center gap-1.5 font-bold text-slate-300">
-                <FileCode className="w-4 h-4 text-sky-400" />
+          <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl overflow-hidden flex flex-col shadow-[var(--shadow-sm)]">
+            <div className="flex items-center justify-between px-3.5 py-2 text-xs font-mono text-[var(--text-secondary)] border-b border-[var(--border-subtle)]">
+              <span className="flex items-center gap-1.5 font-bold text-[var(--text-primary)] tabular-nums">
+                <FileCode className="w-4 h-4 text-[var(--primary)]" />
                 Vstupní surový log ({datasetLines.length} řádků)
               </span>
               <span>{task.dataset}</span>
             </div>
-            <pre className="text-xs font-mono text-slate-400 bg-black/60 p-2.5 rounded-xl max-h-36 overflow-y-auto overflow-x-auto whitespace-pre leading-relaxed">
+            <pre className="text-xs font-mono text-[#e2e8f0] bg-[#0f172a] p-3 max-h-36 overflow-y-auto overflow-x-auto whitespace-pre leading-relaxed">
               {datasetLines.slice(0, 15).join('\n')}
               {datasetLines.length > 15 && '\n...'}
             </pre>
           </div>
 
           {/* Target Preview */}
-          <div className="bg-slate-950/80 border border-slate-800 rounded-2xl p-3.5 flex flex-col gap-2">
-            <div className="flex items-center justify-between text-xs font-mono text-slate-400 border-b border-slate-900 pb-1.5">
-              <span className="flex items-center gap-1.5 font-bold text-emerald-400">
-                <Target className="w-4 h-4 text-emerald-400" />
+          <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl overflow-hidden flex flex-col shadow-[var(--shadow-sm)]">
+            <div className="flex items-center justify-between px-3.5 py-2 text-xs font-mono text-[var(--text-secondary)] border-b border-[var(--border-subtle)]">
+              <span className="flex items-center gap-1.5 font-bold text-[var(--success)] tabular-nums">
+                <Target className="w-4 h-4 text-[var(--success)]" />
                 Cílový tvar výsledku ({targetOutput.length} řádků)
               </span>
               <span>Cíl</span>
             </div>
-            <pre className="text-xs font-mono text-emerald-300 bg-black/60 p-2.5 rounded-xl max-h-36 overflow-y-auto overflow-x-auto whitespace-pre leading-relaxed">
+            <pre className="text-xs font-mono text-[#a7f3d0] bg-[#0f172a] p-3 max-h-36 overflow-y-auto overflow-x-auto whitespace-pre leading-relaxed">
               {targetOutput.join('\n')}
             </pre>
           </div>
@@ -226,8 +226,8 @@ export const LogForgeView: React.FC = () => {
             />
 
             {diff.isExactMatch && task.referenceSolution && (
-              <div className="p-3.5 rounded-xl bg-slate-900 border border-slate-800 text-xs font-mono text-slate-300">
-                <span className="font-bold text-white block mb-1">Referenční řešení pro srovnání:</span>
+              <div className="p-3.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-default)] text-xs font-mono text-[var(--text-secondary)]">
+                <span className="font-bold text-[var(--text-primary)] block mb-1">Referenční řešení pro srovnání:</span>
                 <code>{task.referenceSolution}</code>
               </div>
             )}

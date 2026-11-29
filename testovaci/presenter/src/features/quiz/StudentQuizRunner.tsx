@@ -524,7 +524,7 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({
   if (basePublicQuestions.length === 0) {
     return (
       <div className="max-w-2xl mx-auto py-16 px-6 text-center space-y-4">
-        <div className="w-16 h-16 rounded-2xl bg-amber-500/10 text-amber-500 mx-auto flex items-center justify-center">
+        <div className="w-16 h-16 rounded-xl bg-[var(--warning-highlight)] text-[var(--warning)] border border-[var(--warning)]/25 mx-auto flex items-center justify-center">
           <AlertTriangle className="w-8 h-8" />
         </div>
         <h3 className="text-lg font-bold text-[var(--text-primary)]">
@@ -546,13 +546,13 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({
   if (phase === 'intro') {
     return (
       <div className="max-w-2xl mx-auto py-12 px-6 space-y-6">
-        <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-8 shadow-xl text-center space-y-6">
-          <div className="w-16 h-16 rounded-2xl bg-[#1674bb]/10 text-[#1674bb] mx-auto flex items-center justify-center">
+        <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-8 shadow-[var(--shadow-lg)] text-center space-y-6">
+          <div className="w-16 h-16 rounded-xl bg-[var(--primary-highlight)] text-[var(--primary)] border border-[var(--primary)]/20 mx-auto flex items-center justify-center">
             <FileCheck className="w-8 h-8" />
           </div>
 
           <div>
-            <span className="px-3 py-1 rounded-full text-xs font-bold bg-[#1674bb]/10 text-[#1674bb] border border-[#1674bb]/20">
+            <span className="px-3 py-1 rounded-md text-xs font-bold bg-[var(--primary-highlight)] text-[var(--primary)] border border-[var(--primary)]/25">
               Studentský testovací portál SPŠE
             </span>
             <h2 className="text-2xl font-black mt-3 text-[var(--text-primary)]">
@@ -564,7 +564,7 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({
               {quizPayload?.pin && (
                 <>
                   {' '}
-                  · PIN: <strong className="font-mono">{quizPayload.pin}</strong>
+                  · PIN: <strong className="font-mono tabular-nums">{quizPayload.pin}</strong>
                 </>
               )}
             </p>
@@ -572,20 +572,20 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({
 
           <div className="grid grid-cols-3 gap-3 p-4 rounded-xl bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] text-xs">
             <div>
-              <div className="text-[var(--text-muted)] text-[11px]">Počet otázek</div>
-              <div className="font-bold text-base text-[var(--text-primary)] mt-0.5">
+              <div className="text-[var(--text-muted)] text-xs">Počet otázek</div>
+              <div className="font-bold text-base text-[var(--text-primary)] mt-0.5 tabular-nums">
                 {basePublicQuestions.length}
               </div>
             </div>
             <div>
-              <div className="text-[var(--text-muted)] text-[11px]">Časový limit</div>
-              <div className="font-bold text-base text-[var(--text-primary)] mt-0.5">
+              <div className="text-[var(--text-muted)] text-xs">Časový limit</div>
+              <div className="font-bold text-base text-[var(--text-primary)] mt-0.5 tabular-nums">
                 {Math.round(defaultDurationSeconds / 60)} min
               </div>
             </div>
             <div>
-              <div className="text-[var(--text-muted)] text-[11px]">Max. bodů</div>
-              <div className="font-bold text-base text-[var(--text-primary)] mt-0.5">
+              <div className="text-[var(--text-muted)] text-xs">Max. bodů</div>
+              <div className="font-bold text-base text-[var(--text-primary)] mt-0.5 tabular-nums">
                 {basePublicQuestions.reduce((a, b) => a + (b.points || 1), 0)} b.
               </div>
             </div>
@@ -602,7 +602,7 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({
                   value={studentName}
                   onChange={(e) => setStudentName(e.target.value)}
                   placeholder="Např. Jan Novák"
-                  className="input-field w-full px-3 py-2 text-xs rounded-xl"
+                  className="input-field w-full px-3 py-2 text-xs rounded-lg"
                 />
               </div>
               <div className="space-y-1">
@@ -614,23 +614,23 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({
                   value={studentClass}
                   onChange={(e) => setStudentClass(e.target.value)}
                   placeholder="Např. 3Op"
-                  className="input-field w-full px-3 py-2 text-xs rounded-xl"
+                  className="input-field w-full px-3 py-2 text-xs rounded-lg"
                 />
               </div>
             </div>
           )}
 
           {/* Anti-cheat Options */}
-          <div className="p-4 rounded-xl border border-amber-500/30 bg-amber-500/5 text-left text-xs space-y-2">
-            <div className="flex items-center gap-2 font-bold text-amber-500">
+          <div className="p-4 rounded-xl border border-[var(--warning)]/30 bg-[var(--warning-highlight)] text-left text-xs space-y-2">
+            <div className="flex items-center gap-2 font-bold text-[var(--warning)]">
               <ShieldAlert className="w-4 h-4" />
               <span>Anti-Cheat Ochrana integrity testu</span>
             </div>
-            <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
+            <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
               Krátké náhodné přepnutí do {Math.round(graceMs / 100) / 10} s (notifikace systému apod.) se toleruje bez penalizace. Delší opuštění okna testu se zapíše do protokolu.
             </p>
             {gradedMode ? (
-              <div className="text-[11px] font-semibold text-[var(--text-primary)] pt-1">
+              <div className="text-xs font-semibold text-[var(--text-primary)] pt-1">
                 Zásady testu (nastavil učitel):{' '}
                 {antiCheatMode === 'off'
                   ? 'Cvičný režim (ochrana vypnuta)'
@@ -659,7 +659,7 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({
 
           <button
             onClick={startQuiz}
-            className="btn-primary w-full py-3.5 text-sm font-bold flex items-center justify-center gap-2 shadow-lg shadow-[#1674bb]/25 cursor-pointer"
+            className="btn-primary w-full py-3.5 text-sm font-bold flex items-center justify-center gap-2 shadow-[var(--shadow-sm)] cursor-pointer"
           >
             <Sparkles className="w-4 h-4" /> Zahájit test
           </button>
@@ -676,23 +676,23 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({
 
     return (
       <div className="max-w-3xl mx-auto py-8 px-6 space-y-6">
-        <div className="flex items-center justify-between p-4 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-default)] shadow-md">
+        <div className="flex items-center justify-between p-4 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-default)] shadow-[var(--shadow-sm)]">
           <div className="flex items-center gap-3">
-            <span className="text-xs font-bold text-[var(--text-secondary)]">
+            <span className="text-xs font-bold text-[var(--text-secondary)] tabular-nums">
               Otázka {currentIdx + 1} z {totalQ}
             </span>
             <div className="w-32 h-2 rounded-full bg-[var(--bg-inset)] overflow-hidden">
               <div
-                className="h-full bg-[#1674bb] transition-all duration-300"
+                className="h-full bg-[var(--primary)] transition-all duration-300"
                 style={{ width: `${progressPercent}%` }}
               />
             </div>
           </div>
 
           <div
-            className={`flex items-center gap-2 px-3 py-1.5 rounded-xl font-mono text-xs font-bold ${
+            className={`flex items-center gap-2 px-3 py-1.5 rounded-lg font-mono text-xs font-bold tabular-nums ${
               timeLeft < 120
-                ? 'bg-red-500/10 text-red-500 border border-red-500/30 animate-pulse'
+                ? 'bg-[var(--error-highlight)] text-[var(--error)] border border-[var(--error)]/40 animate-pulse'
                 : 'bg-[var(--bg-surface-2)] text-[var(--text-primary)] border border-[var(--border-subtle)]'
             }`}
           >
@@ -704,20 +704,20 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({
             type="button"
             disabled={isSubmitting}
             onClick={() => setShowSubmitConfirm(true)}
-            className="btn-secondary px-3 py-1 text-xs font-bold text-red-500 hover:bg-red-500/10 border-red-500/20 disabled:opacity-50"
+            className="btn-secondary px-3 py-1.5 text-xs font-bold text-[var(--error)] border-[var(--error)]/30 hover:bg-[var(--error-highlight)] disabled:opacity-50 cursor-pointer"
           >
             Odevzdat test
           </button>
         </div>
 
         {submitError && (
-          <div className="p-3.5 rounded-xl border border-red-500/40 bg-red-500/10 flex flex-wrap items-center justify-between gap-3 text-xs text-red-500">
+          <div className="p-3.5 rounded-xl border border-[var(--error)]/40 bg-[var(--error-highlight)] flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--error)]">
             <span>{submitError}</span>
             <button
               type="button"
               disabled={isSubmitting}
               onClick={() => void submitAndFinish({ timedOut: timeLeftRef.current === 0 })}
-              className="px-3 py-1 rounded-lg bg-red-600 text-white font-bold cursor-pointer"
+              className="px-3 py-1 rounded-lg bg-[var(--error)] text-white font-bold cursor-pointer"
             >
               Zkusit odevzdat znovu
             </button>
@@ -727,16 +727,16 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({
         {activeWarningBanner && (
           <div
             role="status"
-            className="p-3 rounded-xl border border-amber-500/40 bg-amber-500/10 flex items-center justify-between gap-3 text-xs text-amber-300"
+            className="p-3 rounded-xl border border-[var(--warning)]/40 bg-[var(--warning-highlight)] flex items-center justify-between gap-3 text-xs text-[var(--text-primary)]"
           >
             <div className="flex items-center gap-2">
-              <ShieldAlert className="w-4 h-4 shrink-0 text-amber-400" />
+              <ShieldAlert className="w-4 h-4 shrink-0 text-[var(--warning)]" />
               <span className="font-semibold">{activeWarningBanner}</span>
             </div>
             <button
               type="button"
               onClick={() => setActiveWarningBanner(null)}
-              className="px-2 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/30 text-[11px] font-semibold"
+              className="px-2.5 py-1 rounded-md bg-[var(--bg-surface)] border border-[var(--border-default)] text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] cursor-pointer"
             >
               Rozumím
             </button>
@@ -748,13 +748,13 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({
             role="alertdialog"
             aria-modal="true"
             aria-label="Potvrzení odevzdání testu"
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4"
           >
-            <div className="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-5 space-y-4 shadow-2xl">
-              <h4 className="text-base font-bold text-white">Opravdu odevzdat test?</h4>
-              <p className="text-xs text-slate-300 leading-relaxed">
+            <div className="w-full max-w-md rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-5 space-y-4 shadow-[var(--shadow-lg)]">
+              <h4 className="text-base font-bold text-[var(--text-primary)]">Opravdu odevzdat test?</h4>
+              <p className="text-xs text-[var(--text-secondary)] leading-relaxed tabular-nums">
                 Zodpovězeno{' '}
-                <strong>
+                <strong className="text-[var(--text-primary)]">
                   {
                     sessionQuestions.filter((q) => {
                       const val = answers[q.id];
@@ -771,7 +771,7 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowSubmitConfirm(false)}
-                  className="btn-secondary px-3 py-1.5 text-xs"
+                  className="btn-secondary px-3 py-1.5 text-xs cursor-pointer"
                 >
                   Pokračovat v testu
                 </button>
@@ -781,7 +781,7 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({
                   onClick={() => {
                     void submitAndFinish({ timedOut: false });
                   }}
-                  className="btn-primary px-3.5 py-1.5 text-xs font-bold inline-flex items-center gap-1.5"
+                  className="btn-primary px-3.5 py-1.5 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   {isSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   Potvrdit odevzdání
@@ -792,18 +792,18 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({
         )}
 
         {/* Question Card */}
-        <div className="p-6 md:p-8 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] shadow-lg space-y-6">
+        <div className="p-6 md:p-8 rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] shadow-[var(--shadow-md)] space-y-6">
           <div className="flex items-start justify-between gap-4">
             <h3 className="text-base md:text-lg font-bold text-[var(--text-primary)] leading-snug">
               {currentIdx + 1}. {currentQ.prompt}
             </h3>
-            <span className="px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-[#1674bb]/10 text-[#1674bb] shrink-0">
+            <span className="px-2.5 py-1 rounded-md text-xs font-mono font-bold tabular-nums bg-[var(--primary-highlight)] text-[var(--primary)] border border-[var(--primary)]/20 shrink-0">
               {currentQ.points || 1} b.
             </span>
           </div>
 
           {currentQ.codeSnippet && (
-            <pre className="p-3.5 rounded-xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] text-xs font-mono overflow-x-auto text-[var(--text-primary)]">
+            <pre className="p-3.5 rounded-lg bg-[var(--bg-inset)] border border-[var(--border-subtle)] text-xs font-mono overflow-x-auto text-[var(--text-primary)]">
               <code>{currentQ.codeSnippet.code}</code>
             </pre>
           )}
@@ -816,15 +816,15 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({
                   <button
                     key={oIdx}
                     onClick={() => handleSelectOption(currentQ.id, oIdx)}
-                    className={`w-full p-4 rounded-xl text-left text-xs md:text-sm font-medium flex items-center gap-3 border transition-all cursor-pointer ${
+                    className={`w-full p-4 rounded-xl text-left text-xs md:text-sm font-medium flex items-center gap-3 border transition-colors cursor-pointer ${
                       isSelected
-                        ? 'border-[#1674bb] bg-[#1674bb]/10 text-[#1674bb] ring-2 ring-[#1674bb]/20 font-bold'
+                        ? 'border-[var(--primary)] bg-[var(--primary-highlight)] text-[var(--text-primary)] ring-1 ring-[var(--primary)]/30 font-bold'
                         : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-primary)] hover:border-[var(--border-default)]'
                     }`}
                   >
                     <div
                       className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 ${
-                        isSelected ? 'border-[#1674bb] bg-[#1674bb]' : 'border-[var(--border-default)]'
+                        isSelected ? 'border-[var(--primary)] bg-[var(--primary)]' : 'border-[var(--border-default)]'
                       }`}
                     >
                       {isSelected && <div className="w-2 h-2 rounded-full bg-white" />}
@@ -841,7 +841,7 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({
 
           {currentQ.type === 'multiple_select' && (
             <div className="space-y-2.5">
-              <p className="text-[11px] text-[var(--text-muted)] italic">
+              <p className="text-xs text-[var(--text-muted)] italic">
                 (Vyberte všechny správné možnosti)
               </p>
               {(currentQ.options || []).map((opt, oIdx) => {
@@ -852,15 +852,15 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({
                   <button
                     key={oIdx}
                     onClick={() => handleToggleMultipleSelect(currentQ.id, oIdx)}
-                    className={`w-full p-4 rounded-xl text-left text-xs md:text-sm font-medium flex items-center gap-3 border transition-all cursor-pointer ${
+                    className={`w-full p-4 rounded-xl text-left text-xs md:text-sm font-medium flex items-center gap-3 border transition-colors cursor-pointer ${
                       isSelected
-                        ? 'border-[#1674bb] bg-[#1674bb]/10 text-[#1674bb] ring-2 ring-[#1674bb]/20 font-bold'
+                        ? 'border-[var(--primary)] bg-[var(--primary-highlight)] text-[var(--text-primary)] ring-1 ring-[var(--primary)]/30 font-bold'
                         : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-primary)] hover:border-[var(--border-default)]'
                     }`}
                   >
                     <div
                       className={`w-5 h-5 rounded border flex items-center justify-center shrink-0 ${
-                        isSelected ? 'border-[#1674bb] bg-[#1674bb]' : 'border-[var(--border-default)]'
+                        isSelected ? 'border-[var(--primary)] bg-[var(--primary)]' : 'border-[var(--border-default)]'
                       }`}
                     >
                       {isSelected && <CheckCircle2 className="w-3.5 h-3.5 text-white" />}
@@ -886,9 +886,9 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({
                   <button
                     key={tf.val}
                     onClick={() => handleSelectOption(currentQ.id, tf.val)}
-                    className={`p-4 rounded-xl text-center text-sm font-bold border transition-all cursor-pointer ${
+                    className={`p-4 rounded-xl text-center text-sm font-bold border transition-colors cursor-pointer ${
                       isSelected
-                        ? 'border-[#1674bb] bg-[#1674bb]/10 text-[#1674bb] ring-2 ring-[#1674bb]/20'
+                        ? 'border-[var(--primary)] bg-[var(--primary-highlight)] text-[var(--text-primary)] ring-1 ring-[var(--primary)]/30'
                         : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-primary)] hover:border-[var(--border-default)]'
                     }`}
                   >
@@ -909,7 +909,7 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({
                 value={typeof answers[currentQ.id] === 'string' ? (answers[currentQ.id] as string) : ''}
                 onChange={(e) => handleTextAnswerChange(currentQ.id, e.target.value)}
                 placeholder="Zadejte přesnou odpověď / příkaz..."
-                className="w-full p-3.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface-2)] text-xs md:text-sm font-mono text-[var(--text-primary)] focus:outline-none focus:border-[#1674bb]"
+                className="input-field w-full p-3.5 rounded-xl text-xs md:text-sm font-mono"
               />
             </div>
           )}
@@ -924,7 +924,7 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({
                 onChange={(e) => handleTextAnswerChange(currentQ.id, e.target.value)}
                 rows={4}
                 placeholder="Popište podrobně postup nebo vysvětlení..."
-                className="w-full p-3.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface-2)] text-xs md:text-sm text-[var(--text-primary)] focus:outline-none focus:border-[#1674bb]"
+                className="input-field w-full p-3.5 rounded-xl text-xs md:text-sm"
               />
             </div>
           )}
@@ -950,7 +950,7 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({
                 type="button"
                 disabled={isSubmitting}
                 onClick={() => setShowSubmitConfirm(true)}
-                className="px-5 py-2 rounded-lg text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 transition-colors shadow disabled:opacity-50"
+                className="px-5 py-2 rounded-lg text-xs font-bold bg-[var(--success)] text-white hover:opacity-90 transition-opacity shadow-[var(--shadow-sm)] disabled:opacity-50 cursor-pointer"
               >
                 Dokončit a odevzdat test
               </button>
@@ -986,21 +986,21 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({
   return (
     <div className="max-w-3xl mx-auto py-8 px-6 space-y-6">
       <div
-        className={`p-8 rounded-2xl border text-center space-y-4 shadow-xl ${
+        className={`p-8 rounded-xl border text-center space-y-4 shadow-[var(--shadow-lg)] ${
           isDisqualified
-            ? 'border-red-500/40 bg-red-500/10'
+            ? 'border-[var(--error)]/40 bg-[var(--error-highlight)]'
             : displayGrade <= 2
-              ? 'border-emerald-500/40 bg-emerald-500/5'
+              ? 'border-[var(--success)]/40 bg-[var(--bg-surface)]'
               : 'border-[var(--border-default)] bg-[var(--bg-surface)]'
         }`}
       >
         <div
-          className={`w-16 h-16 rounded-2xl mx-auto flex items-center justify-center ${
+          className={`w-16 h-16 rounded-xl mx-auto flex items-center justify-center ${
             isDisqualified
-              ? 'bg-red-500 text-white'
+              ? 'bg-[var(--error)] text-white'
               : displayGrade <= 2
-                ? 'bg-emerald-500 text-white'
-                : 'bg-[#1674bb] text-white'
+                ? 'bg-[var(--success)] text-white'
+                : 'bg-[var(--primary)] text-white'
           }`}
         >
           {isDisqualified ? <ShieldAlert className="w-8 h-8" /> : <Award className="w-8 h-8" />}
@@ -1016,24 +1016,24 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({
         </div>
 
         {isDisqualified && (
-          <div className="p-3 rounded-xl bg-red-500/20 border border-red-500/40 text-xs text-red-400 font-semibold max-w-md mx-auto">
+          <div className="p-3 rounded-lg bg-[var(--error-highlight)] border border-[var(--error)]/40 text-xs text-[var(--error)] font-semibold max-w-md mx-auto">
             Důvod porušení pravidel: {disqualificationReason || 'Opuštění okna testu'}
           </div>
         )}
 
         {incidents.length > 0 && (
-          <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-xs text-left max-w-md mx-auto space-y-1">
-            <div className="font-bold text-red-500 flex items-center gap-1">
+          <div className="p-3 rounded-lg bg-[var(--error-highlight)] border border-[var(--error)]/30 text-xs text-left max-w-md mx-auto space-y-1">
+            <div className="font-bold text-[var(--error)] flex items-center gap-1 tabular-nums">
               <ShieldAlert className="w-3.5 h-3.5" /> Protokol událostí okna ({incidents.length}, penalizováno:{' '}
               {incidents.filter((i) => i.penalized).length}/{maxBlurWarnings}):
             </div>
             {incidents.map((inc, i) => (
-              <div key={i} className="text-[11px] text-[var(--text-secondary)]">
-                <span className={`font-mono ${inc.penalized ? 'text-red-400' : 'text-slate-400'}`}>
+              <div key={i} className="text-xs text-[var(--text-secondary)]">
+                <span className={`font-mono tabular-nums ${inc.penalized ? 'text-[var(--error)]' : 'text-[var(--text-muted)]'}`}>
                   {inc.time}
                 </span>
                 : {inc.reason}{' '}
-                <span className={inc.penalized ? 'text-red-400 font-semibold' : 'text-emerald-400'}>
+                <span className={inc.penalized ? 'text-[var(--error)] font-semibold' : 'text-[var(--success)] font-semibold'}>
                   [{inc.penalized ? 'penalizováno' : 'tolerance'}]
                 </span>
               </div>
@@ -1043,24 +1043,24 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({
 
         <div className="grid grid-cols-3 gap-4 max-w-md mx-auto p-4 rounded-xl bg-[var(--bg-surface-2)] border border-[var(--border-subtle)]">
           <div>
-            <div className="text-[11px] text-[var(--text-muted)]">Dosažené body</div>
-            <div className="text-lg font-black text-[var(--text-primary)] mt-0.5">
+            <div className="text-xs text-[var(--text-muted)]">Dosažené body</div>
+            <div className="text-lg font-black text-[var(--text-primary)] mt-0.5 tabular-nums">
               {displayScore} / {displayMaxScore}
             </div>
           </div>
           <div>
-            <div className="text-[11px] text-[var(--text-muted)]">Úspěšnost</div>
-            <div className="text-lg font-black text-[#1674bb] mt-0.5">{displayPercent} %</div>
+            <div className="text-xs text-[var(--text-muted)]">Úspěšnost</div>
+            <div className="text-lg font-black text-[var(--primary)] mt-0.5 tabular-nums">{displayPercent} %</div>
           </div>
           <div>
-            <div className="text-[11px] text-[var(--text-muted)]">Výsledná známka</div>
+            <div className="text-xs text-[var(--text-muted)]">Výsledná známka</div>
             <div
-              className={`text-lg font-black mt-0.5 ${
+              className={`text-lg font-black mt-0.5 tabular-nums ${
                 displayGrade === 1
-                  ? 'text-emerald-500'
+                  ? 'text-[var(--success)]'
                   : displayGrade === 5
-                    ? 'text-red-500'
-                    : 'text-amber-500'
+                    ? 'text-[var(--error)]'
+                    : 'text-[var(--warning)]'
               }`}
             >
               {displayGrade}
@@ -1093,17 +1093,17 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({
 
       {/* Review Questions Section */}
       <div className="space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-bold text-[var(--text-primary)] flex items-center gap-2">
-            <Eye className="w-4 h-4 text-[#1674bb]" />
+            <Eye className="w-4 h-4 text-[var(--primary)]" />
             Podrobný rozbor odpovědí a vysvětlení
           </h3>
           <div className="flex gap-2">
             <button
               onClick={() => setReviewFilter('all')}
-              className={`px-3 py-1 rounded-lg text-xs font-semibold cursor-pointer ${
+              className={`px-3 py-1 rounded-md text-xs font-semibold cursor-pointer tabular-nums ${
                 reviewFilter === 'all'
-                  ? 'bg-[#1674bb] text-white'
+                  ? 'bg-[var(--primary)] text-[var(--primary-text-on)]'
                   : 'bg-[var(--bg-surface-2)] text-[var(--text-secondary)]'
               }`}
             >
@@ -1111,9 +1111,9 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({
             </button>
             <button
               onClick={() => setReviewFilter('mistakes')}
-              className={`px-3 py-1 rounded-lg text-xs font-semibold cursor-pointer ${
+              className={`px-3 py-1 rounded-md text-xs font-semibold cursor-pointer tabular-nums ${
                 reviewFilter === 'mistakes'
-                  ? 'bg-red-500 text-white'
+                  ? 'bg-[var(--error)] text-white'
                   : 'bg-[var(--bg-surface-2)] text-[var(--text-secondary)]'
               }`}
             >
@@ -1140,22 +1140,22 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({
               return (
                 <div
                   key={q.id}
-                  className={`p-5 rounded-xl border bg-[var(--bg-surface)] space-y-3 transition-all ${
-                    res.isCorrect ? 'border-emerald-500/30' : 'border-red-500/30'
+                  className={`p-5 rounded-xl border bg-[var(--bg-surface)] space-y-3 transition-colors ${
+                    res.isCorrect ? 'border-[var(--success)]/35' : 'border-[var(--error)]/35'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-start gap-2.5">
                       {res.isCorrect ? (
-                        <CheckCircle2 className="w-5 h-5 text-emerald-500 mt-0.5 shrink-0" />
+                        <CheckCircle2 className="w-5 h-5 text-[var(--success)] mt-0.5 shrink-0" />
                       ) : (
-                        <XCircle className="w-5 h-5 text-red-500 mt-0.5 shrink-0" />
+                        <XCircle className="w-5 h-5 text-[var(--error)] mt-0.5 shrink-0" />
                       )}
                       <div>
                         <h4 className="text-sm font-bold text-[var(--text-primary)]">
                           {i + 1}. {q.prompt}
                         </h4>
-                        <div className="text-[11px] text-[var(--text-muted)] mt-0.5">
+                        <div className="text-xs text-[var(--text-muted)] mt-0.5 tabular-nums">
                           Typ: {q.type} · Získáno: {res.earnedPoints} z {res.maxPoints} b.
                         </div>
                       </div>
@@ -1173,18 +1173,18 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({
                             key={oIdx}
                             className={`p-2 rounded-lg flex items-center justify-between ${
                               isRightAnswer
-                                ? 'bg-emerald-500/10 text-emerald-500 font-bold border border-emerald-500/20'
+                                ? 'bg-[var(--success-highlight)] text-[var(--success)] font-bold border border-[var(--success)]/25'
                                 : isStudentChoice
-                                  ? 'bg-red-500/10 text-red-500 font-semibold border border-red-500/20'
+                                  ? 'bg-[var(--error-highlight)] text-[var(--error)] font-semibold border border-[var(--error)]/25'
                                   : 'text-[var(--text-secondary)]'
                             }`}
                           >
                             <span>
                               {String.fromCharCode(65 + oIdx)}) {opt}
                             </span>
-                            {isRightAnswer && <span className="text-[10px]">Správné řešení</span>}
+                            {isRightAnswer && <span className="text-xs">Správné řešení</span>}
                             {isStudentChoice && !isRightAnswer && (
-                              <span className="text-[10px]">Vaše volba</span>
+                              <span className="text-xs">Vaše volba</span>
                             )}
                           </div>
                         );
@@ -1206,18 +1206,18 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({
                             key={oIdx}
                             className={`p-2 rounded-lg flex items-center justify-between ${
                               isRightAnswer
-                                ? 'bg-emerald-500/10 text-emerald-500 font-bold border border-emerald-500/20'
+                                ? 'bg-[var(--success-highlight)] text-[var(--success)] font-bold border border-[var(--success)]/25'
                                 : isStudentChoice
-                                  ? 'bg-red-500/10 text-red-500 font-semibold border border-red-500/20'
+                                  ? 'bg-[var(--error-highlight)] text-[var(--error)] font-semibold border border-[var(--error)]/25'
                                   : 'text-[var(--text-secondary)]'
                             }`}
                           >
                             <span>
                               {String.fromCharCode(65 + oIdx)}) {opt}
                             </span>
-                            {isRightAnswer && <span className="text-[10px]">Správná volba</span>}
+                            {isRightAnswer && <span className="text-xs">Správná volba</span>}
                             {isStudentChoice && !isRightAnswer && (
-                              <span className="text-[10px]">Označeno navíc</span>
+                              <span className="text-xs">Označeno navíc</span>
                             )}
                           </div>
                         );
@@ -1234,7 +1234,7 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({
                         {formatAnswerLabel(q.type, res.userAnswer, q.options)}
                       </div>
                       {ak && (
-                        <div className="p-2 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400">
+                        <div className="p-2 rounded-lg bg-[var(--success-highlight)] border border-[var(--success)]/25 text-[var(--success)]">
                           <strong>
                             {q.type === 'open_ended'
                               ? 'Vzorová odpověď / kritéria:'
@@ -1250,7 +1250,7 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({
                               : 'Nepravda (False)'
                             : ak.expectedText || '—'}
                           {ak.acceptedVariants && ak.acceptedVariants.length > 0 && (
-                            <span className="text-[11px] opacity-80">
+                            <span className="text-xs opacity-90">
                               {' '}
                               (akceptované varianty: {ak.acceptedVariants.join(', ')})
                             </span>

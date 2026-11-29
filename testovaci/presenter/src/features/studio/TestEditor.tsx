@@ -272,7 +272,7 @@ export const TestEditor: React.FC<TestEditorProps> = ({
                         maxBlurWarnings: Math.max(1, Number(e.target.value) || 3),
                       })
                     }
-                    className="input-field w-14 px-2 py-1 text-xs"
+                    className="input-field w-14 px-2 py-1 text-xs tabular-nums"
                   />
                 </div>
               )}
@@ -292,7 +292,7 @@ export const TestEditor: React.FC<TestEditorProps> = ({
                       timeLimitMinutes: e.target.value ? Math.max(1, Number(e.target.value)) : undefined,
                     })
                   }
-                  className="input-field w-16 px-2 py-1 text-xs"
+                  className="input-field w-16 px-2 py-1 text-xs tabular-nums"
                 />
               </div>
               <label className="inline-flex items-center gap-1.5 cursor-pointer">
@@ -389,7 +389,7 @@ export const TestEditor: React.FC<TestEditorProps> = ({
               >
                 <div className="flex justify-between items-start mb-3">
                   <span
-                    className="text-xs font-bold px-2 py-1 rounded bg-[var(--primary-highlight)] text-[var(--primary-hover)]"
+                    className="text-xs font-bold px-2 py-1 rounded-md bg-[var(--primary-highlight)] text-[var(--primary)] border border-[var(--primary)]/20 tabular-nums"
                   >
                     Úloha {qIdx + 1} ({q.points} b.)
                   </span>
@@ -467,7 +467,7 @@ export const TestEditor: React.FC<TestEditorProps> = ({
                         onChange={(e) =>
                           handleUpdateQuestion(qIdx, { points: Number(e.target.value) })
                         }
-                        className="input-field w-full px-2 py-1.5 text-xs"
+                        className="input-field w-full px-2 py-1.5 text-xs tabular-nums"
                         min="1"
                       />
                     </div>
@@ -475,7 +475,7 @@ export const TestEditor: React.FC<TestEditorProps> = ({
 
                   {(q.type === 'multiple_choice' || q.type === 'multiple_select') && (
                     <div
-                      className="space-y-2 mt-2 p-3 rounded bg-[var(--bg-inset)]"
+                      className="space-y-2 mt-2 p-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)]"
                     >
                       <label
                         className="block text-xs font-semibold text-[var(--text-secondary)]"
