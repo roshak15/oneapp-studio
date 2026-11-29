@@ -265,7 +265,12 @@ export function CreateWorkspacePage() {
             hasContent={false}
             onLoadPreset={(key) => {
               void (async () => {
-                const sampleId = key === 'ps_sockets' ? 'ps_sockets' : 'os_processes';
+                const sampleId =
+                  key === 'ps_sockets'
+                    ? 'ps_sockets'
+                    : key === 'www_servers'
+                      ? 'www_servers'
+                      : 'os_processes';
                 const bundle = await cloneFromSample(sampleId, teacherName || undefined);
                 await openWorkspace(bundle.workspace.id);
                 notifications.success(`Šablona „${bundle.workspace.title}“ byla zkopírována.`);

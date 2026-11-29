@@ -8,7 +8,7 @@ import { SAMPLE_DECKS } from './sampleDecks';
 import { SAMPLE_DOCUMENTS } from './sampleDocuments';
 
 export interface SampleTemplate {
-  id: 'os_processes' | 'ps_sockets';
+  id: 'os_processes' | 'ps_sockets' | 'www_servers';
   title: string;
   subtitle: string;
   subject: string;
@@ -49,6 +49,13 @@ const RAW_SAMPLE_PAIRS: Record<
       'Síťová komunikace na úrovni TCP/UDP socketů, stavový automat TCP a praktické ukázky v Pythonu.',
     deck: SAMPLE_DECKS.ps_sockets,
     document: SAMPLE_DOCUMENTS.ps_sockets,
+  },
+  www_servers: {
+    recommendedClass: '4Op',
+    description:
+      'Klient–server architektura, přehled prohlížečů a WWW serverů s podíly, Apache (httpd, httpd.conf, .htaccess, vhosts) na AlmaLinuxu, Nginx, Reverse Proxy, Caddy a HTTPS.',
+    deck: SAMPLE_DECKS.www_servers,
+    document: SAMPLE_DOCUMENTS.www_servers,
   },
 };
 

@@ -331,7 +331,11 @@ describe('Phase 1: Local-First Core, Storage, Migration, Stores, Routing & UI', 
     });
 
     it('keeps Sample Gallery isolated and creates fresh UUID copies', () => {
-      expect(SAMPLE_TEMPLATES.map((t) => t.id)).toEqual(['os_processes', 'ps_sockets']);
+      expect(SAMPLE_TEMPLATES.map((t) => t.id)).toEqual([
+        'os_processes',
+        'ps_sockets',
+        'www_servers',
+      ]);
       const originalTitle = SAMPLE_DECKS.os_processes.title;
       const preview = getSampleTemplatePreview('os_processes');
       expect(preview).not.toBeNull();

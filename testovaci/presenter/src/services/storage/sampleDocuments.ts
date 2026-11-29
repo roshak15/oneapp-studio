@@ -436,5 +436,188 @@ LISTEN     0      511         127.0.0.1:3000        0.0.0.0:*    users:(("node",
         category: 'teorie'
       }
     ]
+  },
+  www_servers: {
+    id: 'doc-www-servers',
+    title: 'WWW servery: Apache (httpd), Nginx, Reverse Proxy, Caddy a HTTPS',
+    subtitle: 'Studijní výpisky a konfigurační šablony pro 4. ročník (AlmaLinux)',
+    subject: 'Počítačové sítě a serverové služby (4.Op)',
+    author: 'Mgr. Filip Hanel',
+    school: 'VOŠ a SPŠE Františka Křižíka',
+    targetClass: '4. ročník SPŠE (4.Op)',
+    date: '2026',
+    tags: ['WWW servery', 'Apache httpd', 'AlmaLinux', '.htaccess', 'VirtualHost', 'Nginx', 'Reverse Proxy', 'Caddy', 'HTTPS'],
+    summary:
+      'Komplexní přehled fungování webových serverů a klientů v architektuře klient–server, jejich tržního uplatnění a praktické konfigurace Apache (httpd), Nginx (včetně reverse proxy), Caddy a zabezpečení pomocí HTTPS/TLS na systému AlmaLinux.',
+    learning_objectives: [
+      'Student vysvětlí architekturu klient–server v HTTP/HTTPS komunikaci včetně role DNS, portů 80/443 a hlavičky Host.',
+      'Student porovná hlavní webové klienty a servery (Nginx, Apache httpd, IIS, Cloudflare, Caddy) z hlediska architektury a uplatnění.',
+      'Student nakonfiguruje na AlmaLinuxu Apache httpd (httpd.conf, DocumentRoot, VirtualHost, .htaccess) a ověří syntaxi přes httpd -t.',
+      'Student vytvoří konfiguraci statického webu i reverzní proxy v Nginxu a vysvětlí rozdíl oproti automatickému HTTPS v Caddy.'
+    ],
+    sections: [
+      {
+        id: 'sec-www-1',
+        title: '1. Architektura klient–server a HTTP/HTTPS komunikace',
+        level: 1,
+        content:
+          'Webová komunikace stojí na modelu klient–server. Klient (webový prohlížeč nebo nástroj jako curl) aktivně odesílá požadavek (HTTP Request), zatímco WWW server trvale naslouchá na známém TCP portu (80 pro HTTP, 443 pro HTTPS) a vrací odpověď (HTTP Response) se stavovým kódem a obsahem.',
+        bullet_points: [
+          '<strong>DNS překlad:</strong> Převede doménové jméno (např. intranet.skola.local) na IP adresu serveru.',
+          '<strong>Hlavička Host:</strong> Umožňuje hostovat více domén na jediné IP adrese (Name-based VirtualHost).',
+          '<strong>Stavové kódy:</strong> 2xx úspěch (200 OK), 3xx přesměrování (301/302), 4xx chyba klienta (403 Forbidden, 404 Not Found), 5xx chyba serveru (500, 502 Bad Gateway).'
+        ]
+      },
+      {
+        id: 'sec-www-2',
+        title: '2. WWW klienti a servery — přehled a tržní podíly',
+        level: 1,
+        content:
+          'Na straně klientů dominují prohlížeče postavené na jádru Blink/Chromium (Google Chrome ~65 %, Microsoft Edge ~5 %), následované Apple Safari (~18 %, WebKit) a open-source Mozilla Firefoxem (~3 %, Gecko). Pro správu a testování jsou klíčoví CLI klienti curl a wget.',
+        table: {
+          headers: ['WWW server', 'Orientační podíl', 'Typické uplatnění'],
+          rows: [
+            ['Nginx', '~34 %', 'Vysoká souběžnost, statika, reverse proxy, load balancing'],
+            ['Apache HTTP Server (httpd)', '~29 %', 'Sdílený webhosting, moduly, .htaccess, PHP/CMS'],
+            ['Cloudflare Server', '~23 %', 'CDN, WAF, ochrana proti DDoS na okraji sítě'],
+            ['LiteSpeed', '~13 %', 'Komerční a OpenLiteSpeed hosting s HTTP/3'],
+            ['Microsoft IIS', '~5 %', 'Windows Server, ASP.NET, firemní intranety'],
+            ['Caddy', '< 1 % (rostoucí)', 'Rychlé nasazení s plně automatickým HTTPS']
+          ]
+        }
+      },
+      {
+        id: 'sec-www-3',
+        title: '3. Apache HTTP Server (httpd) na AlmaLinuxu',
+        level: 1,
+        content:
+          'V distribucích rodiny RHEL/AlmaLinux se Apache instaluje jako balíček `httpd`. Hlavní konfigurace leží v `/etc/httpd/conf/httpd.conf`, jednotlivé weby (VirtualHost) v `/etc/httpd/conf.d/*.conf` a výchozí kořen webu (`DocumentRoot`) v `/var/www/html`.',
+        bullet_points: [
+          '<strong>httpd.conf:</strong> Obsahuje globální direktivy ServerRoot, Listen, User/Group, DocumentRoot, Directory a IncludeOptional conf.d/*.conf.',
+          '<strong>.htaccess:</strong> Lokální soubor v adresáři webu (přesměrování, ErrorDocument, Options -Indexes). Vyžaduje AllowOverride All a snižuje výkon kvůli opakovanému čtení z disku.',
+          '<strong>VirtualHost:</strong> Odděluje více webů na jednom serveru podle ServerName (DNS), portu nebo IP adresy, každý s vlastním DocumentRoot a logy.'
+        ],
+        callout: {
+          type: 'warning',
+          title: 'SELinux a firewall na AlmaLinuxu',
+          content:
+            'Při zakládání vlastního DocumentRoot (např. /var/www/intranet) nezapomeňte na SELinux kontext httpd_sys_content_t (restorecon -Rv /var/www) a otevření portů přes firewall-cmd --permanent --add-service={http,https}.'
+        }
+      },
+      {
+        id: 'sec-www-4',
+        title: '4. Nginx — DocumentRoot, konfigurace a VirtualHost',
+        level: 1,
+        content:
+          'Nginx využívá asynchronní event-driven architekturu, díky které zvládá tisíce souběžných spojení s minimální paměťovou náročností. Hlavní soubor je `/etc/nginx/nginx.conf`, virtuální servery patří do `/etc/nginx/conf.d/*.conf` a kořenová složka se nastavuje direktivou `root`.',
+        bullet_points: [
+          '<strong>Žádná podpora .htaccess:</strong> Veškerá směrovací a bezpečnostní pravidla jsou soustředěna v centrálních konfiguračních souborech.',
+          '<strong>Blok server {}:</strong> Obdoba <VirtualHost> v Apache; kombinuje listen, server_name, root a bloky location {}.',
+          '<strong>Kontrola a reload:</strong> Před nasazením vždy ověřte konfiguraci příkazem nginx -t a proveďte systemctl reload nginx.'
+        ]
+      },
+      {
+        id: 'sec-www-5',
+        title: '5. Reverse Proxy (Nginx), Caddy a HTTPS (TLS)',
+        level: 1,
+        content:
+          'V moderní architektuře neběží aplikační servery (Node.js, Python, Java) přímo na portech 80/443. Před nimi stojí reverzní proxy (Nginx nebo Caddy), která ukončuje TLS spojení (HTTPS), přidává bezpečnostní hlavičky a přeposílá požadavky na lokální backend (127.0.0.1:3000).',
+        bullet_points: [
+          '<strong>Nginx Reverse Proxy:</strong> Používá proxy_pass a hlavičky Host, X-Real-IP, X-Forwarded-For, X-Forwarded-Proto. Na AlmaLinuxu vyžaduje SELinux boolean httpd_can_network_connect=1.',
+          '<strong>Caddy:</strong> Konfigurace v Caddyfile (3–4 řádky), automatické získání i obnova TLS certifikátů od Let’s Encrypt přes ACME a výchozí přesměrování HTTP -> HTTPS.',
+          '<strong>HTTPS (TLS 1.3):</strong> Zaručuje důvěrnost, integritu a ověření identity serveru X.509 certifikátem.'
+        ]
+      }
+    ],
+    quiz_bank: [
+      {
+        id: 'q-www-1',
+        text: 'Kde se na AlmaLinuxu standardně nachází hlavní konfigurační soubor Apache (httpd) a složka pro virtuální weby?',
+        type: 'multiple_choice',
+        options: [
+          '/etc/httpd/conf/httpd.conf a /etc/httpd/conf.d/*.conf',
+          '/etc/apache2/apache2.conf a /etc/apache2/sites-enabled/',
+          '/var/www/html/httpd.conf a /var/www/vhosts/',
+          '/usr/share/httpd/config.ini a /etc/vhosts.d/'
+        ],
+        correct_indices: [0],
+        points: 1,
+        feedback: 'Rodina RHEL/AlmaLinux používá název služby httpd a strukturu /etc/httpd/conf/httpd.conf + /etc/httpd/conf.d/*.conf.'
+      },
+      {
+        id: 'q-www-2',
+        text: 'Jaká direktiva v httpd.conf nebo VirtualHostu musí být zapnuta, aby Apache vůbec zpracovával soubor .htaccess?',
+        type: 'multiple_choice',
+        options: [
+          'AllowOverride All',
+          'Options +Indexes',
+          'EnableHtaccess On',
+          'Require all granted'
+        ],
+        correct_indices: [0],
+        points: 1,
+        feedback: 'Při výchozím AllowOverride None Apache soubory .htaccess úplně ignoruje.'
+      },
+      {
+        id: 'q-www-3',
+        text: 'Která tvrzení platí pro server Nginx? (Vyber všechna správná)',
+        type: 'multiple_select',
+        options: [
+          'Využívá asynchronní event-driven architekturu s nízkou spotřebou RAM.',
+          'Nepodporuje soubory .htaccess — pravidla jsou centrálně v konfiguraci.',
+          'Virtuální hostitelé se definují pomocí bloků server {} a direktivy root.',
+          'Vyžaduje Windows Server a Active Directory.'
+        ],
+        correct_indices: [0, 1, 2],
+        points: 2,
+        feedback: 'Nginx je multiplatformní (primárně Linux), event-driven, nepoužívá .htaccess a definuje vhosty v blocích server {}.'
+      },
+      {
+        id: 'q-www-4',
+        text: 'Nginx na AlmaLinuxu jako reverse proxy vrací 502 Bad Gateway, přestože backend na 127.0.0.1:3000 lokálně přes curl funguje. Jaký příkaz nejčastěji vyřeší blokaci SELinuxem?',
+        type: 'short_answer',
+        correct_answer: 'setsebool -P httpd_can_network_connect 1',
+        points: 2,
+        feedback: 'SELinux ve výchozím stavu zakazuje webovému serveru otevírat odchozí síťová spojení na backend porty.'
+      },
+      {
+        id: 'q-www-5',
+        text: 'Jaká je hlavní výhoda webového serveru Caddy oproti ručně konfigurovanému Apache nebo Nginxu?',
+        type: 'multiple_choice',
+        options: [
+          'Automatické získání a obnova HTTPS (TLS) certifikátů přes ACME a velmi stručný Caddyfile.',
+          'Plná kompatibilita se všemi .htaccess soubory z Apache.',
+          'Je integrován přímo do jádra Windows Serveru místo IIS.',
+          'Nepotřebuje DNS záznamy pro veřejné domény.'
+        ],
+        correct_indices: [0],
+        points: 1,
+        feedback: 'Caddy vyniká automatickým HTTPS z krabice a extrémně stručnou konfigurací v souboru Caddyfile.'
+      },
+      {
+        id: 'q-www-6',
+        text: 'Které tři bezpečnostní vlastnosti zajišťuje protokol HTTPS (TLS)?',
+        type: 'open_ended',
+        correct_answer: 'Důvěrnost (šifrování přenosu), integritu (ochrana dat před změnou po cestě) a autentizaci serveru (ověření identity pomocí X.509 certifikátu vydaného důvěryhodnou CA).',
+        points: 2,
+        feedback: 'Hodnotí se všechny tři pilíře: důvěrnost, integrita a ověření identity serveru.'
+      }
+    ],
+    review_questions: [
+      {
+        id: 'q-www-rev-1',
+        question: 'Proč se na produkčních serverech doporučuje místo .htaccess zapisovat pravidla přímo do VirtualHost konfigurace?',
+        answer: 'Apache při povoleném .htaccess prohledává při každém HTTP požadavku všechny nadřazené složky v cestě, což zvyšuje zátěž disku a zpomaluje odezvu.',
+        difficulty: 'medium',
+        category: 'teorie'
+      },
+      {
+        id: 'q-www-rev-2',
+        question: 'Jak ověříte syntaxi konfigurace Apache a Nginx před přenačtením služby?',
+        answer: 'Pro Apache příkazem sudo httpd -t (nebo apachectl configtest), pro Nginx příkazem sudo nginx -t.',
+        difficulty: 'easy',
+        category: 'konfigurace'
+      }
+    ]
   }
 };
