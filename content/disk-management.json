@@ -1,0 +1,375 @@
+{
+  "$schema": "../../schema/pack.schema.json",
+  "packId": "disk-management",
+  "title": "Správa disků a FS",
+  "subtitle": "lsblk, fdisk, df, du, mount, umount, mkfs, blkid, fstab",
+  "lang": "cs",
+  "author": "Filip Hanel",
+  "version": "1.0.0",
+  "estimatedMinutes": 8,
+  "tags": ["linux", "disk", "storage", "filesystem", "fstab"],
+  "datasets": {
+    "lsblk.txt": {
+      "type": "text",
+      "lines": [
+        "NAME   MAJ:MIN RM   SIZE RO TYPE MOUNTPOINTS",
+        "sda      8:0    0 256.0G  0 disk ",
+        "├─sda1   8:1    0   512M  0 part /boot/efi",
+        "├─sda2   8:2    0   4.0G  0 part [SWAP]",
+        "└─sda3   8:3    0 251.5G  0 part /",
+        "sdb      8:16   0   1.0T  0 disk ",
+        "└─sdb1   8:17   0   1.0T  0 part "
+      ]
+    },
+    "df.txt": {
+      "type": "text",
+      "lines": [
+        "Filesystem      Size  Used Avail Use% Mounted on",
+        "/dev/sda3       248G   45G  191G  20% /",
+        "/dev/sda1       511M  6.1M  505M   2% /boot/efi",
+        "tmpfs           1.6G  1.2M  1.6G   1% /run"
+      ]
+    },
+    "fstab.txt": {
+      "type": "text",
+      "lines": [
+        "# /etc/fstab: static file system information.",
+        "UUID=3c82-8419  /boot/efi  vfat  defaults  0  2",
+        "UUID=1a2b-3c4d  /          ext4  defaults  0  1",
+        "UUID=9f8e-7d6c  none       swap  sw        0  0",
+        "UUID=55aa-bb11  /mnt/data  ext4  defaults,noatime  0  2"
+      ]
+    }
+  },
+  "tasks": [
+    {
+      "id": "disk-01",
+      "mode": "builder",
+      "difficulty": 1,
+      "title": "Stromový přehled disků a oddílů",
+      "brief": "Vypište stromovou strukturu všech připojených blokových zařízení.",
+      "concept": "Příkaz lsblk (list block devices) zobrazí disky a jejich diskové oddíly.",
+      "dataset": "lsblk.txt",
+      "blocks": [
+        { "id": "b1", "text": "lsblk", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "listdisks", "type": "cmd", "role": "distractor", "misconception": "Příkaz listdisks v Linuxu neexistuje, používá se lsblk." },
+        { "id": "b3", "text": "fdisk", "type": "cmd", "role": "distractor", "misconception": "fdisk vyžaduje přepínače a slouží k editaci tabulky oddílů." },
+        { "id": "b4", "text": "-a", "type": "flag", "role": "distractor" }
+      ],
+      "solutions": ["lsblk"],
+      "hints": [
+        "Jde o základní příkaz ze seznamovacích utilit ls*.",
+        "Příkaz se skládá ze zkratky 'list block devices'.",
+        "lsblk"
+      ],
+      "explanation": "lsblk zobrazí tabulku disků (sda, sdb) včetně oddílů a přípojných bodů.",
+      "safety": "safe"
+    },
+    {
+      "id": "disk-02",
+      "mode": "builder",
+      "difficulty": 2,
+      "title": "Volné místo na filesystémech",
+      "brief": "Zobrazte volné a využité místo na discích v čitelných jednotkách (MB/GB).",
+      "concept": "Příkaz df (disk free) s přepínačem -h (human-readable) převede bloky na GiB/MiB.",
+      "dataset": "df.txt",
+      "blocks": [
+        { "id": "b1", "text": "df", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "-h", "type": "flag", "role": "required" },
+        { "id": "b3", "text": "du", "type": "cmd", "role": "distractor", "misconception": "du (disk usage) měří velikost konkrétních adresářů/souborů, ne volné místo svazků." },
+        { "id": "b4", "text": "-m", "type": "flag", "role": "distractor" },
+        { "id": "b5", "text": "free", "type": "cmd", "role": "distractor", "misconception": "Příkaz free zobrazuje volnou operační paměť RAM, nikoliv disk." }
+      ],
+      "solutions": ["df -h"],
+      "hints": [
+        "Příkaz pro disk free se zkratkou ze dvou písmen.",
+        "Přepínač -h znamená human-readable (GB, MB).",
+        "df -h"
+      ],
+      "explanation": "df -h vypíše přehled připojených diskových oddílů a procento zaplnění.",
+      "errorRules": [
+        { "when": "usesBlock:du", "message": "Příkaz 'du' měří obsazení složek. Pro celkové volné místo použijte 'df'." },
+        { "when": "usesBlock:free", "message": "'free' měří RAM, ne diskový prostor." }
+      ],
+      "safety": "safe"
+    },
+    {
+      "id": "disk-03",
+      "mode": "builder",
+      "difficulty": 2,
+      "title": "Velikost složky /var/log",
+      "brief": "Spočítejte celkovou velikost adresáře /var/log v lidsky čitelném formátu.",
+      "concept": "du -sh (disk usage, summary, human-readable) spočítá souhrnnou velikost adresáře.",
+      "blocks": [
+        { "id": "b1", "text": "du", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "-sh", "type": "flag", "role": "required" },
+        { "id": "b3", "text": "/var/log", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "df", "type": "cmd", "role": "distractor", "misconception": "df měří celé oddíly disku, nikoli složku /var/log." },
+        { "id": "b5", "text": "-r", "type": "flag", "role": "distractor" },
+        { "id": "b6", "text": "size", "type": "cmd", "role": "distractor" }
+      ],
+      "solutions": [
+        "du -sh /var/log",
+        "du -s -h /var/log",
+        "du -h -s /var/log"
+      ],
+      "hints": [
+        "Příkaz pro zjištění velikosti souborů/složek je du.",
+        "Kombinace přepínačů -s (summary) a -h (human readable).",
+        "du -sh /var/log"
+      ],
+      "explanation": "du -sh /var/log sečte velikost všech logů a vypíše jediný souhrnný řádek (např. 1.2G /var/log).",
+      "errorRules": [
+        { "when": "usesBlock:df", "message": "Příkaz 'df' zobrazuje volné místo celých oddílů, nikoliv konkrétní složky." }
+      ],
+      "safety": "safe"
+    },
+    {
+      "id": "disk-04",
+      "mode": "builder",
+      "difficulty": 2,
+      "title": "Výpis tabulky oddílů fdisk",
+      "brief": "Vypište informace o rozdělení a sektorech disku /dev/sda.",
+      "concept": "fdisk -l vypíše tabulku oddílů zadaného disku nebo všech jednotek.",
+      "blocks": [
+        { "id": "b1", "text": "fdisk", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "-l", "type": "flag", "role": "required" },
+        { "id": "b3", "text": "/dev/sda", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "/dev/sdb", "type": "arg", "role": "distractor", "misconception": "Zadání požaduje zkoumat disk sda, nikoliv sdb." },
+        { "id": "b5", "text": "-p", "type": "flag", "role": "distractor" },
+        { "id": "b6", "text": "format", "type": "cmd", "role": "distractor" }
+      ],
+      "solutions": ["fdisk -l /dev/sda"],
+      "hints": [
+        "Příkaz pro správu tabulky oddílů je fdisk.",
+        "Přepínač pro výpis (list) je -l.",
+        "fdisk -l /dev/sda"
+      ],
+      "explanation": "fdisk -l /dev/sda zobrazí začátek, konec sektorů a typy oddílů na disku sda.",
+      "safety": "safe"
+    },
+    {
+      "id": "disk-05",
+      "mode": "builder",
+      "difficulty": 2,
+      "title": "Zjištění UUID oddílu (blkid)",
+      "brief": "Zjistěte jednoznačné identifikační UUID a typ souborového systému oddílu /dev/sdb1.",
+      "concept": "blkid (block identification) vypíše metadata, UUID a filesystem oddílu.",
+      "blocks": [
+        { "id": "b1", "text": "blkid", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "/dev/sdb1", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "getid", "type": "cmd", "role": "distractor" },
+        { "id": "b4", "text": "/dev/sda1", "type": "arg", "role": "distractor", "misconception": "Zadání specifikuje oddíl sdb1." },
+        { "id": "b5", "text": "-u", "type": "flag", "role": "distractor" }
+      ],
+      "solutions": ["blkid /dev/sdb1"],
+      "hints": [
+        "Příkaz blkid slouží k zobrazení atributů blokových zařízení.",
+        "blkid /dev/sdb1"
+      ],
+      "explanation": "blkid /dev/sdb1 vypíše např.: UUID=\"55aa-bb11\" TYPE=\"ext4\" PARTUUID=\"...\".",
+      "safety": "safe"
+    },
+    {
+      "id": "disk-06",
+      "mode": "builder",
+      "difficulty": 3,
+      "title": "Připojení oddílu (mount)",
+      "brief": "Připojte diskový oddíl /dev/sdb1 do připraveného adresáře /mnt/data.",
+      "concept": "mount ZDROJ CÍL připojí souborový systém do stromu adresářů.",
+      "blocks": [
+        { "id": "b1", "text": "mount", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "/dev/sdb1", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "/mnt/data", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "attach", "type": "cmd", "role": "distractor" },
+        { "id": "b5", "text": "/media", "type": "arg", "role": "distractor" },
+        { "id": "b6", "text": "link", "type": "cmd", "role": "distractor" }
+      ],
+      "solutions": ["mount /dev/sdb1 /mnt/data"],
+      "hints": [
+        "Syntaktický tvar je: mount ZAŘÍZENÍ ADRESÁŘ.",
+        "mount /dev/sdb1 /mnt/data"
+      ],
+      "explanation": "mount připojí oddíl /dev/sdb1 do přípojného bodu /mnt/data.",
+      "errorRules": [
+        { "when": "order:/mnt/data</dev/sdb1", "message": "Pořadí je: nejprve zařízení (/dev/sdb1), poté přípojný bod (/mnt/data)." }
+      ],
+      "safety": "safe"
+    },
+    {
+      "id": "disk-07",
+      "mode": "builder",
+      "difficulty": 2,
+      "title": "Bezpečné odpojení svazku (umount)",
+      "brief": "Bezpečně odpojte připojený adresář /mnt/data.",
+      "concept": "umount (nikoli unmount!) odpojí připojený souborový systém.",
+      "blocks": [
+        { "id": "b1", "text": "umount", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "/mnt/data", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "unmount", "type": "cmd", "role": "distractor", "misconception": "Častý překlep! Linuxový příkaz se jmenuje umount (bez 'n')." },
+        { "id": "b4", "text": "detach", "type": "cmd", "role": "distractor" },
+        { "id": "b5", "text": "-f", "type": "flag", "role": "distractor" }
+      ],
+      "solutions": [
+        "umount /mnt/data",
+        "umount /dev/sdb1"
+      ],
+      "hints": [
+        "Pozor na pravopis: příkaz je 'umount' bez písmene 'n'.",
+        "umount /mnt/data"
+      ],
+      "explanation": "umount /mnt/data zapíše vyrovnávací paměti na disk a bezpečně jej uvolní.",
+      "errorRules": [
+        { "when": "usesBlock:unmount", "message": "Pozor! V Linuxu se příkaz jmenuje 'umount' (bez 'n')." }
+      ],
+      "safety": "safe"
+    },
+    {
+      "id": "disk-08",
+      "mode": "builder",
+      "difficulty": 3,
+      "title": "Podrobný výpis diskových tabulek (parted)",
+      "brief": "Vypište přehled všech oddílů všech disků pomocí utility parted.",
+      "concept": "parted -l zobrazí podrobné informace o GPT a MBR rozdělení všech disků.",
+      "blocks": [
+        { "id": "b1", "text": "parted", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "-l", "type": "flag", "role": "required" },
+        { "id": "b3", "text": "gparted", "type": "cmd", "role": "distractor", "misconception": "gparted je grafické GUI rozhraní, pro terminál slouží parted." },
+        { "id": "b4", "text": "-s", "type": "flag", "role": "distractor" },
+        { "id": "b5", "text": "show", "type": "cmd", "role": "distractor" }
+      ],
+      "solutions": ["parted -l"],
+      "hints": [
+        "Konzolová verze se jmenuje parted.",
+        "Přepínač pro výpis všech disků je -l.",
+        "parted -l"
+      ],
+      "explanation": "parted -l vypíše disky, velikosti sektorů a typ diskového štítku (gpt/msdos).",
+      "safety": "safe"
+    },
+    {
+      "id": "disk-09",
+      "mode": "builder",
+      "difficulty": 4,
+      "title": "Vytvoření nového souborového systému (mkfs)",
+      "brief": "Zformátujte oddíl /dev/sdb1 na souborový systém ext4.",
+      "concept": "mkfs.ext4 inicializuje a vytvoří nový filesystém. Smaže veškerá původní data na oddílu!",
+      "blocks": [
+        { "id": "b1", "text": "mkfs.ext4", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "/dev/sdb1", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "format", "type": "cmd", "role": "distractor", "misconception": "format je příkaz ze světa DOS/Windows, v Linuxu se používá mkfs." },
+        { "id": "b4", "text": "/dev/sda1", "type": "arg", "role": "distractor", "misconception": "Pozor! Na sda1 je systémový boot oddíl!" },
+        { "id": "b5", "text": "-f", "type": "flag", "role": "distractor" }
+      ],
+      "solutions": ["mkfs.ext4 /dev/sdb1"],
+      "hints": [
+        "Příkaz pro vytvoření filesystému ext4 je mkfs.ext4.",
+        "Cílový oddíl je /dev/sdb1.",
+        "mkfs.ext4 /dev/sdb1"
+      ],
+      "explanation": "mkfs.ext4 zapíše na oddíl /dev/sdb1 novou tabulku inodů a žurnál.",
+      "errorRules": [
+        { "when": "usesBlock:format", "message": "Příkaz 'format' v Linuxu neexistuje, použijte 'mkfs.ext4'." },
+        { "when": "usesBlock:/dev/sda1", "message": "Kritická chyba: formátujete systémový oddíl sda1! Použijte sdb1." }
+      ],
+      "safety": "destructive",
+      "safetyQuiz": {
+        "question": "Co přesně udělá spuštění příkazu mkfs.ext4 /dev/sdb1?",
+        "options": [
+          "Nenávratně smaže všechna data na oddílu sdb1 a vytvoří čistý souborový systém ext4.",
+          "Pouze zkontroluje integritu souborů a opraví chybné bloky bez smazání dat.",
+          "Vytvoří komprimovaný archiv se zálohou disku."
+        ],
+        "correctIndex": 0
+      }
+    },
+    {
+      "id": "disk-10",
+      "mode": "builder",
+      "difficulty": 4,
+      "title": "Nulování začátku disku (dd)",
+      "brief": "Přepište prvních 100 bloků disku /dev/sdb nulami ze zařízení /dev/zero.",
+      "concept": "dd kopíruje surové bajty. Chyba v parametru 'of=' může zničit celý systém.",
+      "blocks": [
+        { "id": "b1", "text": "dd", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "if=/dev/zero", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "of=/dev/sdb", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "count=100", "type": "arg", "role": "required" },
+        { "id": "b5", "text": "of=/dev/sda", "type": "arg", "role": "distractor", "misconception": "sda je hlavní disk operačního systému!" },
+        { "id": "b6", "text": "cp", "type": "cmd", "role": "distractor" }
+      ],
+      "solutions": [
+        "dd if=/dev/zero of=/dev/sdb count=100"
+      ],
+      "hints": [
+        "Nástroj pro přímý zápis na blokové zařízení je dd.",
+        "if = input file, of = output file, count = počet bloků.",
+        "dd if=/dev/zero of=/dev/sdb count=100"
+      ],
+      "explanation": "dd zapíše 100 nulových bloků na začátek disku /dev/sdb, čímž spolehlivě smaže tabulku oddílů (MBR/GPT).",
+      "errorRules": [
+        { "when": "usesBlock:of=/dev/sda", "message": "POZOR! Zápis do /dev/sda by zničil běžící operační systém! Použijte /dev/sdb." }
+      ],
+      "safety": "destructive",
+      "safetyQuiz": {
+        "question": "Proč je příkaz dd if=/dev/zero of=/dev/sdb nebezpečný?",
+        "options": [
+          "Přímo přepisuje fyzické sektory disku sdb nulami bez možnosti vrácení změn.",
+          "Pouze vytvoří prázdný virtuální obraz v paměti RAM.",
+          "Příkaz pouze vygeneruje šifrovací klíč a uloží jej do /dev/zero."
+        ],
+        "correctIndex": 0
+      }
+    },
+    {
+      "id": "disk-11",
+      "mode": "builder",
+      "difficulty": 3,
+      "title": "Parametry svazku ext4 (tune2fs)",
+      "brief": "Vypište podrobné informace o parametrech a nastavení souborového systému /dev/sdb1.",
+      "concept": "tune2fs -l zobrazí počet bloků, inodů, čas poslední kontroly fsck a parametry ext4.",
+      "blocks": [
+        { "id": "b1", "text": "tune2fs", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "-l", "type": "flag", "role": "required" },
+        { "id": "b3", "text": "/dev/sdb1", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "fsck", "type": "cmd", "role": "distractor" },
+        { "id": "b5", "text": "-c", "type": "flag", "role": "distractor" }
+      ],
+      "solutions": ["tune2fs -l /dev/sdb1"],
+      "hints": [
+        "Příkaz pro ladění a zjištění vlastností ext filesystémů je tune2fs.",
+        "tune2fs -l /dev/sdb1"
+      ],
+      "explanation": "tune2fs -l vypíše metadata ext4 (stav svazku, velikost bloku, rezervované bloky pro root).",
+      "safety": "safe"
+    },
+    {
+      "id": "disk-12",
+      "mode": "builder",
+      "difficulty": 3,
+      "title": "Kontrola konfigurace fstab",
+      "brief": "Ověřte v souboru /etc/fstab řádek konfigurující automatické připojení pro /mnt/data.",
+      "concept": "/etc/fstab obsahuje konfiguraci trvalého připojení disků při startu systému.",
+      "dataset": "fstab.txt",
+      "blocks": [
+        { "id": "b1", "text": "grep", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "/mnt/data", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "/etc/fstab", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "cat", "type": "cmd", "role": "optional" },
+        { "id": "b5", "text": "|", "type": "op", "role": "optional" },
+        { "id": "b6", "text": "find", "type": "cmd", "role": "distractor" },
+        { "id": "b7", "text": "-v", "type": "flag", "role": "distractor" }
+      ],
+      "solutions": [
+        "grep /mnt/data /etc/fstab",
+        "cat /etc/fstab | grep /mnt/data"
+      ],
+      "hints": [
+        "Hledáte text /mnt/data v konfiguračním souboru /etc/fstab.",
+        "grep /mnt/data /etc/fstab"
+      ],
+      "explanation": "Příkaz ověří, zda má /mnt/data správně zapsané parametry v /etc/fstab pro automatický mount.",
+      "safety": "safe"
+    }
+  ]
+}

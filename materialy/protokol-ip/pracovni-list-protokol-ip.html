@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pracovní list — Protokol IP (L3)</title>
+  <style>
+    :root {
+      --bg: #f3f6fa;
+      --surface: #ffffff;
+      --ink: #0f172a;
+      --muted: #334155;
+      --border: #cbd5e1;
+      --net: #0c5c55;
+      --net-soft: #e6f4f1;
+      --brand: #0f568f;
+      --brand-soft: #e8f2fa;
+      --brand-border: #7cb6e6;
+      --error: #991b1b;
+    }
+
+    * { box-sizing: border-box; }
+
+    ::selection {
+      background: var(--brand-soft);
+      color: var(--ink);
+    }
+
+    body {
+      margin: 0;
+      padding: 20px 14px;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.48;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .page {
+      max-width: 900px;
+      margin: 0 auto 24px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 28px 34px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+    }
+
+    header.sheet-header {
+      border-bottom: 2px solid var(--net);
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      font-size: 23px;
+      line-height: 1.2;
+      margin: 0 0 4px;
+      color: var(--ink);
+      letter-spacing: -0.015em;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--muted);
+      margin: 0 0 12px;
+    }
+
+    .student-bar {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr;
+      gap: 12px;
+      font-size: 13px;
+    }
+
+    .field {
+      border-bottom: 1px solid #64748b;
+      padding-bottom: 3px;
+      color: var(--muted);
+    }
+
+    h2 {
+      font-size: 16.5px;
+      line-height: 1.25;
+      margin: 20px 0 9px;
+      padding: 0 0 5px;
+      border-bottom: 2px solid var(--net);
+      color: var(--net);
+    }
+
+    h3 {
+      font-size: 14px;
+      margin: 12px 0 6px;
+      color: var(--ink);
+    }
+
+    p { margin: 0 0 7px; }
+    ol, ul { margin: 4px 0 8px; padding-left: 20px; }
+    li { margin-bottom: 4px; }
+
+    code {
+      font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-variant-numeric: tabular-nums;
+      font-size: 0.9em;
+      background: #eef2f6;
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: var(--ink);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 6px 0 12px;
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    th, td {
+      border: 1px solid var(--border);
+      padding: 6px 7px;
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    th {
+      background: #f1f5f9;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    /* Prostorné buňky pro ruční zápis delších rozsahů v Úloze 2b při tisku na A4 */
+    table.subnet-table {
+      table-layout: fixed;
+    }
+
+    table.subnet-table tbody td {
+      height: 42px;
+      padding: 8px 6px;
+    }
+
+    .write-line {
+      border-bottom: 1px dashed #64748b;
+      height: 24px;
+      margin: 3px 0 8px;
+    }
+
+    .scenario {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      background: #f8fafc;
+    }
+
+    .chain {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 8px 0 10px;
+      font-weight: 600;
+    }
+
+    .chain-box {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 12px;
+      background: #ffffff;
+      min-width: 130px;
+      text-align: center;
+    }
+
+    /* Klíč pro učitele — bez border-accent-on-rounded a bez side-tab */
+    .teacher-key {
+      border-color: var(--brand-border);
+    }
+
+    .teacher-key header.sheet-header {
+      border-bottom-color: var(--brand);
+      background: var(--brand-soft);
+      margin: -28px -34px 16px;
+      padding: 18px 34px 14px;
+      border-radius: 9px 9px 0 0;
+    }
+
+    .teacher-key h1 {
+      color: var(--brand);
+    }
+
+    .teacher-key h2 {
+      border-bottom-color: var(--brand);
+      color: var(--brand);
+    }
+
+    .scoring-box {
+      border: 1.5px solid var(--brand-border);
+      background: var(--brand-soft);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+      color: var(--ink);
+    }
+
+    .err-note {
+      color: var(--error);
+      font-style: italic;
+    }
+
+    .key-table td:nth-child(6),
+    .key-table td:nth-child(1),
+    .key-table td:nth-child(2),
+    .key-table td:nth-child(3),
+    .key-table td:nth-child(4),
+    .key-table td:nth-child(7) {
+      white-space: nowrap;
+    }
+
+    @media print {
+      body { background: #ffffff; padding: 0; font-size: 12.1px; line-height: 1.38; }
+      .page { border: none; box-shadow: none; padding: 7mm 10mm; max-width: none; margin: 0; }
+      header.sheet-header { padding-bottom: 8px; margin-bottom: 10px; }
+      h1 { font-size: 20px; }
+      .subtitle { margin-bottom: 8px; }
+      h2 { margin: 12px 0 6px; padding-bottom: 3px; font-size: 15px; break-after: avoid; }
+      h3 { margin: 8px 0 4px; font-size: 13px; break-after: avoid; }
+      p, ul, ol { margin: 3px 0 6px; }
+      li { margin-bottom: 2px; }
+      table { font-size: 12px; margin: 4px 0 8px; }
+      th, td { padding: 4px 6px; }
+      table.subnet-table tbody td { height: 39px; padding: 6px 5px; }
+      .write-line { height: 19px; margin: 2px 0 5px; }
+      .scenario { padding: 7px 10px; margin-bottom: 6px; }
+      .teacher-key { page-break-before: always; border: none; }
+      .teacher-key header.sheet-header { margin: 0 0 10px; padding: 8px 12px; border-radius: 0; }
+      .teacher-key h2 { margin: 10px 0 5px; }
+      .scoring-box { padding: 7px 10px; margin-bottom: 8px; font-size: 12px; }
+      .scenario, table, .scoring-box { break-inside: avoid; }
+    }
+
+    @media (max-width: 680px) {
+      .student-bar { grid-template-columns: 1fr; }
+      table.subnet-table { table-layout: auto; }
+    }
+  </style>
+</head>
+<body>
+  <article class="page">
+    <header class="sheet-header">
+      <h1>Pracovní list: Protokol IP — adresace, NAT, IPv6 a diagnostika</h1>
+      <p class="subtitle">VOŠ a SPŠE Františka Křižíka · Počítačové sítě (2. ročník IT) · Cíle C1–C8 · Dotace: 2 × 45 min</p>
+      <div class="student-bar">
+        <div class="field">Jméno a příjmení:</div>
+        <div class="field">Třída / Datum:</div>
+        <div class="field">Hodnocení: &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; / 50 b</div>
+      </div>
+    </header>
+
+    <h2>Úloha 1: Rozcvička — třídění IPv4 a hierarchie přidělování (10 b)</h2>
+    <h3>1a) Roztřiď IPv4 adresy (C2 · 6 b)</h3>
+    <p>Ke každé adrese zapiš kategorii: <strong>Veřejná IP</strong>, <strong>Privátní IP (RFC 1918)</strong> nebo <strong>Diagnostická (Loopback / APIPA)</strong>.</p>
+    <table>
+      <thead>
+        <tr><th style="width:32px;">#</th><th style="width:155px;">IPv4 adresa</th><th style="width:205px;">Kategorie</th><th>Poznámka (rozsah RFC 1918 / účel)</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>1</td><td><code>10.250.0.1</code></td><td></td><td></td></tr>
+        <tr><td>2</td><td><code>172.15.1.1</code></td><td></td><td></td></tr>
+        <tr><td>3</td><td><code>172.31.255.10</code></td><td></td><td></td></tr>
+        <tr><td>4</td><td><code>172.32.0.1</code></td><td></td><td></td></tr>
+        <tr><td>5</td><td><code>192.168.88.1</code></td><td></td><td></td></tr>
+        <tr><td>6</td><td><code>192.169.1.5</code></td><td></td><td></td></tr>
+        <tr><td>7</td><td><code>169.254.12.3</code></td><td></td><td></td></tr>
+        <tr><td>8</td><td><code>127.0.0.1</code></td><td></td><td></td></tr>
+      </tbody>
+    </table>
+
+    <h3>1b) Hierarchie přidělování veřejných IP (C1 · 4 b)</h3>
+    <div class="chain">
+      <div class="chain-box">&nbsp;</div><span>→</span>
+      <div class="chain-box">&nbsp;</div><span>→</span>
+      <div class="chain-box">LIR / ISP</div><span>→</span>
+      <div class="chain-box">Koncová firma</div>
+    </div>
+    <p>Přiřaď správný RIR (<code>RIPE NCC</code>, <code>ARIN</code>, <code>APNIC</code>): Evropa a ČR: __________________ | Severní Amerika: __________________ | Asie a Pacifik: __________________</p>
+
+    <h2>Úloha 2: Laboratoř IPv6 a adresace IPv4 podsítí (20 b)</h2>
+    <h3>2a) Zkracování a rozbalování IPv6 (C4 · 6 b)</h3>
+    <ol>
+      <li><strong>Zkrať:</strong> <code>2001:0db8:0000:0000:0000:0040:0000:0001</code><div class="write-line"></div></li>
+      <li><strong>Zkrať:</strong> <code>fe80:0000:0000:0000:020c:29ff:fe10:00a0</code><div class="write-line"></div></li>
+      <li><strong>Rozbal do plného 32znakového hexadecimálního zápisu:</strong> <code>2001:db8:a::1:0:80</code><div class="write-line"></div></li>
+    </ol>
+
+    <h3>2b) Adresní tabulka podsítí IPv4 (C5, C6 · 14 b)</h3>
+    <table class="subnet-table">
+      <colgroup>
+        <col style="width:19%;" />
+        <col style="width:13%;" />
+        <col style="width:13%;" />
+        <col style="width:13%;" />
+        <col style="width:22%;" />
+        <col style="width:9%;" />
+        <col style="width:11%;" />
+      </colgroup>
+      <thead>
+        <tr>
+          <th>Zadaná IP / CIDR</th>
+          <th>Maska podsítě</th>
+          <th>Network ID</th>
+          <th>Broadcast</th>
+          <th>1. – poslední host</th>
+          <th>Počet (2ⁿ−2)</th>
+          <th>Default GW</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><code>192.168.50.100/24</code></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+        <tr><td><code>10.0.0.5/8</code></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+        <tr><td><code>172.16.4.255/16</code></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+        <tr><td><code>192.168.12.0/16</code></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      </tbody>
+    </table>
+    <p><strong>Kontrolní otázka:</strong> Jsou adresy <code>172.16.4.255/16</code> a <code>192.168.12.0/16</code> platnými adresami hostů? <strong>ANO / NE</strong> — zdůvodni:</p>
+    <div class="write-line"></div>
+
+    <h2>Úloha 3: Mise „Síťový doktor“: diagnostika chyb (C7, C8 · 16 b)</h2>
+    <div class="scenario">
+      <strong>Scénář A (Kolize s hraniční adresou):</strong> Stanice má staticky <code>IP: 192.168.15.255</code>, <code>Maska: 255.255.255.0</code>, <code>GW: 192.168.15.1</code>. Síť nefunguje.
+      <p style="margin-top:6px;">Příčina:</p><div class="write-line"></div>
+      <p>Oprava:</p><div class="write-line"></div>
+    </div>
+    <div class="scenario">
+      <strong>Scénář B (Nedosažitelná brána):</strong> Výpis <code>ipconfig</code>: <code>IP: 192.168.10.25</code>, <code>Maska: 255.255.255.0</code>, <code>GW: 192.168.11.1</code>. Lokální tiskárna (<code>.10.50</code>) funguje, internet nejde.
+      <p style="margin-top:6px;">Příčina:</p><div class="write-line"></div>
+      <p>Oprava:</p><div class="write-line"></div>
+    </div>
+    <div class="scenario">
+      <strong>Scénář C (Nesoulad masek):</strong> Na jednom switchi jsou <strong>PC1</strong> (<code>172.16.1.10/24</code>) a <strong>PC2</strong> (<code>172.16.2.10/16</code>). Proč si přímo neodpoví na <code>ping</code>?
+      <p style="margin-top:6px;">Příčina:</p><div class="write-line"></div>
+      <p>Oprava:</p><div class="write-line"></div>
+    </div>
+    <div class="scenario">
+      <strong>Scénář D (Past jménem CGNAT):</strong> Student nastavil <em>port forwarding</em> pro herní server, ale z internetu se nikdo nepřipojí. Na WAN portu routeru má <code>100.64.25.18</code>, zatímco web <code>mojeip.cz</code> ukazuje <code>85.71.120.14</code>.
+      <p style="margin-top:6px;">Příčina:</p><div class="write-line"></div>
+      <p>Návrh řešení (alespoň 2 možnosti):</p><div class="write-line"></div>
+    </div>
+
+    <h2>Formativní Exit Ticket (závěr 2. hodiny · 4 b)</h2>
+    <ol>
+      <li>Pro <code>172.20.8.15/16</code> urči: Network ID: ____________________ | Broadcast: ____________________</li>
+      <li>Zkrať IPv6 adresu <code>2001:0db8:0000:0000:0010:0000:0000:0005</code>: ____________________________________</li>
+      <li>Co znamená, když v <code>ipconfig</code> vidíš adresu <code>169.254.44.12</code>? ____________________________________</li>
+    </ol>
+  </article>
+
+  <!-- Samostatná tisková strana pro učitele -->
+  <article class="page teacher-key">
+    <header class="sheet-header">
+      <h1>Klíč správných řešení + typické žákovské chyby</h1>
+      <p class="subtitle" style="margin-bottom:0;">Materiál pro vyučujícího / Peer-Assessment · Celkem 50 bodů</p>
+    </header>
+
+    <div class="scoring-box">
+      <strong>Rozpis bodování (celkem 50 b):</strong>
+      Úloha 1a = <strong>6 b</strong> (<code>0,75 b/položka</code>: 0,25 b kategorie + 0,5 b rozsah/účel) ·
+      Úloha 1b = <strong>4 b</strong> (<code>1 b</code> za každou doplněnou část řetězce [IANA, RIPE NCC] + <code>2 b</code> za trojici RIR) ·
+      Úloha 2a = <strong>6 b</strong> (<code>2 b/adresa</code>) ·
+      Úloha 2b = <strong>14 b</strong> (<code>3 b/řádek</code> [0,5 b/pole] + <code>2 b</code> kontrolní otázka) ·
+      Úloha 3 = <strong>16 b</strong> (<code>4 b/scénář</code>: 2 b příčina + 2 b oprava) ·
+      Exit Ticket = <strong>4 b</strong> (<code>Q1 = 2 b</code>, <code>Q2 = 1 b</code>, <code>Q3 = 1 b</code>).
+    </div>
+
+    <h2>Úloha 1: Řešení (10 b)</h2>
+    <p><strong>1a) <em>(6 b: 0,75 b/položka)</em>:</strong> 1: <strong>Privátní</strong> (<code>10.0.0.0/8</code>) · 2: <strong>Veřejná</strong> (<span class="err-note">chyba: „celá 172 je privátní“, RFC 1918 je až 172.16–31</span>) · 3: <strong>Privátní</strong> (<code>172.16.0.0/12</code>) · 4: <strong>Veřejná</strong> (nad <code>172.31</code>) · 5: <strong>Privátní</strong> (<code>192.168.0.0/16</code>) · 6: <strong>Veřejná</strong> (<span class="err-note">chyták 169 místo 168</span>) · 7: <strong>Diagnostická APIPA</strong> (<code>169.254.0.0/16</code>, selhalo DHCP) · 8: <strong>Diagnostická Loopback</strong> (<code>127.0.0.0/8</code>, <code>localhost</code>).</p>
+    <p><strong>1b) <em>(4 b: 2× 1 b řetězec + 2 b trojice RIR)</em>:</strong> Řetězec: <strong>IANA</strong> (1 b) → <strong>RIPE NCC</strong> (1 b) → LIR/ISP → Koncová firma. Trojice RIR (2 b): Evropa/ČR = <strong>RIPE NCC</strong>, S. Amerika = <strong>ARIN</strong>, Asie/Pacifik = <strong>APNIC</strong>.</p>
+
+    <h2>Úloha 2: Řešení (20 b)</h2>
+    <p><strong>2a) IPv6 <em>(6 b: 3× 2 b)</em>:</strong></p>
+    <ol>
+      <li><code>2001:db8::40:0:1</code>: delší blok 3 nul se nahradí <code>::</code>, druhý blok zůstává <code>:0:</code>. <span class="err-note">Chyba: dvě <code>::</code> nebo smazání koncové nuly z <code>0040</code>.</span></li>
+      <li><code>fe80::20c:29ff:fe10:a0</code>: koncová nula v <code>a0</code> zůstává.</li>
+      <li><code>2001:0db8:000a:0000:0000:0001:0000:0080</code>: 3 skupiny před a 3 za <code>::</code> → doplněny 2 nulové skupiny.</li>
+    </ol>
+    <p><strong>2b) Adresní tabulka <em>(12 b: 4× 3 b za řádek + 2 b kontrolní otázka)</em>:</strong></p>
+    <table class="key-table">
+      <thead>
+        <tr><th>Zadaná IP</th><th>Maska</th><th>Network ID</th><th>Broadcast</th><th>1. – poslední host</th><th>Počet</th><th>GW (příklad)</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>192.168.50.100/24</code></td><td><code>255.255.255.0</code></td><td><code>192.168.50.0</code></td><td><code>192.168.50.255</code></td><td><code>192.168.50.1 – .254</code></td><td><code>254</code></td><td><code>192.168.50.1</code></td></tr>
+        <tr><td><code>10.0.0.5/8</code></td><td><code>255.0.0.0</code></td><td><code>10.0.0.0</code></td><td><code>10.255.255.255</code></td><td><code>10.0.0.1 – 10.255.255.254</code></td><td><code>16 777 214</code></td><td><code>10.0.0.1</code></td></tr>
+        <tr><td><code>172.16.4.255/16</code></td><td><code>255.255.0.0</code></td><td><code>172.16.0.0</code></td><td><code>172.16.255.255</code></td><td><code>172.16.0.1 – 172.16.255.254</code></td><td><code>65 534</code></td><td><code>172.16.0.1</code></td></tr>
+        <tr><td><code>192.168.12.0/16</code></td><td><code>255.255.0.0</code></td><td><code>192.168.0.0</code></td><td><code>192.168.255.255</code></td><td><code>192.168.0.1 – 192.168.255.254</code></td><td><code>65 534</code></td><td><code>192.168.0.1</code></td></tr>
+      </tbody>
+    </table>
+    <p><strong>Kontrolní otázka <em>(2 b)</em>:</strong> <strong>ANO</strong>: u <code>/16</code> tvoří hostovou část poslední dva oktety, takže <code>.4.255</code> ani <code>.12.0</code> nejsou hranicí sítě.</p>
+
+    <h2>Úloha 3 („Síťový doktor“, 16 b) &amp; Exit Ticket (4 b): Řešení</h2>
+    <ul>
+      <li><strong>Scénář A <em>(4 b)</em>:</strong> <code>192.168.15.255</code> je při <code>/24</code> Broadcast. <em>Oprava:</em> libovolná adresa <code>192.168.15.2–.254</code>.</li>
+      <li><strong>Scénář B <em>(4 b)</em>:</strong> GW <code>192.168.11.1</code> leží mimo podsíť <code>192.168.10.0/24</code> (lokální tiskárna jde přes switch přímo). <em>Oprava:</em> GW ve stejné podsíti (např. <code>192.168.10.1</code>). <span class="err-note">Chyba: zadání 8.8.8.8 jako GW.</span></li>
+      <li><strong>Scénář C <em>(4 b)</em>:</strong> PC2 (<code>/16</code>) považuje PC1 za lokální (ARP), ale PC1 (<code>/24</code>) vidí PC2 v jiné síti a posílá odpověď na GW. <em>Oprava:</em> sjednotit masky (např. obě <code>/16</code> nebo obě v <code>172.16.1.0/24</code>).</li>
+      <li><strong>Scénář D <em>(4 b)</em>:</strong> Rozsah <code>100.64.0.0/10</code> znamená <strong>CGNAT</strong> u operátora (dvojitý NAT blokuje příchozí spojení). <em>Řešení:</em> veřejná IPv4 od ISP, nasazení přes <strong>IPv6 (Dual-Stack)</strong>, nebo reverzní tunel / VPN (WireGuard, Tailscale).</li>
+    </ul>
+    <p><strong>Exit Ticket <em>(4 b: Q1 = 2 b, Q2 = 1 b, Q3 = 1 b)</em>:</strong> 1) Network ID <code>172.20.0.0</code>, Broadcast <code>172.20.255.255</code> <em>(2 b)</em> · 2) <strong><code>2001:db8::10:0:0:5</code></strong> <em>(preferováno dle RFC 5952)</em> i <strong><code>2001:db8:0:0:10::5</code></strong> <em>(rovněž technicky platné při základních pravidlech)</em> <em>(1 b)</em> · 3) APIPA: selhalo přidělení adresy z DHCP serveru <em>(1 b)</em>.</p>
+  </article>
+</body>
+</html>

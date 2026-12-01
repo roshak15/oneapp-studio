@@ -1,0 +1,308 @@
+{
+  "$schema": "../../schema/pack.schema.json",
+  "packId": "log-forge",
+  "title": "Log Forge — Analýza logů",
+  "subtitle": "Pipelines, grep, cut, awk, sort, uniq, head, column",
+  "lang": "cs",
+  "author": "Filip Hanel",
+  "version": "1.0.0",
+  "estimatedMinutes": 12,
+  "tags": ["linux", "cli", "pipeline", "logforge", "logs"],
+  "datasets": {
+    "access.log": {
+      "type": "text",
+      "lines": [
+        "10.0.0.5 - - [12/Sep/2026:09:14:02] \"GET /index.html\" 200 512",
+        "10.0.0.8 - - [12/Sep/2026:09:14:05] \"GET /admin\" 404 199",
+        "10.0.0.5 - - [12/Sep/2026:09:14:09] \"GET /kurz\" 404 199",
+        "10.0.0.12 - - [12/Sep/2026:09:15:10] \"POST /login\" 500 320",
+        "10.0.0.8 - - [12/Sep/2026:09:15:22] \"GET /favicon.ico\" 200 1200",
+        "10.0.0.8 - - [12/Sep/2026:09:15:28] \"GET /robots.txt\" 404 199",
+        "10.0.0.8 - - [12/Sep/2026:09:15:35] \"GET /secret\" 404 199",
+        "10.0.0.5 - - [12/Sep/2026:09:15:40] \"GET /login\" 200 680"
+      ]
+    },
+    "auth.log": {
+      "type": "text",
+      "lines": [
+        "Sep 12 10:00:01 server sshd[1234]: Failed password for admin from 192.168.1.50 port 45222 ssh2",
+        "Sep 12 10:00:05 server sshd[1235]: Failed password for admin from 192.168.1.50 port 45224 ssh2",
+        "Sep 12 10:00:10 server sshd[1236]: Failed password for root from 192.168.1.50 port 45226 ssh2",
+        "Sep 12 10:01:15 server sshd[1238]: Accepted publickey for student from 10.0.0.5 port 51230 ssh2",
+        "Sep 12 10:02:01 server sshd[1240]: Failed password for root from 192.168.1.99 port 33410 ssh2",
+        "Sep 12 10:03:00 server sshd[1242]: Invalid user test from 192.168.1.88 port 41200 ssh2"
+      ]
+    },
+    "journalctl.log": {
+      "type": "text",
+      "lines": [
+        "Sep 12 09:00:01 debian systemd[1]: Starting Daily apt download activities...",
+        "Sep 12 09:01:15 debian nginx[820]: [error] connect() failed (111: Connection refused)",
+        "Sep 12 09:01:20 debian nginx[820]: [error] open() /var/www/missing failed",
+        "Sep 12 09:02:11 debian postgresql[905]: [error] connection timeout from client",
+        "Sep 12 09:02:15 debian cron[410]: (root) CMD (test -x /usr/sbin/anacron)",
+        "Sep 12 09:03:00 debian systemd[1]: pam_unix(systemd-user:session): session opened"
+      ]
+    },
+    "dirty.csv": {
+      "type": "csv",
+      "lines": [
+        "id,name,role,department",
+        "101,Jan,Admin,IT",
+        "102,Eva,Developer,Dev",
+        "103,Adam,Tester,QA"
+      ]
+    }
+  },
+  "tasks": [
+    {
+      "id": "forge-01",
+      "mode": "logforge",
+      "difficulty": 3,
+      "title": "Top 2 IP adresy s chybou 404",
+      "brief": "Ze surového access.log vytvořte žebříček IP adres podle četnosti chyb 404.",
+      "dataset": "access.log",
+      "targetPreview": [
+        "      3 10.0.0.8",
+        "      1 10.0.0.5"
+      ],
+      "blocks": [
+        { "id": "c1", "text": "grep 404", "type": "cmd", "role": "required" },
+        { "id": "c2", "text": "awk '{print $1}'", "type": "cmd", "role": "required" },
+        { "id": "c3", "text": "sort", "type": "cmd", "role": "required" },
+        { "id": "c4", "text": "uniq -c", "type": "cmd", "role": "required" },
+        { "id": "c5", "text": "sort -rn", "type": "cmd", "role": "required" },
+        { "id": "c6", "text": "head -2", "type": "cmd", "role": "required" },
+        { "id": "c7", "text": "cut -d' ' -f7", "type": "cmd", "role": "distractor" },
+        { "id": "c8", "text": "uniq", "type": "cmd", "role": "distractor", "misconception": "uniq bez -c nespočítá četnosti." },
+        { "id": "c9", "text": "wc -l", "type": "cmd", "role": "distractor" },
+        { "id": "c10", "text": "|", "type": "op", "role": "connector", "auto": true }
+      ],
+      "referenceSolution": "grep 404 | awk '{print $1}' | sort | uniq -c | sort -rn | head -2",
+      "gradeBy": "output",
+      "explanation": "Klasický analytický postup: filtr 404 -> extrakce IP -> řazení -> sloučení s počtem -> sestupné seřazení -> oříznutí top 2."
+    },
+    {
+      "id": "forge-02",
+      "mode": "logforge",
+      "difficulty": 3,
+      "title": "IP adresy neúspěšných přihlášení SSH",
+      "brief": "Z auth.log vyfiltrujte neúspěšná přihlášení a seřaďte útočící IP adresy dle počtu pokusů.",
+      "dataset": "auth.log",
+      "targetPreview": [
+        "      3 192.168.1.50",
+        "      1 192.168.1.99"
+      ],
+      "blocks": [
+        { "id": "c1", "text": "grep 'Failed password'", "type": "cmd", "role": "required" },
+        { "id": "c2", "text": "awk '{print $11}'", "type": "cmd", "role": "required" },
+        { "id": "c3", "text": "sort", "type": "cmd", "role": "required" },
+        { "id": "c4", "text": "uniq -c", "type": "cmd", "role": "required" },
+        { "id": "c5", "text": "sort -rn", "type": "cmd", "role": "required" },
+        { "id": "c6", "text": "grep 'Accepted'", "type": "cmd", "role": "distractor" },
+        { "id": "c7", "text": "awk '{print $1}'", "type": "cmd", "role": "distractor" },
+        { "id": "c8", "text": "|", "type": "op", "role": "connector", "auto": true }
+      ],
+      "referenceSolution": "grep 'Failed password' | awk '{print $11}' | sort | uniq -c | sort -rn",
+      "gradeBy": "output",
+      "explanation": "Vyhledání 'Failed password' vybere jen selhání, 11. sloupec je IP adresa útočníka."
+    },
+    {
+      "id": "forge-03",
+      "mode": "logforge",
+      "difficulty": 3,
+      "title": "Chybující služby v journalctl",
+      "brief": "Najděte řádky s chybou 'error' a vypište název služby seřazený podle počtu chyb.",
+      "dataset": "journalctl.log",
+      "targetPreview": [
+        "      2 nginx",
+        "      1 postgresql"
+      ],
+      "blocks": [
+        { "id": "c1", "text": "grep error", "type": "cmd", "role": "required" },
+        { "id": "c2", "text": "awk '{print $5}'", "type": "cmd", "role": "required" },
+        { "id": "c3", "text": "cut -d'[' -f1", "type": "cmd", "role": "required" },
+        { "id": "c4", "text": "sort", "type": "cmd", "role": "required" },
+        { "id": "c5", "text": "uniq -c", "type": "cmd", "role": "required" },
+        { "id": "c6", "text": "sort -rn", "type": "cmd", "role": "required" },
+        { "id": "c7", "text": "grep -v error", "type": "cmd", "role": "distractor" },
+        { "id": "c8", "text": "awk '{print $1}'", "type": "cmd", "role": "distractor" },
+        { "id": "c9", "text": "uniq", "type": "cmd", "role": "distractor" },
+        { "id": "c10", "text": "|", "type": "op", "role": "connector", "auto": true }
+      ],
+      "referenceSolution": "grep error | awk '{print $5}' | cut -d'[' -f1 | sort | uniq -c | sort -rn",
+      "gradeBy": "output",
+      "explanation": "Pátý sloupec obsahuje 'nginx[820]:', cut -d'[' -f1 odřízne PID a ponechá čistý název služby."
+    },
+    {
+      "id": "forge-04",
+      "mode": "logforge",
+      "difficulty": 2,
+      "title": "CSV do tabulky jmen a oddělení",
+      "brief": "Z dirty.csv vyberte sloupce jméno (2) a oddělení (4) bez hlavičky a zarovnejte do tabulky.",
+      "dataset": "dirty.csv",
+      "targetPreview": [
+        "Jan   IT",
+        "Eva   Dev",
+        "Adam  QA"
+      ],
+      "blocks": [
+        { "id": "c1", "text": "tail -n +2", "type": "cmd", "role": "required" },
+        { "id": "c2", "text": "cut -d, -f2,4", "type": "cmd", "role": "required" },
+        { "id": "c3", "text": "tr ',' ' '", "type": "cmd", "role": "required" },
+        { "id": "c4", "text": "column -t", "type": "cmd", "role": "required" },
+        { "id": "c5", "text": "head -1", "type": "cmd", "role": "distractor" },
+        { "id": "c6", "text": "cut -d, -f1", "type": "cmd", "role": "distractor" },
+        { "id": "c7", "text": "sort -n", "type": "cmd", "role": "distractor" },
+        { "id": "c8", "text": "|", "type": "op", "role": "connector", "auto": true }
+      ],
+      "referenceSolution": "tail -n +2 | cut -d, -f2,4 | tr ',' ' ' | column -t",
+      "gradeBy": "output",
+      "explanation": "tail -n +2 přeskočí hlavičku CSV, cut vybere požadované sloupce a column -t zarovná do tabulky."
+    },
+    {
+      "id": "forge-05",
+      "mode": "logforge",
+      "difficulty": 2,
+      "title": "Počet unikátních IP adres v logu",
+      "brief": "Spočítejte, kolik zcela unikátních IP adres navštívilo web v access.log.",
+      "dataset": "access.log",
+      "targetPreview": [
+        "3"
+      ],
+      "blocks": [
+        { "id": "c1", "text": "awk '{print $1}'", "type": "cmd", "role": "required" },
+        { "id": "c2", "text": "sort -u", "type": "cmd", "role": "required" },
+        { "id": "c3", "text": "wc -l", "type": "cmd", "role": "required" },
+        { "id": "c4", "text": "uniq -c", "type": "cmd", "role": "distractor" },
+        { "id": "c5", "text": "head -1", "type": "cmd", "role": "distractor" },
+        { "id": "c6", "text": "|", "type": "op", "role": "connector", "auto": true }
+      ],
+      "referenceSolution": "awk '{print $1}' | sort -u | wc -l",
+      "gradeBy": "output",
+      "explanation": "Extrahujeme 1. sloupec, sort -u ponechá unikátní IP a wc -l spočítá jejich celkový počet."
+    },
+    {
+      "id": "forge-06",
+      "mode": "logforge",
+      "difficulty": 3,
+      "title": "Četnost HTTP stavových kódů",
+      "brief": "Z access.log vyextrahujte návratové kódy (7. sloupec) a seřaďte je podle četnosti výskytu.",
+      "dataset": "access.log",
+      "targetPreview": [
+        "      4 404",
+        "      3 200",
+        "      1 500"
+      ],
+      "blocks": [
+        { "id": "c1", "text": "awk '{print $7}'", "type": "cmd", "role": "required" },
+        { "id": "c2", "text": "sort", "type": "cmd", "role": "required" },
+        { "id": "c3", "text": "uniq -c", "type": "cmd", "role": "required" },
+        { "id": "c4", "text": "sort -rn", "type": "cmd", "role": "required" },
+        { "id": "c5", "text": "awk '{print $1}'", "type": "cmd", "role": "distractor" },
+        { "id": "c6", "text": "head -1", "type": "cmd", "role": "distractor" },
+        { "id": "c7", "text": "|", "type": "op", "role": "connector", "auto": true }
+      ],
+      "referenceSolution": "awk '{print $7}' | sort | uniq -c | sort -rn",
+      "gradeBy": "output",
+      "explanation": "Sedmý sloupec odpovídá HTTP kódu. Řazení a uniq -c vytvoří statistiku zobrazení."
+    },
+    {
+      "id": "forge-07",
+      "mode": "logforge",
+      "difficulty": 3,
+      "title": "Filtrování úspěšných požadavků (HTTP 200)",
+      "brief": "Vyberte z access.log pouze IP adresy, které obdržely stavový kód 200.",
+      "dataset": "access.log",
+      "targetPreview": [
+        "10.0.0.5",
+        "10.0.0.5",
+        "10.0.0.8"
+      ],
+      "blocks": [
+        { "id": "c1", "text": "awk '$7 == \"200\" {print $1}'", "type": "cmd", "role": "required" },
+        { "id": "c2", "text": "sort", "type": "cmd", "role": "required" },
+        { "id": "c3", "text": "grep 404", "type": "cmd", "role": "distractor" },
+        { "id": "c4", "text": "wc -l", "type": "cmd", "role": "distractor" },
+        { "id": "c5", "text": "|", "type": "op", "role": "connector", "auto": true }
+      ],
+      "referenceSolution": "awk '$7 == \"200\" {print $1}' | sort",
+      "gradeBy": "output",
+      "explanation": "Podmínka v awk filtruje přímo sloupec se stavovým kódem a vypisuje odpovídající IP adresu."
+    },
+    {
+      "id": "forge-08",
+      "mode": "logforge",
+      "difficulty": 3,
+      "title": "Detekce neplatných uživatelských jmen v SSH",
+      "brief": "Z auth.log vyberte pokusy 'Invalid user' a zjistěte, jaká neexistující jména útočník zkoušel.",
+      "dataset": "auth.log",
+      "targetPreview": [
+        "test"
+      ],
+      "blocks": [
+        { "id": "c1", "text": "grep 'Invalid user'", "type": "cmd", "role": "required" },
+        { "id": "c2", "text": "awk '{print $8}'", "type": "cmd", "role": "required" },
+        { "id": "c3", "text": "sort -u", "type": "cmd", "role": "required" },
+        { "id": "c4", "text": "grep root", "type": "cmd", "role": "distractor" },
+        { "id": "c5", "text": "head -1", "type": "cmd", "role": "distractor" },
+        { "id": "c6", "text": "wc -l", "type": "cmd", "role": "distractor" },
+        { "id": "c7", "text": "|", "type": "op", "role": "connector", "auto": true }
+      ],
+      "referenceSolution": "grep 'Invalid user' | awk '{print $8}' | sort -u",
+      "gradeBy": "output",
+      "explanation": "Filtr vybere pokusy s neexistujícím uživatelem, osmý sloupec je zkoušené jméno (test)."
+    },
+    {
+      "id": "forge-09",
+      "mode": "logforge",
+      "difficulty": 3,
+      "title": "Extrakce HTTP metod z access.log",
+      "brief": "Získejte seznam použitých HTTP metod (GET, POST) a jejich četnost bez uvozovek.",
+      "dataset": "access.log",
+      "targetPreview": [
+        "      7 GET",
+        "      1 POST"
+      ],
+      "blocks": [
+        { "id": "c1", "text": "awk '{print $5}'", "type": "cmd", "role": "required" },
+        { "id": "c2", "text": "tr -d '\"'", "type": "cmd", "role": "required" },
+        { "id": "c3", "text": "sort", "type": "cmd", "role": "required" },
+        { "id": "c4", "text": "uniq -c", "type": "cmd", "role": "required" },
+        { "id": "c5", "text": "sort -rn", "type": "cmd", "role": "required" },
+        { "id": "c6", "text": "cut -d' ' -f1", "type": "cmd", "role": "distractor" },
+        { "id": "c7", "text": "head -2", "type": "cmd", "role": "distractor" },
+        { "id": "c8", "text": "wc -l", "type": "cmd", "role": "distractor" },
+        { "id": "c9", "text": "|", "type": "op", "role": "connector", "auto": true }
+      ],
+      "referenceSolution": "awk '{print $5}' | tr -d '\"' | sort | uniq -c | sort -rn",
+      "gradeBy": "output",
+      "explanation": "Pátý sloupec má tvar '\"GET'. Pomocí tr -d '\"' smažeme uvozovku a agregujeme četnosti."
+    },
+    {
+      "id": "forge-10",
+      "mode": "logforge",
+      "difficulty": 3,
+      "title": "Celkový přenesený objem dat (bajtů)",
+      "brief": "Z access.log vyextrahujte velikosti odpovědí (8. sloupec), seřaďte numericky sestupně a vezměte top 3.",
+      "dataset": "access.log",
+      "targetPreview": [
+        "1200",
+        "680",
+        "512"
+      ],
+      "blocks": [
+        { "id": "c1", "text": "awk '{print $8}'", "type": "cmd", "role": "required" },
+        { "id": "c2", "text": "sort -rn", "type": "cmd", "role": "required" },
+        { "id": "c3", "text": "head -3", "type": "cmd", "role": "required" },
+        { "id": "c4", "text": "sort", "type": "cmd", "role": "distractor", "misconception": "sort bez -n seřadí 680 před 1200!" },
+        { "id": "c5", "text": "tail -3", "type": "cmd", "role": "distractor" },
+        { "id": "c6", "text": "wc -l", "type": "cmd", "role": "distractor" },
+        { "id": "c7", "text": "|", "type": "op", "role": "connector", "auto": true }
+      ],
+      "referenceSolution": "awk '{print $8}' | sort -rn | head -3",
+      "gradeBy": "output",
+      "explanation": "sort -rn je klíčový pro správné číselné porovnání bajtů a výběr největších odpovědí."
+    }
+  ]
+}

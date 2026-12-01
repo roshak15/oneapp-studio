@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Production Build
+**/dist/
+dist/
+build/
+
+# Backups
+_zalohy/
+
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+*.pem
+
+# System & Tooling
+.DS_Store
+.firebase/
+.firebaserc.local
+.agents/
+.antigravity/
+
+# Logs & IDE
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+.vscode/
+.idea/
+*.sw?

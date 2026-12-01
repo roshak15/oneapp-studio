@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Studijní materiál — Protokol IP (Tahák síťaře)</title>
+  <style>
+    :root {
+      --bg: #f3f6fa;
+      --surface: #ffffff;
+      --ink: #0f172a;
+      --muted: #334155;
+      --border: #cbd5e1;
+      --net: #0c5c55;
+      --net-soft: #e6f4f1;
+      --net-border: #5ec2b6;
+      --brand: #0f568f;
+      --brand-soft: #e8f2fa;
+      --brand-border: #7cb6e6;
+      --warn: #853b09;
+      --warn-bg: #fef3c7;
+      --warn-border: #eab308;
+    }
+
+    * { box-sizing: border-box; }
+
+    ::selection {
+      background: var(--brand-soft);
+      color: var(--ink);
+    }
+
+    body {
+      margin: 0;
+      padding: 20px 14px;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.48;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .page {
+      max-width: 860px;
+      margin: 0 auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 28px 34px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+    }
+
+    header {
+      border-bottom: 2px solid var(--net);
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+    }
+
+    h1 {
+      font-size: 24px;
+      line-height: 1.2;
+      margin: 0 0 4px;
+      color: var(--ink);
+      letter-spacing: -0.015em;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: var(--muted);
+      margin: 0;
+    }
+
+    .meta {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--net);
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    h2 {
+      font-size: 17px;
+      line-height: 1.25;
+      margin: 18px 0 9px;
+      padding: 0 0 5px;
+      border-bottom: 2px solid var(--net);
+      color: var(--net);
+    }
+
+    h3 {
+      font-size: 14.5px;
+      margin: 10px 0 6px;
+      color: var(--ink);
+    }
+
+    p { margin: 0 0 7px; }
+    ul, ol { margin: 4px 0 8px; padding-left: 20px; }
+    li { margin-bottom: 4px; }
+
+    code {
+      font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-variant-numeric: tabular-nums;
+      font-size: 0.9em;
+      background: #eef2f6;
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: var(--ink);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 6px 0 10px;
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    th, td {
+      border: 1px solid var(--border);
+      padding: 5px 8px;
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    th {
+      background: #f1f5f9;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin: 6px 0 10px;
+    }
+
+    .box {
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 13px;
+      background: #f8fafc;
+    }
+
+    .box-warn {
+      border: 1.5px solid var(--warn-border);
+      background: var(--warn-bg);
+      color: var(--warn);
+    }
+
+    .box-warn code {
+      background: #ffffff;
+    }
+
+    .box-brand {
+      border: 1.5px solid var(--brand-border);
+      background: var(--brand-soft);
+    }
+
+    .bit-table td, .bit-table th {
+      text-align: center;
+      font-family: "IBM Plex Mono", monospace;
+    }
+
+    @media print {
+      body { background: #ffffff; padding: 0; font-size: 12.2px; }
+      .page { border: none; box-shadow: none; padding: 9mm 11mm; max-width: none; }
+      h2 { break-after: avoid; }
+      table, .box { break-inside: avoid; }
+    }
+
+    @media (max-width: 680px) {
+      header { flex-direction: column; align-items: flex-start; }
+      .meta { text-align: left; }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <article class="page">
+    <header>
+      <div>
+        <h1>Protokol IP: Studijní tahák síťaře</h1>
+        <p class="subtitle">VOŠ a SPŠE Františka Křižíka · Počítačové sítě (vrstva L3)</p>
+      </div>
+      <div class="meta">2. ročník IT · Cíle C1–C8</div>
+    </header>
+
+    <h2>1. L3 kompas a anatomie IPv4 (32 bitů)</h2>
+    <div class="grid-2">
+      <div class="box">
+        <strong>MAC adresa (vrstva L2):</strong> Fyzická adresa od výrobce (plochá, bez hierarchie). Funguje jen v lokální síti přes switch.
+      </div>
+      <div class="box box-brand">
+        <strong>IP adresa (vrstva L3):</strong> Logická hierarchická adresa (<em>síť + host</em>). Routery podle ní směrují pakety po internetu (lokálně přes <strong>ARP</strong>).
+      </div>
+    </div>
+    <p>IPv4 tvoří <strong>4 oktety po 8 bitech</strong> (<code>0–255</code>), celkem 2³² ≈ 4,3 miliardy adres. Bitová váha v jednom oktetu:</p>
+    <table class="bit-table">
+      <thead>
+        <tr><th>Oktet</th><th>128</th><th>64</th><th>32</th><th>16</th><th>8</th><th>4</th><th>2</th><th>1</th><th>Součet</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>192</strong></td><td><strong>1</strong></td><td><strong>1</strong></td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>128 + 64 = 192</td></tr>
+        <tr><td><strong>168</strong></td><td><strong>1</strong></td><td>0</td><td><strong>1</strong></td><td>0</td><td><strong>1</strong></td><td>0</td><td>0</td><td>0</td><td>128 + 32 + 8 = 168</td></tr>
+      </tbody>
+    </table>
+
+    <h2>2. Kartotéka rozsahů IPv4</h2>
+    <table>
+      <thead>
+        <tr><th>Kategorie</th><th>CIDR</th><th>Rozsah adres</th><th>Typické použití</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Veřejná IP</strong></td><td>ostatní</td><td>Globálně unikátní</td><td>Směrovatelná v internetu (např. <code>1.1.1.1</code>, <code>85.71.120.14</code>).</td></tr>
+        <tr><td><strong>Privátní IP (RFC 1918)</strong></td><td><code>10.0.0.0/8</code></td><td><code>10.0.0.0 – 10.255.255.255</code></td><td>Velké firemní a kampusové sítě.</td></tr>
+        <tr><td><strong>Privátní IP (RFC 1918)</strong></td><td><code>172.16.0.0/12</code></td><td><code>172.16.0.0 – 172.31.255.255</code></td><td>Střední sítě (<strong>pozor:</strong> <code>172.15.x.x</code> a <code>172.32.x.x</code> jsou veřejné!).</td></tr>
+        <tr><td><strong>Privátní IP (RFC 1918)</strong></td><td><code>192.168.0.0/16</code></td><td><code>192.168.0.0 – 192.168.255.255</code></td><td>Domácnosti, malé kanceláře, školní laby.</td></tr>
+        <tr><td><strong>Loopback</strong></td><td><code>127.0.0.0/8</code></td><td><code>127.0.0.1</code> (<code>localhost</code>)</td><td>Diagnostika vlastního síťového zásobníku PC.</td></tr>
+        <tr><td><strong>APIPA</strong></td><td><code>169.254.0.0/16</code></td><td><code>169.254.0.1 – 169.254.255.254</code></td><td>Nouzová adresa ve výpisu <code>ipconfig</code> / <code>ip addr</code> při <strong>selhání DHCP</strong>.</td></tr>
+      </tbody>
+    </table>
+
+    <h2>3. Hierarchie přidělování (IANA / RIPE NCC), NAT/CGNAT a trend IPv6</h2>
+    <p><strong>Cesta adresního bloku:</strong> <code>IANA</code> (globální správa pod <strong>ICANN</strong>) → <strong>5 RIR</strong> (<strong>RIPE NCC</strong> pro Evropu a ČR; dále <code>ARIN</code>, <code>APNIC</code>, <code>LACNIC</code>, <code>AFRINIC</code>) → <code>LIR / ISP</code> (operátor) → <code>Firma / Domácnost</code>.</p>
+    <div class="grid-2">
+      <div class="box">
+        <strong>NAT/PAT (Masquerade) &amp; CGNAT:</strong><br />
+        • <strong>NAT/PAT:</strong> překládá privátní IP + porty na 1 veřejnou IPv4. Šetří adresy, ale <strong>není firewall</strong>.<br />
+        • <strong>CGNAT (<code>100.64.0.0/10</code>):</strong> druhý NAT u ISP (WAN dostane <code>100.64.x.x</code>), blokuje běžný <em>port forwarding</em>.
+      </div>
+      <div class="box box-brand">
+        <strong>Trend &amp; Dual-Stack:</strong><br />
+        • Volné bloky IPv4 u RIPE NCC jsou vyčerpány.<br />
+        • Moderní sítě nasazují <strong>Dual-Stack</strong> (souběh IPv4 + IPv6) pro plynulý přechod na IPv6.
+      </div>
+    </div>
+
+    <h2>4. Kuchařka adresace IPv4 podsítě (5 kroků)</h2>
+    <table>
+      <thead>
+        <tr><th>CIDR</th><th>Maska podsítě</th><th>Bity sítě (<code>1</code>)</th><th>Bity hosta (<code>n</code>)</th><th>Počet použitelných hostů (<code>2ⁿ − 2</code>)</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>/8</code></td><td><code>255.0.0.0</code></td><td>8</td><td>24</td><td><code>16 777 214</code></td></tr>
+        <tr><td><code>/16</code></td><td><code>255.255.0.0</code></td><td>16</td><td>16</td><td><code>65 534</code></td></tr>
+        <tr><td><code>/24</code></td><td><code>255.255.255.0</code></td><td>24</td><td>8</td><td><code>254</code></td></tr>
+      </tbody>
+    </table>
+    <ol>
+      <li><strong>Maska podsítě:</strong> jedničky (<code>1</code>) určují část sítě, nuly (<code>0</code>) část hosta.</li>
+      <li><strong>Network ID (adresa sítě):</strong> <strong>logický součin AND</strong> (<code>IP AND Maska</code>, bity hosta = <code>0</code>). <em>Nelze přiřadit PC.</em></li>
+      <li><strong>Broadcast:</strong> všechny bity hosta = <code>1</code> (poslední adresa podsítě). <em>Nelze přiřadit PC.</em></li>
+      <li><strong>Použitelní hosté:</strong> od <code>Network ID + 1</code> do <code>Broadcast − 1</code> (počet <code>2ⁿ − 2</code>).</li>
+      <li><strong>Default Gateway (výchozí brána):</strong> adresa routeru (obvykle <code>.1</code>, tj. 1. použitelný host — router; započítána v <code>2ⁿ − 2</code>). <strong>Musí být ve stejné podsíti jako PC!</strong> Ověř přes <code>ipconfig</code> / <code>ip addr</code>.</li>
+    </ol>
+    <div class="box box-warn">
+      <strong>Pozor na past <code>/16</code> vs. <code>/24</code>:</strong> Koncovka <code>.0</code> nebo <code>.255</code> není automaticky síť ani broadcast! V síti <code>172.16.0.0/16</code> jsou adresy <code>172.16.4.255</code> i <code>172.16.12.0</code> platní hosté. Vždy rozhoduje maska podsítě.
+    </div>
+
+    <h2>5. Rychlokurz IPv6 (128 bitů)</h2>
+    <p>128 bitů (2¹²⁸ ≈ 3,4 × 10³⁸ adres) = <strong>hexadecimální zápis</strong> v <strong>8 skupinách po 4 znacích</strong> oddělených <code>:</code>.</p>
+    <ul>
+      <li><strong>Pravidlo 1 (Úvodní nuly):</strong> Vynech úvodní nuly v každé skupině (<code>0db8</code> → <code>db8</code>, <code>0040</code> → <code>40</code>, <code>0000</code> → <code>0</code>). <strong>Koncové nuly nikdy nemaž!</strong></li>
+      <li><strong>Pravidlo 2 (Komprese <code>::</code>):</strong> Nejdelší souvislou řadu nulových skupin nahraď <code>::</code> (v celé adrese nejvýše <strong>1×</strong>; při shodné délce dle <strong>RFC 5952</strong> první zleva).</li>
+    </ul>
+    <p><strong>Ukázka:</strong> <code>2001:0db8:0000:0000:0000:ff00:0042:8329</code> → <code>2001:db8:0:0:0:ff00:42:8329</code> → <strong><code>2001:db8::ff00:42:8329</code></strong></p>
+  </article>
+</body>
+</html>

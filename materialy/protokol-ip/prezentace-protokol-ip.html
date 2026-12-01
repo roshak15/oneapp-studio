@@ -1,0 +1,1573 @@
+<!DOCTYPE html>
+<html lang="cs" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Protokol IP — základy síťové vrstvy (L3) | VOŠ a SPŠE Františka Křižíka</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root,
+    html[data-theme="light"] {
+      --bg-main: #f3f6fa;
+      --bg-surface: #ffffff;
+      --bg-surface-2: #e9eff6;
+      --bg-inset: #f8fafc;
+      --text-primary: #0f172a;
+      --text-secondary: #334155;
+      --text-muted: #475569;
+      --border-subtle: #dbe3ee;
+      --border-default: #bcc8d8;
+      --brand: #0f568f;
+      --brand-solid: #0f568f;
+      --brand-soft: #e8f2fa;
+      --brand-border: #7cb6e6;
+      --net: #0c5c55;
+      --net-solid: #0c5c55;
+      --net-hover: #08443f;
+      --net-soft: #e6f4f1;
+      --net-border: #5ec2b6;
+      --success: #166534;
+      --success-bg: #dcfce7;
+      --success-border: #6ee7a0;
+      --warn: #853b09;
+      --warn-bg: #fef3c7;
+      --warn-border: #eab308;
+      --error: #991b1b;
+      --error-bg: #fee2e2;
+      --error-border: #f87171;
+      --terminal-bg: #0f172a;
+      --terminal-fg: #f1f5f9;
+      --terminal-border: #334155;
+      --term-hi-fg: #fecaca;
+      --term-hi-bg: #7f1d1d;
+      --term-ok-fg: #86efac;
+      --term-net-fg: #7dd3fc;
+      --btn-primary-fg: #ffffff;
+      --shadow-slide: 0 2px 6px rgba(15, 23, 42, 0.06);
+    }
+
+    html[data-theme="dark"] {
+      --bg-main: #090f1c;
+      --bg-surface: #111827;
+      --bg-surface-2: #1e293b;
+      --bg-inset: #0f172a;
+      --text-primary: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --border-subtle: #1e293b;
+      --border-default: #334155;
+      --brand: #7dd3fc;
+      --brand-solid: #1d4ed8;
+      --brand-soft: #172554;
+      --brand-border: #3b82f6;
+      --net: #5eead4;
+      --net-solid: #5eead4;
+      --net-hover: #2dd4bf;
+      --net-soft: #042f2e;
+      --net-border: #0d9488;
+      --success: #86efac;
+      --success-bg: #052e16;
+      --success-border: #16a34a;
+      --warn: #fde68a;
+      --warn-bg: #451a03;
+      --warn-border: #d97706;
+      --error: #fecaca;
+      --error-bg: #450a0a;
+      --error-border: #dc2626;
+      --terminal-bg: #020617;
+      --terminal-fg: #f8fafc;
+      --terminal-border: #334155;
+      --term-hi-fg: #fecaca;
+      --term-hi-bg: #7f1d1d;
+      --term-ok-fg: #86efac;
+      --term-net-fg: #7dd3fc;
+      --btn-primary-fg: #042f2e;
+      --shadow-slide: 0 4px 14px rgba(0, 0, 0, 0.45);
+    }
+
+    * { box-sizing: border-box; }
+
+    ::selection {
+      background: var(--brand-soft);
+      color: var(--text-primary);
+    }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--bg-main); }
+    ::-webkit-scrollbar-thumb { background: var(--border-default); border-radius: 4px; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg-main);
+      color: var(--text-primary);
+      font-family: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+      font-size: 16px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--brand);
+      outline-offset: 2px;
+    }
+
+    /* Top chrome */
+    .topbar {
+      height: 52px;
+      padding: 0 24px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-shrink: 0;
+    }
+
+    .brand-tag {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      background: var(--net-soft);
+      color: var(--net);
+      border: 1px solid var(--net-border);
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border-default);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: background 150ms cubic-bezier(0.16, 1, 0.3, 1), border-color 150ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--bg-surface-2);
+      border-color: var(--text-muted);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--net-solid);
+      color: var(--btn-primary-fg);
+      border-color: var(--net-solid);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--net-hover);
+      border-color: var(--net-hover);
+      color: var(--btn-primary-fg);
+    }
+
+    .counter {
+      font-family: "IBM Plex Mono", monospace;
+      font-variant-numeric: tabular-nums;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      min-width: 62px;
+      text-align: center;
+    }
+
+    .progress-track {
+      height: 3px;
+      background: var(--border-subtle);
+      width: 100%;
+      flex-shrink: 0;
+    }
+
+    .progress-bar {
+      height: 100%;
+      background: var(--net-solid);
+      width: 7%;
+      transition: width 200ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* Stage */
+    .stage {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px 28px;
+      overflow: hidden;
+    }
+
+    .slide {
+      display: none;
+      width: 100%;
+      max-width: 1120px;
+      min-height: min(580px, calc(100vh - 90px));
+      max-height: calc(100vh - 86px);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-default);
+      border-radius: 12px;
+      box-shadow: var(--shadow-slide);
+      padding: 28px 42px 24px;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow-y: auto;
+    }
+
+    .slide.active {
+      display: flex;
+    }
+
+    .slide-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      border-bottom: 2px solid var(--bg-surface-2);
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 35px;
+      line-height: 1.15;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: -0.02em;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 33px;
+      line-height: 1.16;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: -0.02em;
+    }
+
+    .header-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .phase-pill {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: var(--bg-surface-2);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-default);
+    }
+
+    .goal-pill {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: var(--brand-soft);
+      color: var(--brand);
+      border: 1px solid var(--brand-border);
+    }
+
+    .slide-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 16px;
+    }
+
+    .slide-footer {
+      margin-top: 14px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    /* Typography & elements */
+    .lead {
+      font-size: 21px;
+      line-height: 1.4;
+      color: var(--text-primary);
+      margin: 0;
+      font-weight: 600;
+    }
+
+    ul.points {
+      margin: 0;
+      padding-left: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      font-size: 17px;
+      line-height: 1.45;
+      color: var(--text-primary);
+    }
+
+    ul.points li strong {
+      color: var(--text-primary);
+    }
+
+    code, .mono {
+      font-family: "IBM Plex Mono", monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    code {
+      background: var(--bg-surface-2);
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: 0.92em;
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+    }
+
+    /* Tables */
+    table.clean {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 17px;
+    }
+
+    table.clean th {
+      text-align: left;
+      padding: 10px 14px;
+      background: var(--bg-surface-2);
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      border-bottom: 2px solid var(--border-default);
+    }
+
+    table.clean td {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border-subtle);
+      vertical-align: middle;
+      color: var(--text-primary);
+    }
+
+    /* Visual cards & callouts — full border, no side-tab stripe */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--bg-inset);
+      border: 1.5px solid var(--border-default);
+      border-radius: 10px;
+      padding: 16px 20px;
+    }
+
+    .card h3 {
+      margin: 0 0 10px;
+      font-size: 22px;
+      line-height: 1.25;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .card-net {
+      border-color: var(--net-border);
+      background: var(--net-soft);
+    }
+
+    .card-brand {
+      border-color: var(--brand-border);
+      background: var(--brand-soft);
+    }
+
+    .card-warn {
+      border-color: var(--warn-border);
+      background: var(--warn-bg);
+    }
+
+    .card-error {
+      border-color: var(--error-border);
+      background: var(--error-bg);
+    }
+
+    .callout {
+      padding: 13px 18px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border-default);
+      font-size: 17px;
+      line-height: 1.4;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text-primary);
+    }
+
+    .callout.card-brand { border-color: var(--brand-border); background: var(--brand-soft); }
+    .callout.card-net { border-color: var(--net-border); background: var(--net-soft); }
+    .callout.card-warn { border-color: var(--warn-border); background: var(--warn-bg); color: var(--warn); }
+    .callout.card-error { border-color: var(--error-border); background: var(--error-bg); color: var(--error); }
+
+    .callout.card-warn code,
+    .callout.card-error code {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+    }
+
+    /* Topology boxes */
+    .flow {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 18px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-default);
+      border-radius: 10px;
+    }
+
+    .node {
+      flex: 1;
+      background: var(--bg-surface);
+      border: 2px solid var(--border-default);
+      border-radius: 8px;
+      padding: 12px 14px;
+      text-align: center;
+    }
+
+    .node.highlight {
+      border-color: var(--net-border);
+      background: var(--net-soft);
+    }
+
+    .node.brand {
+      border-color: var(--brand-border);
+      background: var(--brand-soft);
+    }
+
+    .node.warn {
+      border-color: var(--warn-border);
+      background: var(--warn-bg);
+    }
+
+    .node-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 4px;
+    }
+
+    .node-sub {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 15px;
+      color: var(--text-secondary);
+    }
+
+    .node.warn .node-title,
+    .node.warn .node-sub {
+      color: var(--warn);
+    }
+
+    .arrow {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--net);
+      flex-shrink: 0;
+    }
+
+    /* Dual-branch NAT/CGNAT diagram */
+    .nat-diagram {
+      display: grid;
+      grid-template-columns: 1fr auto 1.1fr auto 2.3fr;
+      align-items: center;
+      gap: 10px;
+      padding: 16px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-default);
+      border-radius: 10px;
+    }
+
+    .nat-branches {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .nat-branch {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .branch-pill {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .branch-pill.ok {
+      background: var(--success-bg);
+      color: var(--success);
+      border: 1px solid var(--success-border);
+    }
+
+    .branch-pill.warn {
+      background: var(--warn-bg);
+      color: var(--warn);
+      border: 1px solid var(--warn-border);
+    }
+
+    /* Octet & bit bars */
+    .octets {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .octet-box {
+      border: 2px solid var(--brand-border);
+      background: var(--brand-soft);
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .octet-box.host {
+      border-color: var(--net-border);
+      background: var(--net-soft);
+    }
+
+    .octet-dec {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .octet-bin {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 15px;
+      color: var(--text-secondary);
+      margin-top: 4px;
+    }
+
+    .bit-grid {
+      display: grid;
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .bit-cell {
+      border: 1px solid var(--border-default);
+      border-radius: 6px;
+      padding: 8px 4px;
+      text-align: center;
+      background: var(--bg-surface);
+      font-family: "IBM Plex Mono", monospace;
+      color: var(--text-primary);
+    }
+
+    .bit-cell.on {
+      background: var(--brand-solid);
+      color: #ffffff;
+      border-color: var(--brand-solid);
+    }
+
+    .bit-weight {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .bit-cell.on .bit-weight {
+      color: #e2f1fc;
+    }
+
+    .bit-val {
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    /* Hierarchy */
+    .tier {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tier-box {
+      padding: 10px 18px;
+      border-radius: 8px;
+      border: 2px solid var(--border-default);
+      background: var(--bg-surface);
+      font-size: 17px;
+      font-weight: 600;
+      text-align: center;
+      color: var(--text-primary);
+    }
+
+    .tier-row {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+      width: 100%;
+    }
+
+    .tier-box.ripe {
+      border-color: var(--net-border);
+      background: var(--net-soft);
+      color: var(--net);
+    }
+
+    /* Terminal */
+    .terminal {
+      background: var(--terminal-bg);
+      color: var(--terminal-fg);
+      border: 1px solid var(--terminal-border);
+      font-family: "IBM Plex Mono", monospace;
+      font-variant-numeric: tabular-nums;
+      font-size: 16px;
+      line-height: 1.55;
+      padding: 18px 22px;
+      border-radius: 10px;
+      overflow-x: auto;
+      white-space: pre-wrap;
+    }
+
+    .term-hi {
+      color: var(--term-hi-fg);
+      font-weight: 700;
+      background: var(--term-hi-bg);
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+
+    .term-ok {
+      color: var(--term-ok-fg);
+      font-weight: 700;
+    }
+
+    .term-net {
+      color: var(--term-net-fg);
+      font-weight: 700;
+    }
+
+    /* Address axis */
+    .axis {
+      display: grid;
+      grid-template-columns: 1fr 1.4fr 2fr 1fr;
+      gap: 8px;
+      margin: 4px 0;
+    }
+
+    .axis-seg {
+      border-radius: 8px;
+      padding: 14px 10px;
+      text-align: center;
+      border: 2px solid transparent;
+    }
+
+    .axis-lock {
+      background: var(--error-bg);
+      border-color: var(--error-border);
+      color: var(--error);
+    }
+
+    .axis-gw {
+      background: var(--brand-soft);
+      border-color: var(--brand-border);
+      color: var(--brand);
+    }
+
+    .axis-host {
+      background: var(--success-bg);
+      border-color: var(--success-border);
+      color: var(--success);
+    }
+
+    .axis-ip {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 19px;
+      font-weight: 700;
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .axis-label {
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.35;
+    }
+
+    /* Step reveal */
+    .reveal-step {
+      transition: opacity 200ms ease, filter 200ms ease;
+    }
+
+    .reveal-step.hidden {
+      opacity: 0.14;
+      filter: blur(4px);
+      user-select: none;
+    }
+
+    .terminal .reveal-step.hidden {
+      opacity: 0;
+      filter: blur(6px);
+    }
+
+    .ipv6-step {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 20px;
+      padding: 11px 16px;
+      background: var(--bg-inset);
+      border: 1.5px solid var(--border-default);
+      border-radius: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      color: var(--text-primary);
+    }
+
+    .ipv6-tag {
+      font-family: "IBM Plex Sans", sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--net);
+      white-space: nowrap;
+    }
+
+    /* Speaker notes (hidden on projector, toggleable via N) */
+    aside.notes {
+      display: none;
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: var(--bg-surface-2);
+      border: 1px dashed var(--border-default);
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    body.show-notes aside.notes {
+      display: block;
+    }
+
+    /* Overview modal */
+    .overview {
+      display: none;
+      position: fixed;
+      inset: 52px 0 0 0;
+      background: rgba(15, 23, 42, 0.92);
+      z-index: 50;
+      padding: 28px;
+      overflow-y: auto;
+    }
+
+    .overview.open {
+      display: block;
+    }
+
+    .overview-grid {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 14px;
+    }
+
+    .overview-card {
+      background: var(--bg-surface);
+      border: 2px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 14px 16px;
+      cursor: pointer;
+      text-align: left;
+      color: var(--text-primary);
+    }
+
+    .overview-card.current {
+      border-color: var(--net-solid);
+      background: var(--net-soft);
+    }
+
+    .overview-num {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--net);
+      margin-bottom: 4px;
+    }
+
+    .overview-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    /* Print */
+    @media print {
+      html, body {
+        overflow: visible;
+        background: #ffffff !important;
+        color: #0f172a !important;
+      }
+      .topbar, .progress-track, .overview, aside.notes { display: none !important; }
+      .stage { display: block; padding: 0; overflow: visible; }
+      .slide {
+        display: flex !important;
+        max-height: none;
+        min-height: 0;
+        height: 185mm;
+        page-break-after: always;
+        box-shadow: none;
+        background: #ffffff;
+        color: #0f172a;
+        border: 1px solid #cbd5e1;
+        margin: 0 auto 10mm;
+      }
+      .reveal-step.hidden { opacity: 1 !important; filter: none !important; }
+    }
+
+    @media (max-width: 820px) {
+      .slide { padding: 20px; }
+      h1 { font-size: 28px; }
+      h2 { font-size: 27px; }
+      .card h3 { font-size: 20px; }
+      ul.points, table.clean, .callout { font-size: 15px; }
+      .grid-2, .octets, .axis, .nat-diagram { grid-template-columns: 1fr; }
+      .tier-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .flow, .nat-branch { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-tag">
+      <span class="badge">Sítě · L3</span>
+      <span>Protokol IP — VOŠ a SPŠE Františka Křižíka</span>
+    </div>
+    <div class="controls">
+      <button class="btn" id="btnTheme" title="Přepnout světlý / tmavý režim (T)">Tmavý režim</button>
+      <button class="btn" id="btnOverview" title="Přehled slajdů (G)" aria-expanded="false">Přehled</button>
+      <button class="btn" id="btnReveal" title="Odkrýt krok (R)" style="display:none;">Odkrýt krok</button>
+      <button class="btn" id="btnPrev" title="Předchozí (←)">← Zpět</button>
+      <span class="counter" id="counter">01 / 14</span>
+      <button class="btn btn-primary" id="btnNext" title="Další (→ / Mezerník)">Další →</button>
+    </div>
+  </header>
+  <div class="progress-track"><div class="progress-bar" id="progressBar"></div></div>
+
+  <main class="stage" id="stage">
+    <!-- S1 -->
+    <section class="slide active" data-title="Dvě tváře tvé IP adresy">
+      <div class="slide-header">
+        <h1>Dvě tváře tvé IP adresy</h1>
+        <div class="header-meta">
+          <span class="phase-pill">Blok 1 · Aktivace</span>
+          <span class="goal-pill">Úvod</span>
+        </div>
+      </div>
+      <div class="slide-body">
+        <div class="flow">
+          <div class="node highlight">
+            <div class="node-title">Mobil na Wi-Fi</div>
+            <div class="node-sub">192.168.1.42</div>
+          </div>
+          <div class="arrow">→</div>
+          <div class="node">
+            <div class="node-title">Domácí router</div>
+            <div class="node-sub">Překlad adresy</div>
+          </div>
+          <div class="arrow">→</div>
+          <div class="node brand">
+            <div class="node-title">Web na internetu</div>
+            <div class="node-sub">vidí 85.71.120.14</div>
+          </div>
+        </div>
+        <div class="callout card-brand">
+          <span><strong>Otázka do třídy:</strong> Proč má mobil v domácí síti jinou IP adresu, než jakou vidí web na internetu?</span>
+        </div>
+        <aside class="notes">Aktivace (2 min): nechte žáky tipovat rozdíl mezi lokální IP v LAN a veřejnou IP na internetu.</aside>
+      </div>
+      <div class="slide-footer">
+        <span>2. ročník IT · 2 × 45 min</span>
+        <span>Klávesy: ← → posun · R krok · T motiv · G přehled · N poznámky</span>
+      </div>
+    </section>
+
+    <!-- S2 -->
+    <section class="slide" data-title="Vrstva L3: Proč MAC adresa nestačí?">
+      <div class="slide-header">
+        <h2>Vrstva L3: Proč MAC adresa nestačí?</h2>
+        <div class="header-meta">
+          <span class="phase-pill">Blok 1 · Síťová vrstva</span>
+          <span class="goal-pill">Cíl C3</span>
+        </div>
+      </div>
+      <div class="slide-body">
+        <table class="clean">
+          <thead>
+            <tr>
+              <th>Kritérium</th>
+              <th>MAC adresa (vrstva L2)</th>
+              <th>IP adresa (vrstva L3)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Typ adresy</strong></td>
+              <td>Fyzická (výrobce síťové karty)</td>
+              <td>Logická (přiděluje správce / DHCP)</td>
+            </tr>
+            <tr>
+              <td><strong>Dosah</strong></td>
+              <td>Pouze lokální síť (switch)</td>
+              <td>Globální směrování přes routery</td>
+            </tr>
+            <tr>
+              <td><strong>Struktura</strong></td>
+              <td>Plochá (bez hierarchie sítí)</td>
+              <td>Hierarchická (síť + koncové zařízení)</td>
+            </tr>
+          </tbody>
+        </table>
+        <aside class="notes">Switch na L2 zná jen lokální MAC tabulku; router na L3 směruje pakety mezi sítěmi podle hierarchie IP adresy.</aside>
+      </div>
+      <div class="slide-footer">
+        <span>Protokol IP = směrování paketů mezi sítěmi</span>
+        <span>Snímek 02 / 14</span>
+      </div>
+    </section>
+
+    <!-- S3 -->
+    <section class="slide" data-title="Anatomie IPv4 adresy (32 bitů)">
+      <div class="slide-header">
+        <h2>Anatomie IPv4 adresy (32 bitů)</h2>
+        <div class="header-meta">
+          <span class="phase-pill">Blok 1 · Tvar IPv4</span>
+          <span class="goal-pill">Cíl C1</span>
+        </div>
+      </div>
+      <div class="slide-body">
+        <div class="octets">
+          <div class="octet-box">
+            <div class="octet-dec">192</div>
+            <div class="octet-bin">11000000</div>
+          </div>
+          <div class="octet-box">
+            <div class="octet-dec">168</div>
+            <div class="octet-bin">10101000</div>
+          </div>
+          <div class="octet-box">
+            <div class="octet-dec">10</div>
+            <div class="octet-bin">00001010</div>
+          </div>
+          <div class="octet-box">
+            <div class="octet-dec">45</div>
+            <div class="octet-bin">00101101</div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Bitová váha v 1 oktetu: ukázka <code>192</code> (= 128 + 64)</h3>
+          <div class="bit-grid">
+            <div class="bit-cell on"><div class="bit-weight">128</div><div class="bit-val">1</div></div>
+            <div class="bit-cell on"><div class="bit-weight">64</div><div class="bit-val">1</div></div>
+            <div class="bit-cell"><div class="bit-weight">32</div><div class="bit-val">0</div></div>
+            <div class="bit-cell"><div class="bit-weight">16</div><div class="bit-val">0</div></div>
+            <div class="bit-cell"><div class="bit-weight">8</div><div class="bit-val">0</div></div>
+            <div class="bit-cell"><div class="bit-weight">4</div><div class="bit-val">0</div></div>
+            <div class="bit-cell"><div class="bit-weight">2</div><div class="bit-val">0</div></div>
+            <div class="bit-cell"><div class="bit-weight">1</div><div class="bit-val">0</div></div>
+          </div>
+        </div>
+        <ul class="points">
+          <li><strong>4 oktety</strong> po 8 bitech (= 32 bitů), každý v rozsahu <code>0–255</code>.</li>
+          <li>Celkový prostor: <strong>2³² ≈ 4,3 miliardy</strong> adres.</li>
+        </ul>
+        <aside class="notes">Všechny 4 oktety mají záměrně jednotný styl — hranici mezi sítí a hostem určuje až maska podsítě v 2. bloku.</aside>
+      </div>
+      <div class="slide-footer">
+        <span>Desítkový zápis s tečkami pro lidi, binární pro routery</span>
+        <span>Snímek 03 / 14</span>
+      </div>
+    </section>
+
+    <!-- S4 -->
+    <section class="slide" data-title="Veřejné vs. privátní adresy (RFC 1918)">
+      <div class="slide-header">
+        <h2>Veřejné vs. privátní adresy (RFC 1918)</h2>
+        <div class="header-meta">
+          <span class="phase-pill">Blok 1 · Rozsahy IPv4</span>
+          <span class="goal-pill">Cíl C2</span>
+        </div>
+      </div>
+      <div class="slide-body">
+        <div class="grid-2">
+          <div class="card card-brand">
+            <h3>Veřejná IP</h3>
+            <ul class="points">
+              <li>Unikátní na celém internetu.</li>
+              <li>Směrovatelná mezi operátory.</li>
+              <li>Např. <code>1.1.1.1</code>, <code>85.71.120.14</code>.</li>
+            </ul>
+          </div>
+          <div class="card card-net">
+            <h3>Privátní IP (RFC 1918)</h3>
+            <ul class="points">
+              <li><code>10.0.0.0/8</code> (velké firmy)</li>
+              <li><code>172.16.0.0/12</code> (jen <strong>172.16–172.31</strong>!)</li>
+              <li><code>192.168.0.0/16</code> (domácnosti, LAN)</li>
+            </ul>
+          </div>
+        </div>
+        <div class="callout card-warn">
+          <span><strong>Diagnostika:</strong> <code>Loopback (127.0.0.0/8)</code> = vlastní PC &nbsp;|&nbsp; <code>APIPA (169.254.0.0/16)</code> = selhalo DHCP.</span>
+        </div>
+        <aside class="notes">Hlasování (30 s): Je 172.32.0.1 privátní, nebo veřejná? (Veřejná — RFC 1918 končí na 172.31.255.255.)</aside>
+      </div>
+      <div class="slide-footer">
+        <span>Rychlé hlasování: Je 172.32.0.1 privátní, nebo veřejná?</span>
+        <span>Snímek 04 / 14</span>
+      </div>
+    </section>
+
+    <!-- S5 -->
+    <section class="slide" data-title="Hierarchie přidělování IP adres">
+      <div class="slide-header">
+        <h2>Hierarchie přidělování IP adres</h2>
+        <div class="header-meta">
+          <span class="phase-pill">Blok 1 · Správa internetu</span>
+          <span class="goal-pill">Cíl C1</span>
+        </div>
+      </div>
+      <div class="slide-body">
+        <div class="tier">
+          <div class="tier-box" style="border-color:var(--brand-border); background:var(--brand-soft);">
+            IANA <span style="font-weight:400; font-size:15px;">(globální správa pod ICANN)</span>
+          </div>
+          <div class="arrow" style="font-size:18px;">↓</div>
+          <div class="tier-row">
+            <div class="tier-box ripe">RIPE NCC<br /><span style="font-size:13px; font-weight:500;">Evropa &amp; ČR</span></div>
+            <div class="tier-box">ARIN<br /><span style="font-size:13px; font-weight:400;">S. Amerika</span></div>
+            <div class="tier-box">APNIC<br /><span style="font-size:13px; font-weight:400;">Asie / Pacifik</span></div>
+            <div class="tier-box">LACNIC<br /><span style="font-size:13px; font-weight:400;">Lat. Amerika</span></div>
+            <div class="tier-box">AFRINIC<br /><span style="font-size:13px; font-weight:400;">Afrika</span></div>
+          </div>
+          <div class="arrow" style="font-size:18px;">↓</div>
+          <div class="tier-box">LIR / ISP <span style="font-weight:400; font-size:15px;">(O2, T-Mobile, Vodafone, lokální operátoři)</span></div>
+          <div class="arrow" style="font-size:18px;">↓</div>
+          <div class="tier-box">Koncová firma / Domácnost</div>
+        </div>
+        <aside class="notes">5 regionálních registrů (RIR) přebírá bloky od IANA (pod ICANN). Pro Evropu včetně ČR je příslušný RIPE NCC (Amsterdam).</aside>
+      </div>
+      <div class="slide-footer">
+        <span>5 regionálních registrů (RIR) · pro ČR přiděluje bloky RIPE NCC</span>
+        <span>Snímek 05 / 14</span>
+      </div>
+    </section>
+
+    <!-- S6 -->
+    <section class="slide" data-title="Vyčerpání IPv4, NAT/PAT a CGNAT">
+      <div class="slide-header">
+        <h2>Vyčerpání IPv4, NAT/PAT a past CGNAT</h2>
+        <div class="header-meta">
+          <span class="phase-pill">Blok 1 · Překlad adres</span>
+          <span class="goal-pill">Cíle C3, C8</span>
+        </div>
+      </div>
+      <div class="slide-body">
+        <div class="nat-diagram">
+          <div class="node">
+            <div class="node-title">Vnitřní LAN</div>
+            <div class="node-sub">192.168.1.10<br />192.168.1.11</div>
+          </div>
+          <div class="arrow">→</div>
+          <div class="node highlight">
+            <div class="node-title">Domácí router</div>
+            <div class="node-sub">NAT/PAT<br />(Masquerade)</div>
+          </div>
+          <div class="arrow">→</div>
+          <div class="nat-branches">
+            <div class="nat-branch">
+              <div class="node brand" style="padding:8px 10px;">
+                <div class="node-title" style="font-size:14px;">Běžný ISP (WAN)</div>
+                <div class="node-sub" style="font-size:13px;">Veřejná IP: 85.71.120.14</div>
+              </div>
+              <span class="branch-pill ok">Port forwarding OK</span>
+            </div>
+            <div class="nat-branch">
+              <div class="node warn" style="padding:8px 10px;">
+                <div class="node-title" style="font-size:14px;">CGNAT ISP (WAN)</div>
+                <div class="node-sub" style="font-size:13px;">100.64.x.x → CGNAT ISP → sdílená IP</div>
+              </div>
+              <span class="branch-pill warn">Port forwarding blokován</span>
+            </div>
+          </div>
+        </div>
+        <ul class="points">
+          <li><strong>NAT/PAT (Masquerade):</strong> celá LAN sdílí 1 veřejnou IPv4 pomocí portů.</li>
+          <li><strong>CGNAT (100.64.0.0/10):</strong> router dostane <code>100.64.x.x</code>, teprve ISP překládá na sdílenou veřejnou IP.</li>
+          <li><strong>Pozor:</strong> NAT šetří adresy, sám o sobě <strong>není firewall</strong>.</li>
+        </ul>
+        <aside class="notes">Zdůrazněte, že při CGNAT domácí router nemá na WAN rozhraní veřejnou IP — proto příchozí port forwarding z internetu nedorazí k domácímu serveru.</aside>
+      </div>
+      <div class="slide-footer">
+        <span>Párová aktivita (60 s): Vysvětli rozdíl mezi NAT/PAT a CGNAT</span>
+        <span>Snímek 06 / 14</span>
+      </div>
+    </section>
+
+    <!-- S7 -->
+    <section class="slide" data-title="IPv6: 128 bitů a éra Dual-Stack">
+      <div class="slide-header">
+        <h2>IPv6: 128 bitů a éra Dual-Stack</h2>
+        <div class="header-meta">
+          <span class="phase-pill">Blok 1 · Budoucnost</span>
+          <span class="goal-pill">Cíle C1, C3, C8</span>
+        </div>
+      </div>
+      <div class="slide-body">
+        <div class="grid-2">
+          <div class="card">
+            <h3>IPv4 (32 bitů)</h3>
+            <p class="lead mono">~4,3 × 10⁹ adres</p>
+            <p style="margin:6px 0 0; color:var(--text-secondary);">Volné bloky u RIPE NCC vyčerpány.</p>
+          </div>
+          <div class="card card-net">
+            <h3>IPv6 (128 bitů)</h3>
+            <p class="lead mono">~3,4 × 10³⁸ adres</p>
+            <p style="margin:6px 0 0; color:var(--text-secondary);">8 × 16bit skupin (hexadecimální zápis).</p>
+          </div>
+        </div>
+        <div class="ipv6-step">
+          <span class="ipv6-tag">Tvar IPv6</span>
+          <span>2001:0db8:0000:0000:0000:ff00:0042:8329</span>
+        </div>
+        <div class="callout card-brand">
+          <span><strong>Dual-Stack:</strong> Sítě provozují <strong>IPv4 i IPv6 souběžně</strong> pro plynulý přechod bez výpadků služeb.</span>
+        </div>
+        <aside class="notes">IPv6 řeší příčinu nedostatku adres — každé zařízení může mít globálně unikátní adresu bez nutnosti NAT.</aside>
+      </div>
+      <div class="slide-footer">
+        <span>IPv6 ruší nutnost NAT pro úsporu adres</span>
+        <span>Snímek 07 / 14</span>
+      </div>
+    </section>
+
+    <!-- S8 -->
+    <section class="slide" data-title="Jak číst a zkracovat IPv6 adresu" data-reveal="true">
+      <div class="slide-header">
+        <h2>Jak číst a zkracovat IPv6 adresu</h2>
+        <div class="header-meta">
+          <span class="phase-pill">Blok 1 · Pravidla IPv6</span>
+          <span class="goal-pill">Cíl C4</span>
+        </div>
+      </div>
+      <div class="slide-body">
+        <div class="ipv6-step">
+          <span class="ipv6-tag">Plná adresa</span>
+          <span>2001:0db8:0000:0000:0000:ff00:0042:8329</span>
+        </div>
+        <div class="ipv6-step reveal-step hidden">
+          <span class="ipv6-tag">1. Bez úvodních nul</span>
+          <span>2001:db8:0:0:0:ff00:42:8329</span>
+        </div>
+        <div class="ipv6-step reveal-step hidden" style="border-color:var(--net-border); background:var(--net-soft);">
+          <span class="ipv6-tag">2. Komprese ::</span>
+          <span><strong>2001:db8::ff00:42:8329</strong></span>
+        </div>
+        <div class="callout card-error">
+          <span><strong>Pravidla (RFC 5952):</strong> <code>::</code> použij nejvýše <strong>1×</strong>! Koncové nuly nikdy nemaž (<code>0040</code> → <code>40</code>, ne <code>4</code>).</span>
+        </div>
+        <aside class="notes">Krokové odkrývání (R): nejprve smazání úvodních nul, pak komprese :: nejdelšího bloku nul (při shodné délce dle RFC 5952 první zleva).</aside>
+      </div>
+      <div class="slide-footer">
+        <span>Stiskni R nebo „Odkrýt krok“ · 2min dril na tabuli</span>
+        <span>Snímek 08 / 14</span>
+      </div>
+    </section>
+
+    <!-- S9 -->
+    <section class="slide" data-title="Maska podsítě: Síť vs. Host">
+      <div class="slide-header">
+        <h2>Maska podsítě: Síť vs. Host</h2>
+        <div class="header-meta">
+          <span class="phase-pill">Blok 2 · Adresace IPv4</span>
+          <span class="goal-pill">Cíl C5</span>
+        </div>
+      </div>
+      <div class="slide-body">
+        <div class="octets">
+          <div class="octet-box">
+            <div class="octet-dec">255</div>
+            <div class="octet-bin">11111111 (Síť)</div>
+          </div>
+          <div class="octet-box">
+            <div class="octet-dec">255</div>
+            <div class="octet-bin">11111111 (Síť)</div>
+          </div>
+          <div class="octet-box">
+            <div class="octet-dec">255</div>
+            <div class="octet-bin">11111111 (Síť)</div>
+          </div>
+          <div class="octet-box host">
+            <div class="octet-dec">0</div>
+            <div class="octet-bin">00000000 (Host)</div>
+          </div>
+        </div>
+        <table class="clean">
+          <thead>
+            <tr>
+              <th>CIDR prefix</th>
+              <th>Desítková maska</th>
+              <th>Bity sítě (<code>1</code>)</th>
+              <th>Bity hosta (<code>0</code>)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><code>/8</code></td><td><code>255.0.0.0</code></td><td>8 bitů</td><td>24 bitů</td></tr>
+            <tr><td><code>/16</code></td><td><code>255.255.0.0</code></td><td>16 bitů</td><td>16 bitů</td></tr>
+            <tr><td><code>/24</code></td><td><code>255.255.255.0</code></td><td>24 bitů</td><td>8 bitů</td></tr>
+          </tbody>
+        </table>
+        <aside class="notes">Začátek 2. hodiny: bez masky podsítě nelze určit, kde končí síť a kde začíná host.</aside>
+      </div>
+      <div class="slide-footer">
+        <span>Jedničky v masce určují síť, nuly určují konkrétní zařízení (hosta)</span>
+        <span>Snímek 09 / 14</span>
+      </div>
+    </section>
+
+    <!-- S10 -->
+    <section class="slide" data-title="Logický součin AND: Jak PC pozná svou síť" data-reveal="true">
+      <div class="slide-header">
+        <h2>Logický součin AND: Jak PC pozná svou síť</h2>
+        <div class="header-meta">
+          <span class="phase-pill">Blok 2 · Network ID</span>
+          <span class="goal-pill">Cíl C5</span>
+        </div>
+      </div>
+      <div class="slide-body">
+        <div class="terminal"><div>IP adresa:    <span class="term-net">192.168.10</span>.45   →  <span class="term-net">11000000.10101000.00001010</span>.00101101</div><div>Maska (/24):  <span class="term-net">255.255.255</span>.0   →  <span class="term-net">11111111.11111111.11111111</span>.00000000</div><div style="border-top:1px solid #475569; margin:8px 0;"></div><div class="reveal-step hidden">Network ID:   <span class="term-ok">192.168.10.0</span>    →  <span class="term-ok">11000000.10101000.00001010.00000000</span></div></div>
+        <div class="grid-2">
+          <div class="card card-brand">
+            <h3><code>x AND 1 = x</code></h3>
+            <p style="margin:0; font-size:17px;">Síťová část adresy se zachová.</p>
+          </div>
+          <div class="card card-net">
+            <h3><code>x AND 0 = 0</code></h3>
+            <p style="margin:0; font-size:17px;">Hostová část se vynuluje → <strong>Network ID (adresa sítě)</strong>.</p>
+          </div>
+        </div>
+        <aside class="notes">Odkryjte výsledek klávesou R po společném výpočtu. Bitové porovnání je základ i pro rozhodování o Default Gateway.</aside>
+      </div>
+      <div class="slide-footer">
+        <span>Stiskni R pro odkrytí výsledku logického součinu AND</span>
+        <span>Snímek 10 / 14</span>
+      </div>
+    </section>
+
+    <!-- S11 -->
+    <section class="slide" data-title="4 kritické adresy každé podsítě">
+      <div class="slide-header">
+        <h2>4 kritické adresy každé podsítě</h2>
+        <div class="header-meta">
+          <span class="phase-pill">Blok 2 · Anatomie podsítě</span>
+          <span class="goal-pill">Cíl C6</span>
+        </div>
+      </div>
+      <div class="slide-body">
+        <p class="lead">Podsíť <code>192.168.10.0/24</code> (8 bitů hosta → <strong>2⁸ − 2 = 254</strong> použitelných adres)</p>
+        <div class="axis">
+          <div class="axis-seg axis-lock">
+            <span class="axis-ip">.0</span>
+            <span class="axis-label">Network ID<br />(nelze použít)</span>
+          </div>
+          <div class="axis-seg axis-gw">
+            <span class="axis-ip">.1</span>
+            <span class="axis-label">Default Gateway<br />(1. použitelný host — router)</span>
+          </div>
+          <div class="axis-seg axis-host">
+            <span class="axis-ip">.2 – .254</span>
+            <span class="axis-label">Ostatní použitelní hosté<br />(PC, servery, tiskárny)</span>
+          </div>
+          <div class="axis-seg axis-lock">
+            <span class="axis-ip">.255</span>
+            <span class="axis-label">Broadcast<br />(nelze použít)</span>
+          </div>
+        </div>
+        <div class="callout card-net">
+          <span><strong>Vzorec:</strong> Počet použitelných hostů = <code>2ⁿ − 2</code> (odečítáme jen Network ID a Broadcast; brána <code>.1</code> je započítána).</span>
+        </div>
+        <aside class="notes">Prevence miskoncepce „2^n - 3“: výchozí brána (.1) je první použitelná adresa hosta přiřazená rozhraní routeru.</aside>
+      </div>
+      <div class="slide-footer">
+        <span>První (síť) a poslední (broadcast) adresu nelze přiřadit koncovému zařízení</span>
+        <span>Snímek 11 / 14</span>
+      </div>
+    </section>
+
+    <!-- S12 -->
+    <section class="slide" data-title="Pozor na past /16 vs. /24!">
+      <div class="slide-header">
+        <h2>Pozor na past <code>/16</code> vs. <code>/24</code>!</h2>
+        <div class="header-meta">
+          <span class="phase-pill">Blok 2 · Častá chyba</span>
+          <span class="goal-pill">Cíle C5, C6</span>
+        </div>
+      </div>
+      <div class="slide-body">
+        <div class="grid-2">
+          <div class="card">
+            <h3><code>192.168.5.42/24</code></h3>
+            <ul class="points">
+              <li>Network ID: <code>192.168.5.0</code></li>
+              <li>Broadcast: <code>192.168.5.255</code></li>
+              <li>Hosté: <code>.5.1</code> až <code>.5.254</code></li>
+            </ul>
+          </div>
+          <div class="card card-warn">
+            <h3><code>172.16.5.255/16</code></h3>
+            <ul class="points">
+              <li>Network ID: <code>172.16.0.0</code></li>
+              <li>Broadcast: <code>172.16.255.255</code></li>
+              <li><strong><code>172.16.5.255</code> je platný host!</strong></li>
+            </ul>
+          </div>
+        </div>
+        <div class="callout card-error">
+          <span><strong>Závěr:</strong> Koncovka <code>.0</code> nebo <code>.255</code> neznamená automaticky síť ani broadcast: vždy rozhoduje <strong>maska podsítě</strong>!</span>
+        </div>
+        <aside class="notes">U masky /16 tvoří hosta poslední dva oktety (65 534 adres), takže 172.16.5.255 i 192.168.12.0 leží uvnitř rozsahu platných hostů.</aside>
+      </div>
+      <div class="slide-footer">
+        <span>U /16 leží adresy jako .5.255 nebo .12.0 uvnitř použitelného rozsahu</span>
+        <span>Snímek 12 / 14</span>
+      </div>
+    </section>
+
+    <!-- S13 -->
+    <section class="slide" data-title="Default Gateway: Kdy voláme router?">
+      <div class="slide-header">
+        <h2>Default Gateway: Kdy voláme router?</h2>
+        <div class="header-meta">
+          <span class="phase-pill">Blok 2 · Směrování</span>
+          <span class="goal-pill">Cíle C6, C7</span>
+        </div>
+      </div>
+      <div class="slide-body">
+        <div class="flow" style="flex-direction:column; gap:14px;">
+          <div class="node brand" style="width:100%; max-width:540px;">
+            <div class="node-title">PC porovná cílovou IP přes masku (IP AND Maska)</div>
+            <div class="node-sub">Leží cíl ve stejné podsíti?</div>
+          </div>
+          <div class="grid-2" style="width:100%;">
+            <div class="node highlight">
+              <div class="node-title">ANO: stejná podsíť</div>
+              <div class="node-sub">Pošle přímo přes switch (ARP → MAC)</div>
+            </div>
+            <div class="node brand">
+              <div class="node-title">NE: jiná síť / internet</div>
+              <div class="node-sub">Pošle na Default Gateway (výchozí bránu)</div>
+            </div>
+          </div>
+        </div>
+        <div class="callout card-warn">
+          <span><strong>Podmínka:</strong> Default Gateway musí ležet ve <strong>stejné podsíti</strong> jako počítač (jinak selže L2 doručení přes ARP).</span>
+        </div>
+        <aside class="notes">Připomeňte protokol ARP: bez dosažitelné MAC adresy výchozí brány ve stejné L2 síti stanice nikdy nepošle paket do internetu.</aside>
+      </div>
+      <div class="slide-footer">
+        <span>Bez platné brány funguje lokální LAN, ale ne internet</span>
+        <span>Snímek 13 / 14</span>
+      </div>
+    </section>
+
+    <!-- S14 -->
+    <section class="slide" data-title="Dílna Síťový doktor &amp; Exit Ticket" data-reveal="true">
+      <div class="slide-header">
+        <h2>Dílna „Síťový doktor“ &amp; Exit Ticket</h2>
+        <div class="header-meta">
+          <span class="phase-pill">Blok 2 · Diagnostika</span>
+          <span class="goal-pill">Cíle C7, C8</span>
+        </div>
+      </div>
+      <div class="slide-body">
+        <div class="terminal"><div>Ethernet adapter Ethernet0 (ipconfig / ip addr):</div><div>   IPv4 Address. . . . . . . . . . . : 192.168.50.25</div><div>   Subnet Mask . . . . . . . . . . . : 255.255.255.0</div><div>   Default Gateway . . . . . . . . . : 192.168.51.1</div><div class="reveal-step hidden" style="margin-top:8px; padding-top:8px; border-top:1px solid #475569;"><span class="term-hi">Diagnóza:</span> Brána <span class="term-hi">192.168.51.1</span> leží mimo síť <span class="term-ok">192.168.50.0/24</span> → oprava např. <span class="term-ok">192.168.50.1</span></div></div>
+        <ul class="points">
+          <li><strong>1. Najdi chybu</strong> v rozcvičkovém výpisu (pak Úloha 2b a 3 v pracovním listu).</li>
+          <li><strong>2. Zdůvodni</strong>, proč lokální tiskárna v <code>.50.0/24</code> funguje a internet ne.</li>
+          <li><strong>3. Oprav</strong> parametry a odevzdej závěrečný <strong>Exit Ticket</strong>.</li>
+        </ul>
+        <aside class="notes">Rozcvičkový příklad záměrně používá síť 192.168.50.0/24, aby neprozradil Úlohu 3 Scénář B (192.168.10.0/24). Diagnózu odkryjte klávesou R až po samostatném hledání žáků.</aside>
+      </div>
+      <div class="slide-footer">
+        <span>Samostatná práce 15 min + obhajoba oprav · R odkryje diagnózu</span>
+        <span>Snímek 14 / 14</span>
+      </div>
+    </section>
+  </main>
+
+  <div class="overview" id="overview" role="dialog" aria-label="Přehled snímků">
+    <div class="overview-grid" id="overviewGrid"></div>
+  </div>
+
+  <script>
+    const htmlRoot = document.documentElement;
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const counter = document.getElementById('counter');
+    const progressBar = document.getElementById('progressBar');
+    const btnTheme = document.getElementById('btnTheme');
+    const btnPrev = document.getElementById('btnPrev');
+    const btnNext = document.getElementById('btnNext');
+    const btnReveal = document.getElementById('btnReveal');
+    const btnOverview = document.getElementById('btnOverview');
+    const overview = document.getElementById('overview');
+    const overviewGrid = document.getElementById('overviewGrid');
+    let current = 0;
+
+    function pad(n) { return String(n).padStart(2, '0'); }
+
+    function toggleTheme() {
+      const next = htmlRoot.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      htmlRoot.setAttribute('data-theme', next);
+      btnTheme.textContent = next === 'dark' ? 'Světlý režim' : 'Tmavý režim';
+    }
+
+    function updateRevealButton() {
+      const hiddenSteps = slides[current].querySelectorAll('.reveal-step.hidden');
+      btnReveal.style.display = slides[current].dataset.reveal === 'true' && hiddenSteps.length > 0 ? 'inline-block' : 'none';
+    }
+
+    function revealNext() {
+      const nextHidden = slides[current].querySelector('.reveal-step.hidden');
+      if (nextHidden) {
+        nextHidden.classList.remove('hidden');
+        updateRevealButton();
+        return true;
+      }
+      return false;
+    }
+
+    function showSlide(index) {
+      current = Math.max(0, Math.min(slides.length - 1, index));
+      slides.forEach((s, i) => s.classList.toggle('active', i === current));
+      counter.textContent = `${pad(current + 1)} / ${pad(slides.length)}`;
+      progressBar.style.width = `${((current + 1) / slides.length) * 100}%`;
+      btnPrev.disabled = current === 0;
+      btnNext.disabled = current === slides.length - 1 && slides[current].querySelectorAll('.reveal-step.hidden').length === 0;
+      updateRevealButton();
+      renderOverview();
+    }
+
+    function renderOverview() {
+      overviewGrid.innerHTML = slides.map((s, i) => `
+        <button class="overview-card ${i === current ? 'current' : ''}" data-idx="${i}">
+          <div class="overview-num">SNÍMEK ${pad(i + 1)}</div>
+          <div class="overview-title">${s.dataset.title || ''}</div>
+        </button>
+      `).join('');
+      overviewGrid.querySelectorAll('.overview-card').forEach(btn => {
+        btn.addEventListener('click', () => {
+          showSlide(Number(btn.dataset.idx));
+          toggleOverview(false);
+        });
+      });
+    }
+
+    function toggleOverview(force) {
+      const open = typeof force === 'boolean' ? force : !overview.classList.contains('open');
+      overview.classList.toggle('open', open);
+      btnOverview.setAttribute('aria-expanded', String(open));
+    }
+
+    btnTheme.addEventListener('click', toggleTheme);
+    btnPrev.addEventListener('click', () => showSlide(current - 1));
+    btnNext.addEventListener('click', () => {
+      if (!revealNext()) {
+        showSlide(current + 1);
+      } else {
+        btnNext.disabled = current === slides.length - 1 && slides[current].querySelectorAll('.reveal-step.hidden').length === 0;
+      }
+    });
+    btnReveal.addEventListener('click', () => {
+      revealNext();
+      btnNext.disabled = current === slides.length - 1 && slides[current].querySelectorAll('.reveal-step.hidden').length === 0;
+    });
+    btnOverview.addEventListener('click', () => toggleOverview());
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { toggleOverview(false); return; }
+      if (e.key === 'g' || e.key === 'G') { toggleOverview(); return; }
+      if (e.key === 't' || e.key === 'T') { toggleTheme(); return; }
+      if (e.key === 'n' || e.key === 'N') { document.body.classList.toggle('show-notes'); return; }
+      if (overview.classList.contains('open')) return;
+      if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+        e.preventDefault();
+        if (!revealNext()) {
+          showSlide(current + 1);
+        } else {
+          btnNext.disabled = current === slides.length - 1 && slides[current].querySelectorAll('.reveal-step.hidden').length === 0;
+        }
+      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+        e.preventDefault();
+        showSlide(current - 1);
+      } else if (e.key === 'r' || e.key === 'R') {
+        revealNext();
+        btnNext.disabled = current === slides.length - 1 && slides[current].querySelectorAll('.reveal-step.hidden').length === 0;
+      }
+    });
+
+    showSlide(0);
+  </script>
+</body>
+</html>

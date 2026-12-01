@@ -1,0 +1,432 @@
+{
+  "$schema": "../../schema/pack.schema.json",
+  "packId": "firewall-windows",
+  "title": "Firewall — Windows (netsh + PowerShell)",
+  "subtitle": "netsh advfirewall, profily Domain/Private/Public, New-NetFirewallRule, portproxy",
+  "lang": "cs",
+  "author": "Filip Hanel",
+  "version": "1.0.0",
+  "estimatedMinutes": 10,
+  "tags": ["windows", "firewall", "netsh", "powershell", "security"],
+  "datasets": {},
+  "tasks": [
+    {
+      "id": "win-01",
+      "mode": "builder",
+      "difficulty": 1,
+      "title": "Zapnout firewall pro všechny profily",
+      "brief": "Spusťte (jako správce) příkaz, který zapne Windows Firewall ve všech profilech – Domain, Private i Public.",
+      "concept": "Windows nemá zóny, ale profily: Domain, Private, Public. allprofiles = všechny najednou.",
+      "blocks": [
+        { "id": "b1", "text": "netsh", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "advfirewall", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "set", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "allprofiles", "type": "arg", "role": "required" },
+        { "id": "b5", "text": "state", "type": "arg", "role": "required" },
+        { "id": "b6", "text": "on", "type": "arg", "role": "required" },
+        { "id": "b7", "text": "off", "type": "arg", "role": "distractor", "misconception": "off firewall vypne." },
+        { "id": "b8", "text": "currentprofile", "type": "arg", "role": "distractor", "misconception": "currentprofile zapne jen aktuálně aktivní profil, ne všechny." },
+        { "id": "b9", "text": "enable", "type": "arg", "role": "distractor" }
+      ],
+      "solutions": ["netsh advfirewall set allprofiles state on"],
+      "hints": [
+        "Kontext: netsh advfirewall set …",
+        "Profil: allprofiles, nastavení: state on.",
+        "netsh advfirewall set allprofiles state on"
+      ],
+      "expectedOutput": ["Ok."],
+      "explanation": "Profily jsou Windows obdobou zón firewalld: Public = nedůvěryhodná síť (kavárna), Private = domácí, Domain = firemní doména.",
+      "safety": "safe"
+    },
+    {
+      "id": "win-02",
+      "mode": "builder",
+      "difficulty": 2,
+      "title": "Výchozí politika: blokovat příchozí",
+      "brief": "Nastavte všem profilům výchozí politiku: příchozí blokovat, odchozí povolit.",
+      "concept": "firewallpolicy PŘÍCHOZÍ,ODCHOZÍ – dvě hodnoty oddělené čárkou bez mezery.",
+      "blocks": [
+        { "id": "b1", "text": "netsh", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "advfirewall", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "set", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "allprofiles", "type": "arg", "role": "required" },
+        { "id": "b5", "text": "firewallpolicy", "type": "arg", "role": "required" },
+        { "id": "b6", "text": "blockinbound,allowoutbound", "type": "arg", "role": "required" },
+        { "id": "b7", "text": "allowinbound,allowoutbound", "type": "arg", "role": "distractor", "misconception": "allowinbound by povolil veškerý příchozí provoz – firewall by byl k ničemu." },
+        { "id": "b8", "text": "blockinbound,blockoutbound", "type": "arg", "role": "distractor", "misconception": "blockoutbound zablokuje i odchozí provoz – přestane fungovat web i aktualizace." },
+        { "id": "b9", "text": "state", "type": "arg", "role": "distractor" }
+      ],
+      "solutions": ["netsh advfirewall set allprofiles firewallpolicy blockinbound,allowoutbound"],
+      "hints": [
+        "Nastavení se jmenuje firewallpolicy.",
+        "Obdoba ufw default deny incoming + allow outgoing.",
+        "netsh advfirewall set allprofiles firewallpolicy blockinbound,allowoutbound"
+      ],
+      "expectedOutput": ["Ok."],
+      "explanation": "blockinbound blokuje vše příchozí bez povolujícího pravidla, allowoutbound pustí odchozí – stejný princip jako u UFW.",
+      "safety": "safe"
+    },
+    {
+      "id": "win-03",
+      "mode": "builder",
+      "difficulty": 3,
+      "title": "netsh: blokovat Telnet",
+      "brief": "Přidejte pravidlo s názvem \"Block Telnet\", které blokuje příchozí TCP na lokálním portu 23. Pořadí parametrů klíč=hodnota je libovolné.",
+      "concept": "netsh advfirewall firewall add rule name=… protocol=… dir=in|out localport=… action=allow|block",
+      "blocks": [
+        { "id": "b1", "text": "netsh", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "advfirewall", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "firewall", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "add", "type": "arg", "role": "required" },
+        { "id": "b5", "text": "rule", "type": "arg", "role": "required" },
+        { "id": "b6", "text": "name=\"Block Telnet\"", "type": "arg", "role": "required" },
+        { "id": "b7", "text": "protocol=TCP", "type": "arg", "role": "required" },
+        { "id": "b8", "text": "dir=in", "type": "arg", "role": "required" },
+        { "id": "b9", "text": "localport=23", "type": "arg", "role": "required" },
+        { "id": "b10", "text": "action=block", "type": "arg", "role": "required" },
+        { "id": "b11", "text": "dir=out", "type": "arg", "role": "distractor", "misconception": "Chceme blokovat příchozí spojení na tento počítač: dir=in." },
+        { "id": "b12", "text": "remoteport=23", "type": "arg", "role": "distractor", "misconception": "remoteport je port na druhé straně. Telnet server poslouchá na lokálním portu: localport=23." },
+        { "id": "b13", "text": "action=deny", "type": "arg", "role": "distractor", "misconception": "netsh nezná deny (to je ufw). Správně action=block." },
+        { "id": "b14", "text": "protocol=UDP", "type": "arg", "role": "distractor" },
+        { "id": "b15", "text": "delete", "type": "arg", "role": "distractor" }
+      ],
+      "solutions": ["netsh advfirewall firewall add rule name=\"Block Telnet\" protocol=TCP dir=in localport=23 action=block"],
+      "hints": [
+        "Kontext: netsh advfirewall firewall add rule.",
+        "Potřebujete name, protocol, dir, localport a action.",
+        "netsh advfirewall firewall add rule name=\"Block Telnet\" protocol=TCP dir=in localport=23 action=block"
+      ],
+      "expectedOutput": ["Ok."],
+      "explanation": "Parametry klíč=hodnota netsh přijímá v libovolném pořadí. Název s mezerou musí být v uvozovkách.",
+      "safety": "safe"
+    },
+    {
+      "id": "win-04",
+      "mode": "builder",
+      "difficulty": 3,
+      "title": "netsh: povolit HTTP",
+      "brief": "Přidejte pravidlo \"Allow HTTP\", které povolí příchozí TCP na lokálním portu 80.",
+      "concept": "Stejná kostra jako block, jen action=allow.",
+      "blocks": [
+        { "id": "b1", "text": "netsh", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "advfirewall", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "firewall", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "add", "type": "arg", "role": "required" },
+        { "id": "b5", "text": "rule", "type": "arg", "role": "required" },
+        { "id": "b6", "text": "name=\"Allow HTTP\"", "type": "arg", "role": "required" },
+        { "id": "b7", "text": "protocol=TCP", "type": "arg", "role": "required" },
+        { "id": "b8", "text": "dir=in", "type": "arg", "role": "required" },
+        { "id": "b9", "text": "localport=80", "type": "arg", "role": "required" },
+        { "id": "b10", "text": "action=allow", "type": "arg", "role": "required" },
+        { "id": "b11", "text": "localport=443", "type": "arg", "role": "distractor", "misconception": "443 je HTTPS. HTTP je port 80." },
+        { "id": "b12", "text": "action=block", "type": "arg", "role": "distractor" },
+        { "id": "b13", "text": "dir=out", "type": "arg", "role": "distractor" },
+        { "id": "b14", "text": "protocol=UDP", "type": "arg", "role": "distractor", "misconception": "HTTP běží přes TCP." },
+        { "id": "b15", "text": "set", "type": "arg", "role": "distractor" }
+      ],
+      "solutions": ["netsh advfirewall firewall add rule name=\"Allow HTTP\" protocol=TCP dir=in localport=80 action=allow"],
+      "hints": [
+        "Zkopírujte kostru z Block Telnet a změňte port a akci.",
+        "netsh advfirewall firewall add rule name=\"Allow HTTP\" protocol=TCP dir=in localport=80 action=allow"
+      ],
+      "expectedOutput": ["Ok."],
+      "explanation": "Obdoba ufw allow 80/tcp nebo firewall-cmd --add-service=http.",
+      "safety": "safe"
+    },
+    {
+      "id": "win-05",
+      "mode": "builder",
+      "difficulty": 3,
+      "title": "netsh: blokovat aplikaci",
+      "brief": "Zakažte programu C:\\app.exe odchozí komunikaci pravidlem \"Block App\".",
+      "concept": "Windows umí pravidla nejen podle portu, ale i podle programu (program=).",
+      "blocks": [
+        { "id": "b1", "text": "netsh", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "advfirewall", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "firewall", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "add", "type": "arg", "role": "required" },
+        { "id": "b5", "text": "rule", "type": "arg", "role": "required" },
+        { "id": "b6", "text": "name=\"Block App\"", "type": "arg", "role": "required" },
+        { "id": "b7", "text": "dir=out", "type": "arg", "role": "required" },
+        { "id": "b8", "text": "program=\"C:\\app.exe\"", "type": "arg", "role": "required" },
+        { "id": "b9", "text": "action=block", "type": "arg", "role": "required" },
+        { "id": "b10", "text": "dir=in", "type": "arg", "role": "distractor", "misconception": "Aplikace navazuje spojení ven – blokujeme odchozí směr: dir=out." },
+        { "id": "b11", "text": "app=\"C:\\app.exe\"", "type": "arg", "role": "distractor", "misconception": "Parametr se jmenuje program=, ne app=." },
+        { "id": "b12", "text": "action=allow", "type": "arg", "role": "distractor" },
+        { "id": "b13", "text": "localport=any", "type": "arg", "role": "distractor" }
+      ],
+      "solutions": ["netsh advfirewall firewall add rule name=\"Block App\" dir=out program=\"C:\\app.exe\" action=block"],
+      "hints": [
+        "Směr ven = dir=out.",
+        "Cesta k programu: program=\"…\".",
+        "netsh advfirewall firewall add rule name=\"Block App\" dir=out program=\"C:\\app.exe\" action=block"
+      ],
+      "expectedOutput": ["Ok."],
+      "explanation": "Pravidla podle programu UFW ani firewalld přímo nemají – na Linuxu se řeší jinak (AppArmor, cgroups).",
+      "safety": "safe"
+    },
+    {
+      "id": "win-06",
+      "mode": "builder",
+      "difficulty": 2,
+      "title": "netsh: výpis pravidel",
+      "brief": "Vypište všechna pravidla Windows Firewallu.",
+      "concept": "show rule name=all – obdoba ufw status / firewall-cmd --list-all.",
+      "blocks": [
+        { "id": "b1", "text": "netsh", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "advfirewall", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "firewall", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "show", "type": "arg", "role": "required" },
+        { "id": "b5", "text": "rule", "type": "arg", "role": "required" },
+        { "id": "b6", "text": "name=all", "type": "arg", "role": "required" },
+        { "id": "b7", "text": "list", "type": "arg", "role": "distractor", "misconception": "netsh nezná list, výpis je show." },
+        { "id": "b8", "text": "name=*", "type": "arg", "role": "distractor", "misconception": "Hvězdičku netsh nepodporuje, všechna pravidla = name=all." },
+        { "id": "b9", "text": "status", "type": "arg", "role": "distractor" }
+      ],
+      "solutions": ["netsh advfirewall firewall show rule name=all"],
+      "hints": [
+        "Výpis = show.",
+        "netsh advfirewall firewall show rule name=all"
+      ],
+      "expectedOutput": [
+        "Rule Name:                            Block Telnet",
+        "----------------------------------------------------------------------",
+        "Enabled:                              Yes",
+        "Direction:                            In",
+        "Profiles:                             Domain,Private,Public",
+        "LocalPort:                            23",
+        "Protocol:                             TCP",
+        "Action:                               Block"
+      ],
+      "explanation": "Výstup bývá velmi dlouhý – hodí se filtrovat konkrétním name=\"…\".",
+      "safety": "safe"
+    },
+    {
+      "id": "win-07",
+      "mode": "builder",
+      "difficulty": 2,
+      "title": "netsh: smazání pravidla",
+      "brief": "Smažte pravidlo s názvem \"Block Telnet\".",
+      "concept": "delete rule name=… – pravidla se ve Windows identifikují názvem.",
+      "blocks": [
+        { "id": "b1", "text": "netsh", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "advfirewall", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "firewall", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "delete", "type": "arg", "role": "required" },
+        { "id": "b5", "text": "rule", "type": "arg", "role": "required" },
+        { "id": "b6", "text": "name=\"Block Telnet\"", "type": "arg", "role": "required" },
+        { "id": "b7", "text": "remove", "type": "arg", "role": "distractor", "misconception": "netsh používá delete, ne remove." },
+        { "id": "b8", "text": "name=\"Allow HTTP\"", "type": "arg", "role": "distractor" },
+        { "id": "b9", "text": "add", "type": "arg", "role": "distractor" }
+      ],
+      "solutions": ["netsh advfirewall firewall delete rule name=\"Block Telnet\""],
+      "hints": [
+        "Místo add použijte delete.",
+        "netsh advfirewall firewall delete rule name=\"Block Telnet\""
+      ],
+      "expectedOutput": ["", "Deleted 1 rule(s).", "Ok."],
+      "explanation": "Pokud existuje víc pravidel stejného jména, smažou se všechna.",
+      "safety": "safe"
+    },
+    {
+      "id": "win-08",
+      "mode": "builder",
+      "difficulty": 3,
+      "title": "PowerShell: nové pravidlo",
+      "brief": "V PowerShellu vytvořte pravidlo \"Block 23\", které blokuje příchozí TCP na lokálním portu 23. Pořadí parametrů je libovolné, ale za každým -Parametrem musí následovat jeho hodnota.",
+      "concept": "Cmdlet Sloveso-Podstatné jméno + pojmenované parametry -Název Hodnota.",
+      "blocks": [
+        { "id": "b1", "text": "New-NetFirewallRule", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "-DisplayName", "type": "flag", "role": "required" },
+        { "id": "b3", "text": "\"Block 23\"", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "-Direction", "type": "flag", "role": "required" },
+        { "id": "b5", "text": "Inbound", "type": "arg", "role": "required" },
+        { "id": "b6", "text": "-LocalPort", "type": "flag", "role": "required" },
+        { "id": "b7", "text": "23", "type": "arg", "role": "required" },
+        { "id": "b8", "text": "-Protocol", "type": "flag", "role": "required" },
+        { "id": "b9", "text": "TCP", "type": "arg", "role": "required" },
+        { "id": "b10", "text": "-Action", "type": "flag", "role": "required" },
+        { "id": "b11", "text": "Block", "type": "arg", "role": "required" },
+        { "id": "b12", "text": "Outbound", "type": "arg", "role": "distractor", "misconception": "Blokujeme příchozí spojení: Inbound." },
+        { "id": "b13", "text": "-RemotePort", "type": "flag", "role": "distractor", "misconception": "Server poslouchá na lokálním portu – použijte -LocalPort." },
+        { "id": "b14", "text": "Add-NetFirewallRule", "type": "cmd", "role": "distractor", "misconception": "Cmdlet Add-NetFirewallRule neexistuje. Nové pravidlo vytvoří New-NetFirewallRule." },
+        { "id": "b15", "text": "Deny", "type": "arg", "role": "distractor", "misconception": "Hodnota -Action je Allow nebo Block, Deny neexistuje." },
+        { "id": "b16", "text": "UDP", "type": "arg", "role": "distractor" }
+      ],
+      "solutions": ["New-NetFirewallRule -DisplayName \"Block 23\" -Direction Inbound -LocalPort 23 -Protocol TCP -Action Block"],
+      "hints": [
+        "Nové věci se v PowerShellu vytvářejí slovesem New-.",
+        "Parametry: -DisplayName, -Direction, -LocalPort, -Protocol, -Action.",
+        "New-NetFirewallRule -DisplayName \"Block 23\" -Direction Inbound -LocalPort 23 -Protocol TCP -Action Block"
+      ],
+      "expectedOutput": [
+        "Name                  : {3b1c…}",
+        "DisplayName           : Block 23",
+        "Enabled               : True",
+        "Profile               : Any",
+        "Direction             : Inbound",
+        "Action                : Block",
+        "PrimaryStatus         : OK"
+      ],
+      "explanation": "PowerShell vrací objekt pravidla – dá se dál zpracovat rourou. Proto se lépe skriptuje než netsh.",
+      "safety": "safe"
+    },
+    {
+      "id": "win-09",
+      "mode": "builder",
+      "difficulty": 3,
+      "title": "PowerShell: jen zapnutá pravidla",
+      "brief": "Vypište všechna pravidla a rourou je vyfiltrujte tak, aby zůstala jen zapnutá (Enabled je True).",
+      "concept": "Get-… vrátí objekty, Where-Object je filtruje podle vlastnosti.",
+      "blocks": [
+        { "id": "b1", "text": "Get-NetFirewallRule", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "|", "type": "op", "role": "required" },
+        { "id": "b3", "text": "Where-Object", "type": "cmd", "role": "required" },
+        { "id": "b4", "text": "Enabled", "type": "arg", "role": "required" },
+        { "id": "b5", "text": "-eq", "type": "flag", "role": "required" },
+        { "id": "b6", "text": "True", "type": "arg", "role": "required" },
+        { "id": "b7", "text": "Select-Object", "type": "cmd", "role": "distractor", "misconception": "Select-Object vybírá vlastnosti (sloupce), nefiltruje řádky. Filtr je Where-Object." },
+        { "id": "b8", "text": "False", "type": "arg", "role": "distractor" },
+        { "id": "b9", "text": "-ne", "type": "flag", "role": "distractor", "misconception": "-ne znamená „není rovno“ – vypsala by se vypnutá pravidla." },
+        { "id": "b10", "text": "grep", "type": "cmd", "role": "distractor", "misconception": "grep je linuxový nástroj. PowerShell filtruje objekty přes Where-Object." }
+      ],
+      "solutions": ["Get-NetFirewallRule | Where-Object Enabled -eq True"],
+      "hints": [
+        "Nejdřív Get-NetFirewallRule, pak roura.",
+        "Filtr: Where-Object VLASTNOST -eq HODNOTA.",
+        "Get-NetFirewallRule | Where-Object Enabled -eq True"
+      ],
+      "expectedOutput": [
+        "DisplayName : Allow HTTP",
+        "Enabled     : True",
+        "Direction   : Inbound",
+        "Action      : Allow"
+      ],
+      "explanation": "PowerShell roura posílá objekty, ne text – proto se filtruje podle vlastnosti, ne grepem.",
+      "safety": "safe"
+    },
+    {
+      "id": "win-10",
+      "mode": "builder",
+      "difficulty": 2,
+      "title": "PowerShell: smazání pravidla",
+      "brief": "Odstraňte pravidlo se zobrazovaným názvem \"Block 23\".",
+      "concept": "Remove-NetFirewallRule -DisplayName …",
+      "blocks": [
+        { "id": "b1", "text": "Remove-NetFirewallRule", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "-DisplayName", "type": "flag", "role": "required" },
+        { "id": "b3", "text": "\"Block 23\"", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "Delete-NetFirewallRule", "type": "cmd", "role": "distractor", "misconception": "Sloveso Delete PowerShell nepoužívá – mazání je Remove-." },
+        { "id": "b5", "text": "Disable-NetFirewallRule", "type": "cmd", "role": "distractor", "misconception": "Disable pravidlo jen vypne, ale nesmaže." },
+        { "id": "b6", "text": "-Name", "type": "flag", "role": "distractor", "misconception": "-Name je interní ID pravidla (GUID). Zobrazovaný název je -DisplayName." }
+      ],
+      "solutions": ["Remove-NetFirewallRule -DisplayName \"Block 23\""],
+      "hints": [
+        "Mazání = sloveso Remove.",
+        "Remove-NetFirewallRule -DisplayName \"Block 23\""
+      ],
+      "expectedOutput": [""],
+      "explanation": "Úspěšný Remove- nic nevypíše. Ověřte přes Get-NetFirewallRule -DisplayName \"Block 23\".",
+      "safety": "safe"
+    },
+    {
+      "id": "win-11",
+      "mode": "builder",
+      "difficulty": 4,
+      "title": "Port proxy (přesměrování)",
+      "brief": "Přesměrujte IPv4 port 2222 tohoto počítače na SSH (port 22) stroje 192.168.1.10.",
+      "concept": "netsh interface portproxy add v4tov4 listenport=… connectaddress=… connectport=…",
+      "blocks": [
+        { "id": "b1", "text": "netsh", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "interface", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "portproxy", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "add", "type": "arg", "role": "required" },
+        { "id": "b5", "text": "v4tov4", "type": "arg", "role": "required" },
+        { "id": "b6", "text": "listenport=2222", "type": "arg", "role": "required" },
+        { "id": "b7", "text": "connectaddress=192.168.1.10", "type": "arg", "role": "required" },
+        { "id": "b8", "text": "connectport=22", "type": "arg", "role": "required" },
+        { "id": "b9", "text": "listenport=22", "type": "arg", "role": "distractor", "misconception": "Obráceně: tento počítač poslouchá na 2222 (listenport), cílem je 22 (connectport)." },
+        { "id": "b10", "text": "v6tov4", "type": "arg", "role": "distractor" },
+        { "id": "b11", "text": "advfirewall", "type": "arg", "role": "distractor", "misconception": "Port proxy je v kontextu netsh interface portproxy, ne advfirewall." },
+        { "id": "b12", "text": "toaddr=192.168.1.10", "type": "arg", "role": "distractor", "misconception": "toaddr= je syntaxe firewalld. netsh používá connectaddress=." }
+      ],
+      "solutions": ["netsh interface portproxy add v4tov4 listenport=2222 connectaddress=192.168.1.10 connectport=22"],
+      "hints": [
+        "Kontext: netsh interface portproxy add v4tov4.",
+        "listen = kde poslouchám, connect = kam posílám.",
+        "netsh interface portproxy add v4tov4 listenport=2222 connectaddress=192.168.1.10 connectport=22"
+      ],
+      "expectedOutput": [""],
+      "explanation": "Obdoba firewall-cmd --add-forward-port=port=2222:proto=tcp:toport=22:toaddr=192.168.1.10. Plný NAT/routing se ve Windows řeší přes RRAS nebo ICS.",
+      "safety": "safe"
+    },
+    {
+      "id": "win-12",
+      "mode": "builder",
+      "difficulty": 2,
+      "title": "Výpis port proxy",
+      "brief": "Vypište všechna nastavená přesměrování port proxy.",
+      "concept": "show all v kontextu portproxy.",
+      "blocks": [
+        { "id": "b1", "text": "netsh", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "interface", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "portproxy", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "show", "type": "arg", "role": "required" },
+        { "id": "b5", "text": "all", "type": "arg", "role": "required" },
+        { "id": "b6", "text": "list", "type": "arg", "role": "distractor" },
+        { "id": "b7", "text": "advfirewall", "type": "arg", "role": "distractor" },
+        { "id": "b8", "text": "name=all", "type": "arg", "role": "distractor", "misconception": "name=all patří k výpisu pravidel advfirewall. U portproxy je to show all." }
+      ],
+      "solutions": ["netsh interface portproxy show all"],
+      "hints": [
+        "Výpis = show.",
+        "netsh interface portproxy show all"
+      ],
+      "expectedOutput": [
+        "Listen on ipv4:             Connect to ipv4:",
+        "",
+        "Address         Port        Address         Port",
+        "--------------- ----------  --------------- ----------",
+        "*               2222        192.168.1.10    22"
+      ],
+      "explanation": "Port proxy funguje jen pro TCP. Nezapomeňte port 2222 povolit i ve firewallu.",
+      "safety": "safe"
+    },
+    {
+      "id": "win-13",
+      "mode": "builder",
+      "difficulty": 2,
+      "title": "Vypnutí firewallu (diagnostika)",
+      "brief": "Při hledání chyby potřebujete na chvíli vypnout Windows Firewall ve všech profilech.",
+      "concept": "Vypnutý firewall = počítač vystavený síti. Jen krátce a jen v důvěryhodné síti!",
+      "blocks": [
+        { "id": "b1", "text": "netsh", "type": "cmd", "role": "required" },
+        { "id": "b2", "text": "advfirewall", "type": "arg", "role": "required" },
+        { "id": "b3", "text": "set", "type": "arg", "role": "required" },
+        { "id": "b4", "text": "allprofiles", "type": "arg", "role": "required" },
+        { "id": "b5", "text": "state", "type": "arg", "role": "required" },
+        { "id": "b6", "text": "off", "type": "arg", "role": "required" },
+        { "id": "b7", "text": "disable", "type": "arg", "role": "distractor" },
+        { "id": "b8", "text": "on", "type": "arg", "role": "distractor", "misconception": "on firewall zapíná." },
+        { "id": "b9", "text": "stop", "type": "arg", "role": "distractor" }
+      ],
+      "solutions": ["netsh advfirewall set allprofiles state off"],
+      "hints": [
+        "Stejné jako zapnutí, jen opačná hodnota.",
+        "netsh advfirewall set allprofiles state off"
+      ],
+      "expectedOutput": ["Ok."],
+      "explanation": "Lepší než vypínat celý firewall je přidat cílené allow pravidlo. Po diagnostice hned zpět state on!",
+      "safety": "destructive",
+      "safetyQuiz": {
+        "question": "Co je při diagnostice síťového problému bezpečnější než vypnout celý firewall?",
+        "options": [
+          "Přidat cílené pravidlo action=allow jen pro potřebný port a pak ho smazat",
+          "Vypnout firewall a zapomenout ho zapnout – Windows ho zapne samy",
+          "Nastavit firewallpolicy allowinbound,allowoutbound natrvalo"
+        ],
+        "correctIndex": 0
+      }
+    }
+  ]
+}
