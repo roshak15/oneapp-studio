@@ -6,7 +6,9 @@ let cachedRouter: ReturnType<typeof createBrowserRouter> | null = null;
 
 function getBrowserRouter() {
   if (!cachedRouter) {
-    cachedRouter = createBrowserRouter(createAppRoutes());
+    cachedRouter = createBrowserRouter(createAppRoutes(), {
+      basename: import.meta.env.BASE_URL,
+    });
   }
   return cachedRouter;
 }
